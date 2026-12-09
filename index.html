@@ -67,6 +67,7 @@ body.out .gate{display:grid}
 .tile .num.long{font-size:clamp(30px,30cqi,66px)}
 .tile small{color:var(--mute);font-size:13px}
 .tile.out{opacity:.5}
+.tile.alt{background:light-dark(#eef5e4,#1f2a19)}
 .tile{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .tile.dragging{opacity:.25}
 .ghost{position:fixed;z-index:20;pointer-events:none;transform:scale(1.06);box-shadow:0 12px 30px #0004;opacity:.95;margin:0}
@@ -482,6 +483,12 @@ function renderCats(){
   $('#catlist').innerHTML=cs.slice(1).map(c=>`<option value="${esc(c)}">`).join('');
 }
 const emptyBox=()=>loadedP?`<div class="emptybox"><p>ยังไม่มีสินค้าในร้าน เริ่มจากสินค้าตัวอย่าง (ขนมปัง ขนมแห้ง เครื่องดื่มเย็น) แล้วค่อยแก้ราคา หรือเพิ่มเองที่แท็บ “สินค้า”</p><button class="pri" data-sample>เพิ่มสินค้าตัวอย่าง</button></div>`:'<p class="empty">กำลังโหลดสินค้า…</p>';
+/* สีพื้นสลับคอลัมน์: คอลัมน์คู่เป็นเขียวอ่อน */
+function stripeCols(){
+  const g=$('#grid'),n=getComputedStyle(g).gridTemplateColumns.split(' ').filter(Boolean).length||1;
+  g.querySelectorAll('.tile').forEach((t,i)=>t.classList.toggle('alt',(i%n)%2===1));
+}
+new ResizeObserver(()=>stripeCols()).observe(document.querySelector('#grid'));
 function renderGrid(){
   if(drag){drag.dirty=true;return}
   const q='';
@@ -492,6 +499,7 @@ function renderGrid(){
     return `<button class="tile${out?' out':''}" data-id="${esc(p.id)}" style="--c:${color(p.cat)}"${out?' disabled':''}>
       ${inCart?`<span class="qty">${inCart.qty}</span>`:''}<b>${esc(p.name)}</b><span><span class="num${baht(p.price).length>4?' long':''}">${baht(p.price)}</span>${st!=null?`<br><small>${out?'หมด':'เหลือ '+st}</small>`:''}</span></button>`}).join('')
     :'<p class="empty">ไม่พบสินค้า</p>';
+  stripeCols();
 }
 const subTotal=()=>cart.reduce((a,l)=>a+l.price*l.qty,0);
 const discount=()=>0;
@@ -549,7 +557,7 @@ addEventListener('pointermove',e=>{
   const over=document.elementFromPoint(e.clientX,e.clientY)?.closest('.tile');
   if(over&&over!==drag.t&&over.parentNode===grid){
     const tiles=[...grid.querySelectorAll('.tile')];
-    grid.insertBefore(drag.t,tiles.indexOf(over)>tiles.indexOf(drag.t)?over.nextSibling:over);
+    grid.insertBefore(drag.t,tiles.indexOf(over)>tiles.indexOf(drag.t)?over.nextSibling:over);stripeCols();
   }
   const vh=innerHeight;if(e.clientY>vh-80)scrollBy(0,12);else if(e.clientY<120)scrollBy(0,-12);
 });
