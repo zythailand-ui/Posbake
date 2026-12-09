@@ -314,7 +314,7 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.sca
           <option value="driver">ให้เครื่องพิมพ์เปิดลิ้นชักตอนพิมพ์ใบเสร็จ (iPad / ทุกเครื่อง)</option>
         </select>
         <div class="dstat" id="d_stat" hidden></div>
-        <label class="chk" id="d_cashrow"><input type="checkbox" id="d_cash" checked> เปิดเฉพาะบิลเงินสด (บิลโอน / QR ไม่เปิด)</label>
+        <label class="chk" id="d_cashrow"><input type="checkbox" id="d_cash"> เปิดเฉพาะบิลเงินสด (บิลโอน / QR ไม่เปิด)</label>
         <div class="acct"><button class="pri" id="d_conn" hidden>เชื่อมต่อเครื่องพิมพ์</button><button id="d_test" hidden>ทดสอบเปิดลิ้นชัก</button><button id="d_ptest" hidden>ทดสอบพิมพ์</button></div>
         <p class="note" id="d_note"></p>
       </div>
@@ -841,9 +841,12 @@ const KICK=new Uint8Array([27,112,0,25,250,27,112,1,25,250]);
 const RAW=['usb','ble','serial'];
 const CAN={usb:!!navigator.usb,ble:!!navigator.bluetooth,serial:!!navigator.serial,driver:true,none:true,passprnt:true};
 const BLE_SV=['000018f0-0000-1000-8000-00805f9b34fb','e7810a71-73ae-499d-8c15-faa9aef0c3f2','49535343-fe7d-4ae5-8fa9-9fafd205e455','0000ff00-0000-1000-8000-00805f9b34fb','0000fee7-0000-1000-8000-00805f9b34fb','0000ae30-0000-1000-8000-00805f9b34fb','0000ffe0-0000-1000-8000-00805f9b34fb'];
-let dset={mode:'none',cashOnly:true,printer:'passprnt',auto:false};
+let dset={mode:'none',cashOnly:false,printer:'passprnt',auto:false};
 try{Object.assign(dset,JSON.parse(localStorage.getItem('pos.drawer')||'{}'))}catch(e){}
 if(!CAN[dset.mode])dset.mode='none';
+/* ตั้ง "เปิดเฉพาะบิลเงินสด" เป็นค่าเริ่มต้นให้ทุกเครื่อง (ครั้งเดียว ภายหลังเปลี่ยนเองได้) */
+/* ค่าเริ่มต้น: ไม่ติ๊ก “เปิดเฉพาะบิลเงินสด” (ปรับให้ทุกเครื่องครั้งเดียว ถ้าติ๊กเองทีหลังจะจำไว้) */
+if((dset.cashV||0)<2){dset.cashOnly=false;dset.cashV=2;try{localStorage.setItem('pos.drawer',JSON.stringify(dset))}catch(e){}}
 const saveD=()=>{try{localStorage.setItem('pos.drawer',JSON.stringify(dset))}catch(e){}};
 let dev=null,bleRaw=null;
 const dstat=(t,s)=>{const el=$('#d_stat');el.hidden=!t;el.textContent=t||'';el.dataset.s=s||''};
