@@ -287,13 +287,21 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.sca
           <div><label for="s_w">ขนาดกระดาษ</label><select id="s_w"><option value="58">เครื่องพิมพ์ความร้อน 58 มม.</option><option value="80">เครื่องพิมพ์ความร้อน 80 มม.</option><option value="a4">กระดาษ A4</option></select></div>
           <div style="display:flex;align-items:end"><button class="pri" type="submit" style="width:100%">บันทึก</button></div>
         </form>
-        <p class="note">การพิมพ์: กด “พิมพ์ใบเสร็จ” แล้วเลือกเครื่องพิมพ์ใบเสร็จ ตั้ง Margins เป็น None และปิด Headers and footers</p>
+        <p class="note">เลือกวิธีพิมพ์และเครื่องพิมพ์ได้ที่กล่อง “เครื่องพิมพ์และลิ้นชัก” ด้านล่าง</p>
       </div>
       <div class="panel">
-        <h2>ลิ้นชักเก็บเงิน (ตั้งแยกแต่ละเครื่อง)</h2>
+        <h2>เครื่องพิมพ์และลิ้นชัก (ตั้งแยกแต่ละเครื่อง)</h2>
+        <label for="d_pr">พิมพ์ใบเสร็จผ่าน</label>
+        <select id="d_pr">
+          <option value="browser">หน้าพิมพ์ของเครื่อง (AirPrint / ไดรเวอร์)</option>
+          <option value="passprnt">แอป Star PassPRNT (เครื่องพิมพ์ Star บน iPad / iPhone)</option>
+        </select>
+        <label class="chk"><input type="checkbox" id="d_auto"> พิมพ์ใบเสร็จอัตโนมัติหลังกดตกลง</label>
+        <p class="note" id="pr_note" style="margin:0 0 12px"></p>
         <label for="d_mode">ลิ้นชักต่อกับอะไร</label>
         <select id="d_mode">
           <option value="none">ไม่มีลิ้นชัก</option>
+          <option value="passprnt">เครื่องพิมพ์ Star ผ่านแอป PassPRNT (เปิดพร้อมพิมพ์ใบเสร็จ)</option>
           <option value="usb">เครื่องพิมพ์ใบเสร็จ สาย USB (Android / คอมพิวเตอร์)</option>
           <option value="ble">เครื่องพิมพ์ใบเสร็จ บลูทูธ (Android)</option>
           <option value="serial">เครื่องพิมพ์ใบเสร็จ พอร์ต COM / บลูทูธบน Windows</option>
@@ -301,7 +309,7 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.sca
         </select>
         <div class="dstat" id="d_stat" hidden></div>
         <label class="chk" id="d_cashrow"><input type="checkbox" id="d_cash" checked> เปิดเฉพาะบิลเงินสด (บิลโอน / QR ไม่เปิด)</label>
-        <div class="acct"><button class="pri" id="d_conn" hidden>เชื่อมต่อเครื่องพิมพ์</button><button id="d_test" hidden>ทดสอบเปิดลิ้นชัก</button></div>
+        <div class="acct"><button class="pri" id="d_conn" hidden>เชื่อมต่อเครื่องพิมพ์</button><button id="d_test" hidden>ทดสอบเปิดลิ้นชัก</button><button id="d_ptest" hidden>ทดสอบพิมพ์</button></div>
         <p class="note" id="d_note"></p>
       </div>
       <div class="panel">
@@ -593,10 +601,10 @@ $('#confirm').onclick=()=>{
   cart=[];$('#disc').value='';
   $('#dpay').close();renderCart();
   showReceipt(s,true);
-  if(dset.mode!=='none'&&(!dset.cashOnly||s.method==='cash')){
-    if(dset.mode==='driver')setTimeout(()=>printSlip(s),300);
-    else openDrawer(true);
-  }
+  const wantDrawer=dset.mode!=='none'&&(!dset.cashOnly||s.method==='cash');
+  if(dset.mode==='passprnt'&&wantDrawer)setTimeout(()=>passPrint(s,true),300);
+  else if(dset.mode==='driver'&&wantDrawer)setTimeout(()=>printSlip(s),300);
+  else{if(wantDrawer&&RAW.includes(dset.mode))openDrawer(true);if(dset.auto)setTimeout(()=>printSlip(s),300)}
 };
 
 /* ---------- RECEIPT ---------- */
@@ -630,7 +638,15 @@ function receiptText(s){
     ...(s.discount?['ส่วนลด -'+baht(s.discount)]:[]),'ยอดสุทธิ '+baht(s.total),
     s.method==='cash'?`รับเงินสด ${baht(s.received)}  ทอน ${baht(s.change)}`:'ชำระด้วยการโอน',...(shop.foot?[shop.foot]:[])].join('\n');
 }
+/* พิมพ์ผ่านแอป Star PassPRNT (ส่งใบเสร็จเป็น HTML ทาง URL scheme) */
+function passHTML(s){const n=shop.w==='58',w=n?406:576;
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="format-detection" content="telephone=no"><style>body{margin:0;width:${w}px;font:${n?20:24}px/1.4 sans-serif;color:#000}${SLIPCSS}.m{color:#000}</style></head><body>${slipHTML(s)}</body></html>`}
+function passPrint(s,drawer){
+  const back=location.href.split('#')[0].split('?')[0]+'#sell';
+  location.href='starpassprnt://v1/print/nopreview?back='+encodeURIComponent(back)+'&size='+(shop.w==='58'?'406':'576')+'&drawer='+(drawer?'ahead':'off')+'&drawerpulse=200&popup=disable&html='+encodeURIComponent(passHTML(s));
+}
 function printSlip(s){
+  if(dset.printer==='passprnt')return passPrint(s,false);
   const w=shop.w||'58',a4=w==='a4';
   $('#pagecss').textContent=`@page{size:${a4?'A4':w+'mm auto'};margin:${a4?'15mm':'2mm'}}@media print{#printarea{width:${a4?'90mm':w==='58'?'48mm':'72mm'};font-size:${w==='58'?'11px':'12px'}}}`;
   $('#printarea').innerHTML=slipHTML(s);
@@ -744,9 +760,9 @@ $('#mlist').onclick=e=>{const b=e.target.closest('[data-rm]');if(!b)return;const
    ส่งทั้งขา 2 และขา 5 เพื่อให้ใช้ได้กับลิ้นชักเกือบทุกรุ่น */
 const KICK=new Uint8Array([27,112,0,25,250,27,112,1,25,250]);
 const RAW=['usb','ble','serial'];
-const CAN={usb:!!navigator.usb,ble:!!navigator.bluetooth,serial:!!navigator.serial,driver:true,none:true};
+const CAN={usb:!!navigator.usb,ble:!!navigator.bluetooth,serial:!!navigator.serial,driver:true,none:true,passprnt:true};
 const BLE_SV=['000018f0-0000-1000-8000-00805f9b34fb','e7810a71-73ae-499d-8c15-faa9aef0c3f2','49535343-fe7d-4ae5-8fa9-9fafd205e455','0000ff00-0000-1000-8000-00805f9b34fb','0000fee7-0000-1000-8000-00805f9b34fb','0000ae30-0000-1000-8000-00805f9b34fb','0000ffe0-0000-1000-8000-00805f9b34fb'];
-let dset={mode:'none',cashOnly:true};
+let dset={mode:'none',cashOnly:true,printer:'browser',auto:false};
 try{Object.assign(dset,JSON.parse(localStorage.getItem('pos.drawer')||'{}'))}catch(e){}
 if(!CAN[dset.mode])dset.mode='none';
 const saveD=()=>{try{localStorage.setItem('pos.drawer',JSON.stringify(dset))}catch(e){}};
@@ -820,9 +836,14 @@ const NOTES={
   usb:'เสียบเครื่องพิมพ์กับแท็บเล็ต Android (ผ่านสาย OTG) หรือคอมพิวเตอร์ กด “เชื่อมต่อเครื่องพิมพ์” แล้วเลือกเครื่องพิมพ์ ทำครั้งเดียว ครั้งต่อไปแอปจะต่อให้เอง',
   ble:'เปิดบลูทูธและเครื่องพิมพ์ กด “เชื่อมต่อเครื่องพิมพ์” แล้วเลือกชื่อเครื่องพิมพ์ ถ้าปิดแอปไปแล้ว บางเครื่องอาจต้องกดเชื่อมต่อใหม่',
   serial:'สำหรับเครื่องพิมพ์ที่ขึ้นเป็นพอร์ต COM ใน Windows (รวมบลูทูธที่จับคู่ไว้แล้ว) กด “เชื่อมต่อเครื่องพิมพ์” แล้วเลือกพอร์ต',
+  passprnt:'หลังกดตกลง แอปจะส่งใบเสร็จไปที่แอป Star PassPRNT ให้พิมพ์และเปิดลิ้นชักพร้อมกัน แล้วเด้งกลับมาที่หน้านี้เอง ต้องติดตั้งแอป Star PassPRNT และเลือกเครื่องพิมพ์ในแอปนั้นไว้ก่อน',
   driver:'หลังกดยืนยันการขาย แอปจะเปิดหน้าพิมพ์ใบเสร็จให้เอง ต้องเปิดตัวเลือก “เปิดลิ้นชักเมื่อพิมพ์” (Cash drawer / Open drawer) ในไดรเวอร์หรือแอปตั้งค่าของเครื่องพิมพ์ไว้ก่อน ใช้ได้กับ iPad ที่พิมพ์ผ่าน AirPrint'
 };
+const PRNOTES={browser:'ใช้กับเครื่องพิมพ์ที่รองรับ AirPrint หรือมีไดรเวอร์ในเครื่อง ถ้ากดพิมพ์แล้วหาเครื่องพิมพ์ไม่เจอ แปลว่าเครื่องพิมพ์ไม่รองรับ AirPrint',
+  passprnt:'สำหรับเครื่องพิมพ์ Star (เช่น TSP100III) บน iPad / iPhone: ติดตั้งแอปฟรี Star PassPRNT จาก App Store เปิดแอปแล้วเลือกเครื่องพิมพ์และกระดาษให้เรียบร้อย ใช้หน้านี้ผ่าน Safari จะกลับมาหน้าเดิมได้ราบรื่นที่สุด'};
 function renderDrawer(){
+  $('#d_pr').value=dset.printer;$('#d_auto').checked=!!dset.auto;$('#pr_note').textContent=PRNOTES[dset.printer];
+  $('#d_ptest').hidden=dset.printer!=='passprnt';
   [...$('#d_mode').options].forEach(o=>{o.disabled=!CAN[o.value];if(!CAN[o.value]&&!o.textContent.includes('ไม่รองรับ'))o.textContent+=' · เครื่องนี้ไม่รองรับ'});
   $('#d_mode').value=dset.mode;$('#d_cash').checked=dset.cashOnly;
   const raw=RAW.includes(dset.mode);
@@ -830,7 +851,10 @@ function renderDrawer(){
   $('#d_note').textContent=NOTES[dset.mode];
   if(!raw)dstat('');else if(!dev)dstat('ยังไม่ได้เชื่อมต่อ','');
 }
-$('#d_mode').onchange=e=>{dset.mode=e.target.value;dev=null;saveD();renderDrawer();if(RAW.includes(dset.mode))restore().then(d=>{if(d){dev=d;dstat('เชื่อมต่อแล้ว: '+d.name,'ok')}}).catch(()=>{})};
+$('#d_mode').onchange=e=>{dset.mode=e.target.value;if(dset.mode==='passprnt')dset.printer='passprnt';dev=null;saveD();renderDrawer();if(RAW.includes(dset.mode))restore().then(d=>{if(d){dev=d;dstat('เชื่อมต่อแล้ว: '+d.name,'ok')}}).catch(()=>{})};
+$('#d_pr').onchange=e=>{dset.printer=e.target.value;if(dset.printer!=='passprnt'&&dset.mode==='passprnt')dset.mode='none';saveD();renderDrawer()};
+$('#d_auto').onchange=e=>{dset.auto=e.target.checked;saveD()};
+$('#d_ptest').onclick=()=>passPrint(demo,dset.mode==='passprnt');
 $('#d_cash').onchange=e=>{dset.cashOnly=e.target.checked;saveD()};
 $('#d_conn').onclick=connectDrawer;
 $('#d_test').onclick=()=>openDrawer(false);
