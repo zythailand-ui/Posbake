@@ -297,6 +297,7 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.sca
           <option value="passprnt">แอป Star PassPRNT (เครื่องพิมพ์ Star บน iPad / iPhone)</option>
         </select>
         <label class="chk"><input type="checkbox" id="d_auto"> พิมพ์ใบเสร็จอัตโนมัติหลังกดตกลง</label>
+        <label class="chk" id="d_backrow"><input type="checkbox" id="d_back"> หลังพิมพ์ให้ PassPRNT เปิดหน้านี้กลับมาเอง (จะเปิดเป็นแท็บใหม่ทุกครั้ง)</label>
         <p class="note" id="pr_note" style="margin:0 0 12px"></p>
         <label for="d_mode">ลิ้นชักต่อกับอะไร</label>
         <select id="d_mode">
@@ -642,7 +643,7 @@ function receiptText(s){
 function passHTML(s){const n=shop.w==='58',w=n?406:576;
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="format-detection" content="telephone=no"><style>body{margin:0;width:${w}px;font:${n?20:24}px/1.4 sans-serif;color:#000}${SLIPCSS}.m{color:#000}</style></head><body>${slipHTML(s)}</body></html>`}
 function passPrint(s,drawer){
-  const back=location.href.split('#')[0].split('?')[0]+'#sell';
+  const back=dset.ppBack?location.href.split('#')[0].split('?')[0]+'#sell':'posbake-done://printed';
   location.href='starpassprnt://v1/print/nopreview?back='+encodeURIComponent(back)+'&size='+(shop.w==='58'?'406':'576')+'&drawer='+(drawer?'ahead':'off')+'&drawerpulse=200&popup=disable&html='+encodeURIComponent(passHTML(s));
 }
 function printSlip(s){
@@ -840,10 +841,10 @@ const NOTES={
   driver:'หลังกดยืนยันการขาย แอปจะเปิดหน้าพิมพ์ใบเสร็จให้เอง ต้องเปิดตัวเลือก “เปิดลิ้นชักเมื่อพิมพ์” (Cash drawer / Open drawer) ในไดรเวอร์หรือแอปตั้งค่าของเครื่องพิมพ์ไว้ก่อน ใช้ได้กับ iPad ที่พิมพ์ผ่าน AirPrint'
 };
 const PRNOTES={browser:'ใช้กับเครื่องพิมพ์ที่รองรับ AirPrint หรือมีไดรเวอร์ในเครื่อง ถ้ากดพิมพ์แล้วหาเครื่องพิมพ์ไม่เจอ แปลว่าเครื่องพิมพ์ไม่รองรับ AirPrint',
-  passprnt:'สำหรับเครื่องพิมพ์ Star (เช่น TSP100III) บน iPad / iPhone: ติดตั้งแอปฟรี Star PassPRNT จาก App Store เปิดแอปแล้วเลือกเครื่องพิมพ์และกระดาษให้เรียบร้อย ใช้หน้านี้ผ่าน Safari จะกลับมาหน้าเดิมได้ราบรื่นที่สุด'};
+  passprnt:'สำหรับเครื่องพิมพ์ Star (เช่น TSP100III) บน iPad / iPhone: ติดตั้งแอปฟรี Star PassPRNT แล้วเลือกเครื่องพิมพ์ในแอปนั้นไว้ หลังพิมพ์ กด “◀ Safari” ที่มุมซ้ายบนของจอเพื่อกลับมาหน้านี้ (แท็บเดิม ไม่เปิดแท็บใหม่)'};
 function renderDrawer(){
   $('#d_pr').value=dset.printer;$('#d_auto').checked=!!dset.auto;$('#pr_note').textContent=PRNOTES[dset.printer];
-  $('#d_ptest').hidden=dset.printer!=='passprnt';
+  $('#d_ptest').hidden=$('#d_backrow').hidden=dset.printer!=='passprnt';$('#d_back').checked=!!dset.ppBack;
   [...$('#d_mode').options].forEach(o=>{o.disabled=!CAN[o.value];if(!CAN[o.value]&&!o.textContent.includes('ไม่รองรับ'))o.textContent+=' · เครื่องนี้ไม่รองรับ'});
   $('#d_mode').value=dset.mode;$('#d_cash').checked=dset.cashOnly;
   const raw=RAW.includes(dset.mode);
@@ -853,6 +854,7 @@ function renderDrawer(){
 }
 $('#d_mode').onchange=e=>{dset.mode=e.target.value;if(dset.mode==='passprnt')dset.printer='passprnt';dev=null;saveD();renderDrawer();if(RAW.includes(dset.mode))restore().then(d=>{if(d){dev=d;dstat('เชื่อมต่อแล้ว: '+d.name,'ok')}}).catch(()=>{})};
 $('#d_pr').onchange=e=>{dset.printer=e.target.value;if(dset.printer!=='passprnt'&&dset.mode==='passprnt')dset.mode='none';saveD();renderDrawer()};
+$('#d_back').onchange=e=>{dset.ppBack=e.target.checked;saveD()};
 $('#d_auto').onchange=e=>{dset.auto=e.target.checked;saveD()};
 $('#d_ptest').onclick=()=>passPrint(demo,dset.mode==='passprnt');
 $('#d_cash').onchange=e=>{dset.cashOnly=e.target.checked;saveD()};
