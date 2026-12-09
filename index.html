@@ -841,7 +841,7 @@ const KICK=new Uint8Array([27,112,0,25,250,27,112,1,25,250]);
 const RAW=['usb','ble','serial'];
 const CAN={usb:!!navigator.usb,ble:!!navigator.bluetooth,serial:!!navigator.serial,driver:true,none:true,passprnt:true};
 const BLE_SV=['000018f0-0000-1000-8000-00805f9b34fb','e7810a71-73ae-499d-8c15-faa9aef0c3f2','49535343-fe7d-4ae5-8fa9-9fafd205e455','0000ff00-0000-1000-8000-00805f9b34fb','0000fee7-0000-1000-8000-00805f9b34fb','0000ae30-0000-1000-8000-00805f9b34fb','0000ffe0-0000-1000-8000-00805f9b34fb'];
-let dset={mode:'none',cashOnly:true,printer:'browser',auto:false};
+let dset={mode:'none',cashOnly:true,printer:'passprnt',auto:false};
 try{Object.assign(dset,JSON.parse(localStorage.getItem('pos.drawer')||'{}'))}catch(e){}
 if(!CAN[dset.mode])dset.mode='none';
 const saveD=()=>{try{localStorage.setItem('pos.drawer',JSON.stringify(dset))}catch(e){}};
