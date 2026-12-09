@@ -315,6 +315,12 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.sca
         <p class="note" id="d_note"></p>
       </div>
       <div class="panel">
+        <h2>ใช้งานออฟไลน์ (ไม่มีเน็ต)</h2>
+        <div class="dstat" id="off_stat"></div>
+        <div class="acct"><button class="pri" id="off_save">บันทึกไว้ใช้ออฟไลน์</button></div>
+        <p class="note">บันทึกอัตโนมัติทุกวันตอน 11:00 และ 17:00 ถ้าแอปเปิดอยู่และมีเน็ต (ถ้าแอปปิดอยู่ จะบันทึกตอนเปิดแอปครั้งแรกหลังเวลานั้น) หรือกดเองตอนมีเน็ตก่อนไปที่ที่ไม่มีเน็ต ระบบจะเก็บตัวแอป สินค้า ข้อมูลร้าน และบิลย้อนหลัง 30 วันไว้ในเครื่องนี้ ไม่มีเน็ตก็เปิดแอปและขายได้ บิลที่ขายตอนออฟไลน์จะซิงก์ขึ้นเองเมื่อกลับมามีเน็ต ห้ามกด “ออกจากระบบ” ตอนไม่มีเน็ต</p>
+      </div>
+      <div class="panel">
         <h2>เจ้าของร่วม</h2>
         <p class="note" style="margin:0 0 8px">คนที่เพิ่มไว้ล็อกอินด้วย Gmail ของตัวเอง แล้วเห็นและทำได้ทุกอย่างเท่ากับคุณ</p>
         <div id="mlist"></div>
@@ -774,6 +780,49 @@ $('#mform').onsubmit=e=>{e.preventDefault();
 $('#mlist').onclick=e=>{const b=e.target.closest('[data-rm]');if(!b)return;const em=b.dataset.rm;
   ask('เอา '+em+' ออก?','คนนี้จะเข้าข้อมูลร้านไม่ได้อีก',()=>save(deleteDoc(INV(em)).catch(()=>{}).then(()=>updateDoc(MB(),{emails:arrayRemove(em)}))))};
 
+/* ---------- OFFLINE ---------- */
+if(!PREVIEW&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+const fmtT=t=>new Date(t).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'});
+async function renderOffline(){
+  const el=$('#off_stat');let info=null;try{info=JSON.parse(localStorage.getItem('pos.offline')||'null')}catch(e){}
+  if(PREVIEW){el.textContent='หน้าตัวอย่างใช้ฟังก์ชันนี้ไม่ได้ ใช้ได้บนเว็บจริง';el.dataset.s='';return}
+  const reg='serviceWorker' in navigator?await navigator.serviceWorker.getRegistration().catch(()=>null):null;
+  if(!reg){el.textContent='ยังไม่พร้อม: ต้องอัปโหลดไฟล์ sw.js ขึ้น GitHub ด้วย';el.dataset.s='err';return}
+  if(!info){el.textContent='ยังไม่ได้บันทึก';el.dataset.s='';return}
+  el.textContent=`พร้อมใช้ออฟไลน์ · บันทึกล่าสุด ${fmtT(info.t)}${info.auto?' (อัตโนมัติ)':''} · สินค้า ${info.p} รายการ · บิล 30 วัน ${info.s} บิล`;el.dataset.s='ok';
+}
+let offBusy=false;
+async function saveOffline(auto){
+  const el=$('#off_stat'),b=$('#off_save');
+  if(PREVIEW||offBusy)return auto||renderOffline();
+  if(!navigator.onLine){if(!auto){el.textContent='ต้องต่อเน็ตตอนกดบันทึก';el.dataset.s='err'}return}
+  offBusy=true;b.disabled=true;if(!auto){el.textContent='กำลังบันทึก…';el.dataset.s=''}
+  try{
+    const reg=await navigator.serviceWorker.getRegistration();
+    if(!reg)throw new Error('ยังไม่ได้อัปโหลดไฟล์ sw.js ขึ้น GitHub');
+    const sw=reg.active||reg.waiting||reg.installing;
+    if(sw)await new Promise(res=>{const ch=new MessageChannel();ch.port1.onmessage=res;sw.postMessage({type:'precache'},[ch.port2]);setTimeout(res,10000)});
+    try{await navigator.storage?.persist?.()}catch(e){}
+    const sn=await getDocs(query(S(),where('ts','>=',dayStart(dayKey(Date.now()-29*864e5)))));
+    await getDoc(SH()).catch(()=>{});
+    localStorage.setItem('pos.offline',JSON.stringify({t:Date.now(),p:products.length,s:sn.docs.length,auto:!!auto}));
+    renderOffline();if(!auto)toast('บันทึกไว้ใช้ออฟไลน์แล้ว');
+  }catch(e){if(!auto){el.textContent='บันทึกไม่สำเร็จ: '+(e.message||e.code||e);el.dataset.s='err'}}
+  b.disabled=false;offBusy=false;
+}
+$('#off_save').onclick=()=>saveOffline(false);
+/* บันทึกอัตโนมัติทุกวันตอน 11:00 และ 17:00 (ถ้าแอปเปิดอยู่และมีเน็ต หรือเปิดแอปครั้งแรกหลังเวลานั้น) */
+const AUTO_H=[11,17];
+function autoOffline(){
+  if(PREVIEW||!me||!shop_id||!loadedP||!navigator.onLine)return;
+  const now=new Date(),past=AUTO_H.filter(x=>now.getHours()>=x);if(!past.length)return;
+  const due=new Date(now);due.setHours(Math.max(...past),0,0,0);
+  let info=null;try{info=JSON.parse(localStorage.getItem('pos.offline')||'null')}catch(e){}
+  if(info&&info.t>=due.getTime())return;
+  saveOffline(true);
+}
+setInterval(autoOffline,60000);addEventListener('online',()=>setTimeout(autoOffline,5000));setTimeout(autoOffline,15000);
+
 /* ---------- CASH DRAWER ----------
    ลิ้นชักเสียบสาย RJ11 ไว้หลังเครื่องพิมพ์ใบเสร็จ แอปส่งคำสั่ง ESC/POS "ESC p" ไปที่เครื่องพิมพ์
    ส่งทั้งขา 2 และขา 5 เพื่อให้ใช้ได้กับลิ้นชักเกือบทุกรุ่น */
@@ -895,7 +944,7 @@ function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.sl
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
   document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v===v));
   document.body.classList.remove('cartopen');
-  if(v==='history'){hist=null;renderHistory()}if(v==='shop')renderShop();return v}
+  if(v==='history'){hist=null;renderHistory()}if(v==='shop'){renderShop();renderOffline()}return v}
 addEventListener('hashchange',route);
 
 /* ---------- FIREBASE ---------- */
