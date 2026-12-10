@@ -138,6 +138,7 @@ s.old{color:var(--mute);font-weight:400;font-size:15px;text-decoration-color:var
 textarea{font:inherit;color:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);width:100%;min-height:80px;resize:vertical}
 textarea:focus{outline:none;border-color:var(--acc)}
 .savepay{margin:10px auto 4px;width:100%;max-width:300px}
+.catsw{padding:8px 0;border-bottom:1px solid var(--line)}.catsw:last-child{border-bottom:0}
 .req{color:var(--warn);font-weight:600}.err{color:var(--warn);margin-top:-8px}
 .call{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:12px;border:1px solid var(--acc);color:var(--acc);background:var(--acc2);text-decoration:none;font-weight:600;font-size:16px}
 .call::before{content:"";width:18px;height:18px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z'/%3E%3C/svg%3E") center/contain no-repeat}
@@ -288,6 +289,11 @@ details.done summary{cursor:pointer;padding:10px 0;color:var(--mute)}
         <label class="f">ลิงก์ปุ่ม “กดขอความช่วยเหลือ” (เว้นว่าง = https://lin.ee/Y2H5LIP)<input id="s-line" maxlength="60" autocomplete="off" placeholder="https://lin.ee/Y2H5LIP"></label>
         <div class="qrbox" id="s-test"></div>
         <button class="pri" id="s-save">บันทึก</button>
+      </div>
+      <div class="box">
+        <h2>หมวดที่เปิดขายออนไลน์</h2>
+        <small>ลูกค้าจะเห็นเฉพาะสินค้าในหมวดที่เปิดไว้ กดสลับได้ทันที</small>
+        <div id="s-cats"></div>
       </div>
       <div class="box">
         <h2>QR สั่งสินค้า ติดหน้าร้าน</h2>
@@ -540,14 +546,15 @@ function custInit(shop){
     if(C.info&&!isOpen()){cl.hidden=false;cl.textContent=C.info.open===false?'ตอนนี้ร้านปิดรับออเดอร์ออนไลน์ชั่วคราว สั่งที่เคาน์เตอร์ได้เลย':'ร้านยังไม่ได้ตั้งค่าพร้อมเพย์ จึงยังสั่งออนไลน์ไม่ได้'}else cl.hidden=true;
     if(!C.loaded)return;
     // ตัดของที่หมด/หายไปออกจากตะกร้า
-    for(const[id,q]of C.cart){const p=C.prods.find(x=>x.id===id),st=p&&stockOf(p);if(!p||st===0)C.cart.delete(id);else if(st!=null&&q>st)C.cart.set(id,st)}
-    const cats=[...new Set(C.prods.map(p=>p.cat||'อื่นๆ'))];
+    const onCat=p=>!Array.isArray(C.info&&C.info.cats)||C.info.cats.includes(p.cat||'อื่นๆ'),vis=C.prods.filter(onCat);
+    for(const[id,q]of C.cart){const p=vis.find(x=>x.id===id),st=p&&stockOf(p);if(!p||st===0)C.cart.delete(id);else if(st!=null&&q>st)C.cart.set(id,st)}
+    const cats=[...new Set(vis.map(p=>p.cat||'อื่นๆ'))];
     const key=cats.join('|');if(C.tabKey!==key){C.tabKey=key;$('#ccats').innerHTML=cats.map((c,i)=>`<button data-i="${i}" aria-current="${i===0}">${esc(c)}</button>`).join('');$('#ccats').hidden=cats.length<2}
-    if(!C.prods.length){$('#plist').innerHTML='<p class="empty">ยังไม่มีสินค้า</p>';updBar();return}
+    if(!vis.length){$('#plist').innerHTML='<p class="empty">ตอนนี้ยังไม่มีสินค้าเปิดขายออนไลน์</p>';updBar();return}
     const open=isOpen();let h='';
     cats.forEach((c,i)=>{
       h+=`<section class="msec" id="sec-${i}"><h2>${esc(c)}</h2>`;
-      for(const p of C.prods.filter(x=>(x.cat||'อื่นๆ')===c)){
+      for(const p of vis.filter(x=>(x.cat||'อื่นๆ')===c)){
         const q=C.cart.get(p.id)||0,st=stockOf(p),out=st===0,ini=(String(p.name).replace(/^[เแโใไ\s]+/,'')[0]||'•');
         const ctrl=out||!open?'':q?`<div class="pill"><button data-d="-1" data-id="${esc(p.id)}" aria-label="ลด ${esc(p.name)}">−</button><span>${q}</span><button data-d="1" data-id="${esc(p.id)}" aria-label="เพิ่ม ${esc(p.name)}"${st!=null&&q>=st?' disabled':''}>+</button></div>`
           :`<button class="plus" data-d="1" data-id="${esc(p.id)}" aria-label="เพิ่ม ${esc(p.name)} ลงตะกร้า"></button>`;
@@ -755,9 +762,9 @@ function staffInit(){
   });
   function listen(){
     const sh=S.shop;
-    S.stops.push(onSnapshot(collection(fs,'users',sh,'products'),sn=>{S.prods=sn.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.order||0)-(b.order||0));if(!$('#t-menu').hidden)renderMList()},fail));
+    S.stops.push(onSnapshot(collection(fs,'users',sh,'products'),sn=>{S.prods=sn.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.order||0)-(b.order||0));if(!$('#t-menu').hidden)renderMList();renderCats()},fail));
     S.stops.push(onSnapshot(doc(fs,'users',sh,'settings','shop'),sn=>{S.name=sn.data()?.name||'';$('#sname').textContent=S.name;$('#p-name').textContent=S.name},()=>{}));
-    S.stops.push(onSnapshot(doc(fs,'users',sh,'settings','order'),sn=>{S.info=withShopQR(sn.data());fillSet();renderBoard()},fail));
+    S.stops.push(onSnapshot(doc(fs,'users',sh,'settings','order'),sn=>{S.info=withShopQR(sn.data());fillSet();renderCats();renderBoard()},fail));
     subDay();
   }
   let stopDay=null;
@@ -935,6 +942,14 @@ function staffInit(){
   $('#pdel').onclick=e=>{e.preventDefault();pe.img='';$('#pfile').value='';showPImg()};
   $('#pno').onclick=()=>$('#dprod').close();
   $('#psave').onclick=()=>{if(!pe)return;updateDoc(doc(fs,'users',S.shop,'products',pe.p.id),{img:pe.img,desc:$('#pdesc').value.trim().slice(0,140)}).then(()=>toast('บันทึกเมนูแล้ว')).catch(fail);$('#dprod').close()};
+  /* หมวดที่เปิดขายออนไลน์ */
+  function renderCats(){
+    const all=[...new Set(S.prods.map(p=>p.cat||'อื่นๆ'))],on=Array.isArray(S.info.cats)?S.info.cats:all;
+    $('#s-cats').innerHTML=all.length?all.map(c=>{const n=S.prods.filter(p=>(p.cat||'อื่นๆ')===c).length;return `<label class="sw catsw"><input type="checkbox" data-c="${esc(c)}"${on.includes(c)?' checked':''}> <span>${esc(c)} <small class="mute">${n} รายการ</small></span></label>`}).join(''):'<p class="empty">ยังไม่มีสินค้า</p>';
+  }
+  $('#s-cats').onchange=e=>{const i=e.target.closest('input[data-c]');if(!i)return;
+    const sel=[...document.querySelectorAll('#s-cats input[data-c]')].filter(x=>x.checked).map(x=>x.dataset.c);
+    setDoc(doc(fs,'users',S.shop,'settings','order'),{cats:sel},{merge:true}).then(()=>toast((i.checked?'เปิดขาย ':'ปิดขาย ')+i.dataset.c+' แล้ว')).catch(fail)};
   /* ตั้งค่า */
   let filled=false;
   function fillSet(){
