@@ -99,7 +99,7 @@ body.out .gate{display:grid}
 .disc{display:flex;gap:8px;align-items:center;margin-bottom:8px;font-size:14px;color:var(--mute)}
 .disc input{width:110px;min-height:38px}
 .pay{display:grid;grid-template-columns:1fr;gap:8px}
-.pay .pri{grid-column:1/-1;min-height:54px;font-size:18px}
+.pay .pri{grid-column:1/-1;min-height:74px;font-size:27px;font-weight:700}
 
 .mbar{display:flex;position:fixed;left:0;right:0;bottom:0;gap:10px;align-items:center;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--head);border-top:1px solid var(--line);box-shadow:0 -6px 20px #0001;z-index:5}
 .mbar .num{font-size:22px;flex:1;color:var(--acc)}.mbar button{min-height:48px}
@@ -116,7 +116,7 @@ body.cartopen .scrim{display:block}
 @media (orientation:landscape) and (max-height:520px){
  header{position:static;padding-block:6px}header h1{font-size:18px}nav a{min-height:36px;padding:4px 10px}
  .receipt,body.cartopen .receipt{top:8px;max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px)}
- .tile{min-height:116px;padding-block:8px}.total{font-size:22px;margin:2px 0 6px}.pay .pri{min-height:46px}
+ .tile{min-height:116px;padding-block:8px}.total{font-size:22px;margin:2px 0 6px}.pay .pri{min-height:60px;font-size:24px}
  .grid{grid-template-columns:repeat(auto-fill,minmax(125px,1fr))}}
 dialog{border:0;border-radius:16px;padding:0;background:var(--paper);color:var(--ink);width:min(460px,94vw);max-height:92vh;box-shadow:0 20px 60px #0006}
 dialog::backdrop{background:#0008}
