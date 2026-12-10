@@ -239,7 +239,7 @@ details.done summary{cursor:pointer;padding:10px 0;color:var(--mute)}
 
 <!-- ================= ฝั่งลูกค้า ================= -->
 <div id="cust" hidden>
-  <header class="ch"><i class="logo" aria-hidden="true"></i><div class="chx"><h1 id="cname">กำลังโหลดร้าน…</h1><small>สั่งออนไลน์ · จ่ายพร้อมเพย์ · รับที่หน้าร้าน</small></div><a class="linebtn" id="cline" target="_blank" rel="noopener" hidden><i aria-hidden="true"></i><span>กดขอ<br>ความช่วยเหลือ</span></a></header>
+  <header class="ch"><i class="logo" aria-hidden="true"></i><div class="chx"><h1 id="cname">กำลังโหลดร้าน…</h1><small>สั่งออนไลน์ · สแกนจ่าย QR · รับที่หน้าร้าน</small></div><a class="linebtn" id="cline" target="_blank" rel="noopener" hidden><i aria-hidden="true"></i><span>กดขอ<br>ความช่วยเหลือ</span></a></header>
   <div id="menu">
     <div class="note" id="closed" hidden></div>
     <nav class="mtabs" id="ccats" aria-label="หมวดสินค้า"></nav>
@@ -283,9 +283,7 @@ details.done summary{cursor:pointer;padding:10px 0;color:var(--mute)}
       <div class="box">
         <h2>ตั้งค่ารับออเดอร์</h2>
         <label class="sw"><input type="checkbox" id="s-open"> เปิดรับออเดอร์ออนไลน์</label>
-        <div><small>พร้อมเพย์ของร้านผูกกับ</small>
-          <div class="seg" id="s-type"><button data-v="phone" aria-pressed="true">เบอร์โทรศัพท์</button><button data-v="id" aria-pressed="false">เลขบัตรประชาชน</button></div></div>
-        <label class="f"><span id="s-pplab">เบอร์พร้อมเพย์ (10 หลัก)</span><input id="s-pp" inputmode="numeric" autocomplete="off"></label>
+        <div class="esum"><b>รับเงินผ่าน QR ร้านค้า K SHOP</b><br><small>ร้านขนมปังครัวคำอุ่น · ระบบใส่ยอดเงินในแต่ละออเดอร์ให้อัตโนมัติ เงินเข้าแล้วแอพ K SHOP จะแจ้งเตือน</small></div>
         <label class="f">ชื่อบัญชีที่ลูกค้าจะเห็นตอนโอน (ไว้ให้ลูกค้าเช็คว่าโอนถูกร้าน)<input id="s-ppname" maxlength="40" placeholder="เช่น นาย สมชาย ใจดี"></label>
         <label class="f">ลิงก์ปุ่ม “กดขอความช่วยเหลือ” (เว้นว่าง = https://lin.ee/Y2H5LIP)<input id="s-line" maxlength="60" autocomplete="off" placeholder="https://lin.ee/Y2H5LIP"></label>
         <div class="qrbox" id="s-test"></div>
@@ -301,7 +299,7 @@ details.done summary{cursor:pointer;padding:10px 0;color:var(--mute)}
     </div>
   </section>
 </div>
-<div class="poster" id="poster"><h1 id="p-name"></h1><h2>สแกนสั่งสินค้า</h2><img id="p-qr" alt=""><p>เลือกสินค้า → จ่ายพร้อมเพย์ → รอเรียกเลขคิว</p></div>
+<div class="poster" id="poster"><h1 id="p-name"></h1><h2>สแกนสั่งสินค้า</h2><img id="p-qr" alt=""><p>เลือกสินค้า → สแกนจ่าย QR → รอเรียกเลขคิว</p></div>
 
 <dialog id="dnote"><div class="dlg">
   <h2 id="ntitle">คำขอพิเศษ</h2>
@@ -398,13 +396,24 @@ const QR=(()=>{
 /* PromptPay (EMVCo) ใส่ยอดเงินอัตโนมัติ */
 function crc16(s){let c=0xFFFF;for(let i=0;i<s.length;i++){c^=s.charCodeAt(i)<<8;for(let j=0;j<8;j++)c=c&0x8000?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF}return c.toString(16).toUpperCase().padStart(4,'0')}
 const tlv=(id,v)=>id+String(v.length).padStart(2,'0')+v;
+/* QR ร้านค้า (เช่น K SHOP): ใช้ข้อมูลเดิมของ QR แล้วใส่ยอดเงิน + คำนวณ CRC ใหม่ */
+function parseTLV(p){const o=[];let i=0;while(i<p.length){const id=p.slice(i,i+2),n=+p.slice(i+2,i+4);if(!/^\d\d$/.test(id)||isNaN(n)||i+4+n>p.length)return null;o.push([id,p.slice(i+4,i+4+n)]);i+=4+n}return o}
+function rawValid(p){p=String(p||'').trim();if(!/^000201/.test(p)||p.length<30)return false;const t=parseTLV(p);if(!t)return false;const c=t.find(x=>x[0]==='63');return !!c&&crc16(p.slice(0,-4))===c[1].toUpperCase()}
+function rawPayload(p,amt){const t=parseTLV(String(p).trim()).filter(([id])=>id!=='63'&&id!=='54');
+  const out=[];for(const[id,v]of t){out.push([id,id==='01'?(amt?'12':'11'):v]);if(id==='53'&&amt)out.push(['54',(+amt).toFixed(2)])}
+  if(amt&&!out.some(x=>x[0]==='54')){const k=out.findIndex(x=>x[0]==='58');out.splice(k<0?out.length:k,0,['54',(+amt).toFixed(2)])}
+  const s=out.map(([id,v])=>tlv(id,v)).join('')+'6304';return s+crc16(s)}
 function ppPayload(target,type,amt){
+  if(type==='raw')return rawPayload(target,amt);
   const t=String(target||'').replace(/\D/g,'');
   const acc=type==='id'?tlv('02',t):tlv('01',('0000000000000'+'66'+t.replace(/^0/,'')).slice(-13));
   const s=tlv('00','01')+tlv('01',amt?'12':'11')+tlv('29',tlv('00','A000000677010111')+acc)+tlv('53','764')+(amt?tlv('54',(+amt).toFixed(2)):'')+tlv('58','TH')+'6304';
   return s+crc16(s);
 }
-const ppValid=(t,type)=>{const d=String(t||'').replace(/\D/g,'');return type==='id'?d.length===13:/^0\d{9}$/.test(d)};
+/* QR ร้านค้า K SHOP ของร้าน (ใช้รับเงินทุกออเดอร์ ไม่ใช้พร้อมเพย์เบอร์โทร/บัตร) (้อมเพย์ในหน้าร้าน) */
+const SHOP_QR='00020101021130810016A00000067701011201150107536000315080214KB0000019806740320KPS004KB00000198067431690016A00000067701011301030040214KB0000019806740420KPS004KB00000198067453037645802TH6304B0A3';
+const withShopQR=d=>{d={...(d||{})};d.ppType='raw';d.pp=SHOP_QR;if(!d.ppName)d.ppName='ร้านขนมปังครัวคำอุ่น';return d};
+const ppValid=(t,type)=>{if(type==='raw')return rawValid(t);const d=String(t||'').replace(/\D/g,'');return type==='id'?d.length===13:/^0\d{9}$/.test(d)};
 </script>
 <script type="module">
 // ใช้ Firebase ตัวเดียวกับระบบ POS (สินค้า ราคา สต็อก ยอดขาย ชุดเดียวกัน)
@@ -508,7 +517,7 @@ function custInit(shop){
     C.prods=sn.docs.map(d=>({id:d.id,...d.data()})).filter(p=>p.name&&+p.price>0).sort((a,b)=>(a.order||0)-(b.order||0));C.loaded=true;renderMenu()},
     e=>{fail(e);$('#plist').innerHTML='<p class="empty">เปิดเมนูไม่ได้ ลองสแกน QR ใหม่อีกครั้ง</p>'});
   onSnapshot(doc(fs,'users',shop,'settings','shop'),sn=>{C.name=sn.data()?.name||'ร้านค้า';$('#cname').textContent=C.name;document.title='สั่งสินค้า · '+C.name;if(C.ord)renderTrack()},()=>{});
-  onSnapshot(doc(fs,'users',shop,'settings','order'),sn=>{C.info=sn.data()||{};renderMenu();if(C.ord)renderTrack()},()=>{C.info={};renderMenu()});
+  onSnapshot(doc(fs,'users',shop,'settings','order'),sn=>{C.info=withShopQR(sn.data());renderMenu();if(C.ord)renderTrack()},()=>{C.info=withShopQR(null);renderMenu()});
 
   const stockOf=p=>p.stock==null?null:Math.max(0,p.stock);
   const isOpen=()=>C.info&&C.info.open!==false&&ppValid(C.info.pp,C.info.ppType);
@@ -625,7 +634,7 @@ function custInit(shop){
       ${o.tel?`<div class="k"><small>เบอร์โทร</small><span>${fmtTel(o.tel)}</span></div>`:''}<hr>
       ${o.items.map(l=>`<div class="k"><span>${esc(l.name)} × ${l.qty}${l.note?`<br><small class="inote">★ ${esc(l.note)}</small>`:''}</span><span>${baht(l.price*l.qty)}</span></div>`).join('')}${(o.removed||[]).map(l=>`<div class="k rmv"><span><s>${esc(l.name)} × ${l.qty}</s> <em>${l.out?'หมด':'ของไม่พอ'}</em></span><s>${baht(l.price*l.qty)}</s></div>`).join('')}<hr>
       <div class="k" style="font-size:18px;font-weight:600"><span>รวม</span><span>${o.origTotal&&o.origTotal!==o.total?`<s class="old">${baht(o.origTotal)}</s> `:''}${baht(o.total)}</span></div>
-      ${o.paid?'<div class="k"><small>ชำระโดย</small><span>พร้อมเพย์</span></div>':''}</div>`;
+      ${o.paid?'<div class="k"><small>ชำระโดย</small><span>QR ร้านค้า (K SHOP)</span></div>':''}</div>`;
   }
   /* รูปสรุปการจ่ายเงิน (เลขคิว + QR + ยอด + รายการ) ไว้บันทึกลงเครื่อง */
   async function payImage(o){
@@ -642,7 +651,7 @@ function custInit(shop){
     txt(String(o.q),W/2,370,'700 170px '+F,'#5d7f30');
     g.fillStyle='#113566';g.beginPath();g.roundRect(90,420,W-180,130,[28,28,0,0]);g.fill();
     txt('THAI QR PAYMENT',W/2,482,'700 46px '+F,'#ffffff');
-    txt('พร้อมเพย์ · ยอดเงินใส่ให้แล้ว',W/2,530,'400 30px '+B,'#c9d6ea');
+    txt('สแกนจ่ายได้ทุกธนาคาร · ยอดเงินใส่ให้แล้ว',W/2,530,'400 30px '+B,'#c9d6ea');
     g.strokeStyle='#dfe5d6';g.lineWidth=3;g.strokeRect(91.5,550,W-183,800);
     const M=QR.encode(ppPayload(info.pp,info.ppType,o.total)),n=M.length,size=620,cell=Math.floor(size/(n+8)),qs=cell*(n+8),qx=(W-qs)/2,qy=575;
     g.fillStyle='#fff';g.fillRect(qx,qy,qs,qs);g.fillStyle='#000';
@@ -694,8 +703,8 @@ function custInit(shop){
     }else if(unpaid){
       const info=C.info||{};let img='';
       try{img=QR.dataURL(ppPayload(info.pp,info.ppType,o.total),8)}catch(e){console.error(e)}
-      h+=`<div class="paycard"><div class="ph">THAI QR PAYMENT<small>พร้อมเพย์ · ยอดเงินใส่ให้แล้ว</small></div>
-        ${img?`<img src="${img}" alt="QR พร้อมเพย์ ยอด ${baht(o.total)}">`:'<p>สร้าง QR ไม่ได้ กรุณาจ่ายที่เคาน์เตอร์</p>'}
+      h+=`<div class="paycard"><div class="ph">THAI QR PAYMENT<small>สแกนจ่ายได้ทุกธนาคาร · ยอดเงินใส่ให้แล้ว</small></div>
+        ${img?`<img src="${img}" alt="QR จ่ายเงิน ยอด ${baht(o.total)}">`:'<p>สร้าง QR ไม่ได้ กรุณาจ่ายที่เคาน์เตอร์</p>'}
         <div class="pb"><div class="amt">${baht(o.total)}</div>${info.ppName?`<small>ชื่อบัญชี: <b>${esc(info.ppName)}</b></small>`:''}
         <button class="pri savepay" id="savepay">บันทึกรูป QR ลงเครื่อง</button><small>สแกนด้วยแอพธนาคาร หรือกดค้างที่รูป QR เพื่อบันทึก แล้วเปิดในแอพธนาคาร</small></div></div>
         <div class="rcpt" style="gap:4px"><b>โอนแล้ว ทำอะไรต่อ?</b><small>เปิดหน้านี้ค้างไว้ได้เลย เมื่อร้านเห็นเงินเข้า หน้านี้จะเปลี่ยนเป็นใบเสร็จเอง และจะมีเสียงเตือนตอนของพร้อม</small></div>
@@ -748,7 +757,7 @@ function staffInit(){
     const sh=S.shop;
     S.stops.push(onSnapshot(collection(fs,'users',sh,'products'),sn=>{S.prods=sn.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.order||0)-(b.order||0));if(!$('#t-menu').hidden)renderMList()},fail));
     S.stops.push(onSnapshot(doc(fs,'users',sh,'settings','shop'),sn=>{S.name=sn.data()?.name||'';$('#sname').textContent=S.name;$('#p-name').textContent=S.name},()=>{}));
-    S.stops.push(onSnapshot(doc(fs,'users',sh,'settings','order'),sn=>{S.info=sn.data()||{};fillSet();renderBoard()},fail));
+    S.stops.push(onSnapshot(doc(fs,'users',sh,'settings','order'),sn=>{S.info=withShopQR(sn.data());fillSet();renderBoard()},fail));
     subDay();
   }
   let stopDay=null;
@@ -927,22 +936,16 @@ function staffInit(){
   $('#pno').onclick=()=>$('#dprod').close();
   $('#psave').onclick=()=>{if(!pe)return;updateDoc(doc(fs,'users',S.shop,'products',pe.p.id),{img:pe.img,desc:$('#pdesc').value.trim().slice(0,140)}).then(()=>toast('บันทึกเมนูแล้ว')).catch(fail);$('#dprod').close()};
   /* ตั้งค่า */
-  const setType=t=>{S.ppType=t;document.querySelectorAll('#s-type button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===t));
-    $('#s-pplab').textContent=t==='id'?'เลขบัตรประชาชน (13 หลัก)':'เบอร์พร้อมเพย์ (10 หลัก)';$('#s-pp').maxLength=t==='id'?13:10;testQR()};
-  $('#s-type').onclick=e=>{const b=e.target.closest('button');if(b)setType(b.dataset.v)};
   let filled=false;
   function fillSet(){
     $('#s-open').checked=S.info.open!==false;
     if(filled&&document.activeElement&&document.activeElement.closest('#t-set'))return;
-    filled=true;$('#s-pp').value=S.info.pp||'';$('#s-ppname').value=S.info.ppName||'';$('#s-line').value=S.info.line||'';setType(S.info.ppType==='id'?'id':'phone');
+    filled=true;$('#s-ppname').value=S.info.ppName||'';$('#s-line').value=S.info.line||'';testQR();
   }
-  function testQR(){const v=$('#s-pp').value;$('#s-test').innerHTML=ppValid(v,S.ppType)?`<small>QR ทดสอบ ยอด 1 บาท (สแกนด้วยแอพธนาคาร ดูว่าชื่อบัญชีถูกต้อง ไม่ต้องกดโอน)</small><img src="${QR.dataURL(ppPayload(v,S.ppType,1),6)}" alt="QR ทดสอบ" style="width:160px">`:''}
-  $('#s-pp').oninput=testQR;
+  function testQR(){$('#s-test').innerHTML=`<small>QR ทดสอบ ยอด 1 บาท (สแกนด้วยแอพธนาคาร ดูว่าชื่อบัญชีถูกต้อง ไม่ต้องกดโอน)</small><img src="${QR.dataURL(ppPayload(SHOP_QR,'raw',1),6)}" alt="QR ทดสอบ" style="width:220px">`}
   $('#s-open').onchange=()=>setDoc(doc(fs,'users',S.shop,'settings','order'),{open:$('#s-open').checked},{merge:true}).then(()=>toast($('#s-open').checked?'เปิดรับออเดอร์แล้ว':'ปิดรับออเดอร์แล้ว')).catch(fail);
   $('#s-save').onclick=()=>{
-    const pp=$('#s-pp').value.replace(/\D/g,'');
-    if(!ppValid(pp,S.ppType))return toast(S.ppType==='id'?'เลขบัตรต้องมี 13 หลัก':'เบอร์ต้องมี 10 หลัก ขึ้นต้นด้วย 0');
-    setDoc(doc(fs,'users',S.shop,'settings','order'),{ppType:S.ppType,pp,ppName:$('#s-ppname').value.trim(),line:$('#s-line').value.trim(),open:$('#s-open').checked},{merge:true}).then(()=>toast('บันทึกแล้ว')).catch(fail);
+    setDoc(doc(fs,'users',S.shop,'settings','order'),{ppType:'raw',pp:SHOP_QR,ppName:$('#s-ppname').value.trim(),line:$('#s-line').value.trim(),open:$('#s-open').checked},{merge:true}).then(()=>toast('บันทึกแล้ว')).catch(fail);
   };
   function renderLink(){
     const url=PREVIEW?'https://zythailand-ui.github.io/Posbake/order.html?s=(รหัสร้านของคุณ)':linkFor(S.shop);
