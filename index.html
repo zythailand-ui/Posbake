@@ -190,6 +190,13 @@ td button{min-height:36px;font-size:14px;padding:0 10px}
 .bsub{color:var(--mute);font-size:14px}
 .bacts{display:flex;flex-direction:column;gap:6px;justify-content:flex-start}.bacts button{min-height:40px;font-size:14px;padding:0 12px;white-space:nowrap}
 .bar{height:8px;background:var(--acc);border-radius:4px;margin-top:3px}
+.sbox{position:relative;margin:0 0 12px;color:var(--mute)}
+.sbox svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);pointer-events:none}
+.sbox input{width:100%;min-height:50px;padding:0 48px 0 44px;font-size:17px;border:1.5px solid var(--line);border-radius:12px;background:#fff;-webkit-appearance:none;appearance:none}
+.sbox input::-webkit-search-cancel-button{display:none}
+.sbox>button{position:absolute;right:4px;top:4px;bottom:4px;width:42px;min-height:0;padding:0;border:0;border-radius:8px;background:#eef2e6;font-size:16px;color:var(--ink)}
+.sres{margin:-4px 0 10px;font-size:14px;color:var(--mute)}
+.dupw{margin-top:6px;padding:8px 12px;border-radius:10px;background:#fff4d6;border:1px solid #e6c35c;font-size:14px;color:#6b4e00}
 .cbox{position:relative}
 .cbox input{width:100%;padding-right:50px}
 .cbox>button{position:absolute;right:3px;top:3px;bottom:3px;width:44px;min-height:0;padding:0;border:0;border-radius:8px;background:#eef2e6;display:grid;place-items:center;color:var(--ink)}
@@ -284,10 +291,12 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.sca
 <section class="view" id="v-products">
   <div class="panel">
     <h2>สินค้าทั้งหมด</h2>
+    <div class="sbox"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><input id="psearch" type="search" placeholder="ค้นหาสินค้า (เช็กว่ามีซ้ำไหม)" autocomplete="off" aria-label="ค้นหาสินค้า"><button type="button" id="psclr" aria-label="ล้างคำค้น" hidden>✕</button></div>
+    <p class="sres" id="psres" hidden></p>
     <div class="bills" id="plist"></div>
     <h2 id="ftitle" style="margin-top:22px">เพิ่มสินค้า</h2>
     <form class="form" id="pform">
-      <div class="wide"><label for="pn">ชื่อสินค้า</label><input id="pn" required maxlength="60"></div>
+      <div class="wide"><label for="pn">ชื่อสินค้า</label><input id="pn" required maxlength="60" autocomplete="off"><div class="dupw" id="pdup" hidden></div></div>
       <div><label for="pp">ราคา (฿)</label><input id="pp" type="number" min="0" step="0.25" required inputmode="decimal"></div>
       <div><label for="pc">หมวด</label><div class="cbox"><input id="pc" maxlength="30" autocomplete="off" placeholder="พิมพ์/เลือก"><button type="button" id="pcdd" aria-label="เลือกหมวด" aria-expanded="false"><svg width="16" height="10" viewBox="0 0 16 10" aria-hidden="true"><path d="M2 2l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="cmenu" id="catlist" hidden></div></div></div>
       <div><label for="ps">สต็อก (เว้นว่าง = ไม่นับ)</label><input id="ps" type="number" min="0" step="1" inputmode="numeric"></div>
@@ -799,8 +808,27 @@ function renderProducts(){
       <div class="bacts"><button data-e="${esc(p.id)}">แก้ไข</button><button data-x="${esc(p.id)}">ลบ</button></div></div></details>`).join('')
     ||(loadedP?'<p class="empty">ยังไม่มีสินค้า <button data-sample>เพิ่มสินค้าตัวอย่าง</button></p>':'<p class="empty">กำลังโหลด…</p>');
   renderCats();
+  filterProds();
 }
 const openProds=new Set();
+function normName(x){return String(x||'').toLowerCase().replace(/\s+/g,'')}
+function filterProds(){
+  const q=normName($('#psearch').value);let n=0;
+  document.querySelectorAll('#plist details.bill').forEach(d=>{const p=products.find(x=>x.id===d.dataset.id),hit=!q||normName(p&&p.name).includes(q);d.hidden=!hit;if(hit)n++});
+  $('#psclr').hidden=!q;const r=$('#psres');
+  if(!q){r.hidden=true;return}
+  r.hidden=false;r.textContent=n?`พบ ${n} รายการ`:'ไม่พบสินค้านี้ เพิ่มใหม่ได้เลย';
+}
+$('#psearch').addEventListener('input',filterProds);
+$('#psclr').onclick=()=>{$('#psearch').value='';filterProds();$('#psearch').focus()};
+function checkDup(){
+  const q=normName($('#pn').value),w=$('#pdup');
+  const m=q?products.filter(p=>p.id!==editId&&(normName(p.name)===q||(q.length>=2&&normName(p.name).includes(q)))):[];
+  if(!m.length){w.hidden=true;return}
+  const same=m.some(p=>normName(p.name)===q);
+  w.hidden=false;w.textContent=(same?'มีสินค้าชื่อนี้แล้ว: ':'มีสินค้าชื่อคล้ายกัน: ')+m.slice(0,4).map(p=>p.name+' ('+baht(p.price)+')').join(', ')+(m.length>4?' …':'');
+}
+$('#pn').addEventListener('input',checkDup);
 $('#plist').addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('bill'))d.open?openProds.add(d.dataset.id):openProds.delete(d.dataset.id)},true);
 function catMenu(open){const m=$('#catlist');if(!open){m.hidden=true;$('#pcdd').setAttribute('aria-expanded','false');return}
   const v=$('#pc').value.trim();
@@ -810,7 +838,7 @@ $('#pcdd').onclick=e=>{e.preventDefault();catMenu($('#catlist').hidden)};
 $('#catlist').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#pc').value=b.dataset.c;catMenu(false)};
 document.addEventListener('click',e=>{if(!e.target.closest('.cbox'))catMenu(false)});
 $('#pc').addEventListener('input',()=>catMenu(false));
-function resetForm(){editId=null;$('#pform').reset();$('#ftitle').textContent='เพิ่มสินค้า';$('#psave').textContent='เพิ่ม';$('#pcancel').hidden=true}
+function resetForm(){editId=null;$('#pform').reset();$('#ftitle').textContent='เพิ่มสินค้า';$('#psave').textContent='เพิ่ม';$('#pcancel').hidden=true;$('#pdup').hidden=true}
 $('#pcancel').onclick=resetForm;
 $('#pform').onsubmit=e=>{e.preventDefault();
   const v={name:$('#pn').value.trim(),price:Math.max(0,+$('#pp').value||0),cat:$('#pc').value.trim()||'อื่นๆ',stock:$('#ps').value===''?null:Math.max(0,parseInt($('#ps').value)||0)};
@@ -821,7 +849,7 @@ $('#pform').onsubmit=e=>{e.preventDefault();
 $('#plist').onclick=e=>{
   if(e.target.closest('[data-sample]'))return addSamples();
   const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.e){const p=products.find(x=>x.id===b.dataset.e);if(!p)return;editId=p.id;$('#pn').value=p.name;$('#pp').value=p.price;$('#pc').value=p.cat||'';$('#ps').value=p.stock==null?'':stockOf(p);
+  if(b.dataset.e){const p=products.find(x=>x.id===b.dataset.e);if(!p)return;editId=p.id;$('#pn').value=p.name;checkDup();$('#pp').value=p.price;$('#pc').value=p.cat||'';$('#ps').value=p.stock==null?'':stockOf(p);
     $('#ftitle').textContent='แก้ไข '+p.name;$('#psave').textContent='บันทึก';$('#pcancel').hidden=false;$('#ftitle').scrollIntoView({behavior:'smooth',block:'start'});$('#pn').focus({preventScroll:true})}
   if(b.dataset.x){const p=products.find(x=>x.id===b.dataset.x);if(!p)return;ask('ลบ '+p.name+'?','ประวัติการขายเดิมยังอยู่ครบ',()=>{save(deleteDoc(doc(P(),p.id)));cart=cart.filter(l=>l.id!==p.id);renderCart()})}};
 
