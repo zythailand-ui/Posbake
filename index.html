@@ -152,6 +152,7 @@ dialog::backdrop{background:#0008}
 .quick{display:flex;flex-direction:column;gap:8px}
 .quick button{flex:1;min-height:56px;padding:0 4px;font-size:clamp(17px,5.4vw,23px);font-weight:700;line-height:1.15;font-family:Prompt,"IBM Plex Sans Thai",sans-serif;border-color:var(--acc);color:var(--acc);white-space:nowrap}
 .pok{border-radius:0;min-height:74px;font-size:22px;width:100%}
+.pok:disabled{background:#b3c09d;border-color:#b3c09d;color:#fff;opacity:1}
 .change{background:var(--acc2);border-radius:12px;padding:12px 14px;margin:12px 0}
 .change .num{color:var(--warn)}.change.ok .num{color:var(--acc)}
 .seg{display:flex;gap:6px;margin:10px 0}
@@ -364,7 +365,7 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.sca
 
 <dialog id="dpay" aria-label="ยอดชำระ"><div class="pdlg">
   <div class="phead"><span>ยอดชำระ</span><span class="num" id="ptot">0</span></div>
-  <div class="pdisp"><div class="prow"><span class="plab"><small>รับเงิน</small><button class="pclr" id="pclr" aria-label="ล้างตัวเลขที่กรอก"><span><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span></button></span><span class="num" id="recvd">0</span></div><div class="pchg" id="chg">ไม่กดตัวเลข = รับพอดี</div></div>
+  <div class="pdisp"><div class="prow"><span class="plab"><small>รับเงิน</small><button class="pclr" id="pclr" aria-label="ล้างตัวเลขที่กรอก"><span><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span></button></span><span class="num" id="recvd">0</span></div><div class="pchg" id="chg">กรอกยอดรับเงิน หรือแตะยอดด้านขวา</div></div>
   <div class="pbody">
     <div class="keys" id="keys">
       <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
@@ -640,8 +641,8 @@ const recvVal=()=>+entry||0;
 function showEntry(){$('#pclr').hidden=!entry;const[i,d]=entry.split('.');$('#recvd').textContent=entry?(+i||0).toLocaleString('th-TH')+(d!==undefined?'.'+d:''):'0';updChange()}
 function updChange(){
   const t=total(),r=recvVal(),c=$('#chg'),hd=$('.phead');c.className='pchg';
-  hd.classList.toggle('ok',!entry||r>=t);hd.classList.toggle('bad',!!entry&&r<t);
-  if(!entry){c.textContent='ไม่กดตัวเลข = รับพอดี';$('#confirm').disabled=false;return}
+  hd.classList.toggle('ok',!!entry&&r>=t);hd.classList.toggle('bad',!!entry&&r<t);
+  if(!entry){c.textContent='กรอกยอดรับเงิน หรือแตะยอดด้านขวา';$('#confirm').disabled=true;return}
   if(r>=t){c.textContent='เงินทอน '+baht(r-t);c.classList.add('ok');$('#confirm').disabled=false}
   else{c.textContent='ขาดอีก '+baht(t-r);c.classList.add('bad');$('#confirm').disabled=true}
 }
@@ -657,7 +658,7 @@ function openPay(){
   const t=total();$('#ptot').textContent=baht(t).slice(1);entry='';
   const up=[...new Set([20,50,100,500,1000].map(n=>Math.ceil(t/n)*n))].filter(v=>v>t).sort((a,b)=>a-b).slice(0,3);
   $('#quick').innerHTML=up.map(v=>`<button data-v="${v}">${baht(v)}</button>`).join('')+`<button data-v="${t}">พอดี<br>${baht(t)}</button>`;
-  showEntry();$('#dpay').showModal();$('#confirm').focus();
+  showEntry();$('#dpay').showModal();
 }
 $('#checkout').onclick=openPay;$('#mpay').onclick=openPay;
 $('#pclr').onclick=()=>{entry='';showEntry()};
@@ -669,9 +670,10 @@ $('#dpay').addEventListener('keydown',e=>{
   else if(e.key==='Backspace'){e.preventDefault();keyPress('del')}
   else if(e.key==='Enter'){e.preventDefault();if(!$('#confirm').disabled)$('#confirm').click()}
 });
-$('#confirm').onclick=()=>{
-  const t=total(),r=entry?recvVal():t;
-  if(r<t)return;
+$('#confirm').onclick=()=>{try{doConfirm()}catch(err){console.error(err);toast('ชำระเงินไม่สำเร็จ: '+(err&&err.message||err))}};
+function doConfirm(){
+  const t=total(),r=recvVal();
+  if(!entry||!(r>=t))return;
   method='cash';
   const now=Date.now(),dk=dayKey(now),n=todaySales.filter(s=>dayKey(s.ts)===dk).length+1;
   const s={id:uid(),no:dk.slice(2).replace(/-/g,'')+'-'+String(n).padStart(4,'0'),ts:now,items:cart.map(l=>({...l})),sub:subTotal(),discount:discount(),total:t,method,received:r,change:Math.round((r-t)*100)/100,void:false};
@@ -686,7 +688,7 @@ $('#confirm').onclick=()=>{
   if(dset.mode==='passprnt'&&wantDrawer)setTimeout(()=>passPrint(s,true),300);
   else if(dset.mode==='driver'&&wantDrawer)setTimeout(()=>printSlip(s),300);
   else{if(wantDrawer&&RAW.includes(dset.mode))openDrawer(true);if(dset.auto)setTimeout(()=>printSlip(s),300)}
-};
+}
 
 /* ---------- RECEIPT ---------- */
 const billNo=s=>s.no||s.id.toUpperCase();
