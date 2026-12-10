@@ -324,7 +324,11 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.sca
       </div>
       <div class="panel">
         <h2>เครื่องพิมพ์และลิ้นชัก (ตั้งแยกแต่ละเครื่อง)</h2>
-        <label class="chk"><input type="checkbox" id="snd_on" checked> เปิดเสียง (คลิกเวลากด และชิ้งหลังชำระเงิน)</label>
+        <label class="chk"><input type="checkbox" id="snd_on" checked> เปิดเสียง (คลิกเวลากด และเสียงหลังชำระเงิน)</label>
+        <label for="s_vol">ระดับเสียง <b id="s_volv"></b></label>
+        <div style="display:flex;align-items:center;gap:10px"><span aria-hidden="true">🔈</span><input type="range" id="s_vol" min="0" max="300" step="10" style="flex:1;accent-color:var(--acc);height:36px"><span aria-hidden="true">🔊</span></div>
+        <label for="s_sale">เสียงหลังกดตกลงชำระเงิน</label>
+        <div style="display:flex;gap:8px"><select id="s_sale" style="flex:1"><option value="ching">ชิ้ง 🔔</option><option value="rooster">ไก่ขัน 🐓</option><option value="register">เครื่องคิดเงิน 💰</option><option value="coins">เหรียญหล่น 🪙</option><option value="meow">แมวเหมียว 🐱</option><option value="duck">เป็ดก๊าบๆ 🦆</option><option value="gong">ฆ้อง 🔊</option><option value="jingle">ทำนองสั้น 🎵</option></select><button type="button" id="s_try">ลองฟัง</button></div>
         <label for="d_pr">พิมพ์ใบเสร็จผ่าน</label>
         <select id="d_pr">
           <option value="browser">หน้าพิมพ์ของเครื่อง (AirPrint / ไดรเวอร์)</option>
@@ -472,11 +476,69 @@ const SAMPLE=[['ขนมปังเนยนม',25,'ขนมปัง'],['�
 {const hd=document.querySelector('header'),setH=()=>{const pv=document.querySelector('.pvbar');document.documentElement.style.setProperty('--hh',((getComputedStyle(hd).position==='sticky'?hd.offsetHeight:0)+(pv?pv.offsetHeight:0))+'px')};new ResizeObserver(setH).observe(hd);addEventListener('resize',setH);setH()}
 /* ---------- SOUND (สร้างเสียงเอง ไม่ใช้ไฟล์) ---------- */
 let sndOn=true;try{sndOn=localStorage.getItem('pos.sound')!=='off'}catch(e){}
-let actx=null;
+let actx=null,master=null;
+let vol=1.5;try{const v=parseFloat(localStorage.getItem('pos.vol'));if(!isNaN(v))vol=v}catch(e){}
+/* ทุกเสียงผ่าน master (ปรับระดับเสียง) → limiter กันเสียงแตก */
+function outN(a){if(!master||master.context!==a){master=a.createGain();const lim=a.createDynamicsCompressor();lim.threshold.value=-6;lim.knee.value=6;lim.ratio.value=12;lim.attack.value=0.002;lim.release.value=0.15;master.connect(lim).connect(a.destination)}master.gain.value=vol;return master}
 function ac(){try{if(!actx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;actx=new C()}if(actx.state==='suspended')actx.resume();return actx}catch(e){return null}}
 function tone(a,type,f0,f1,t,dur,vol){const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+dur*0.6);
-  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.004);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur+0.02)}
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.004);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g).connect(outN(a));o.start(t);o.stop(t+dur+0.02)}
 function clickSnd(){if(!sndOn)return;const a=ac();if(!a)return;const t=a.currentTime;tone(a,'sine',520,220,t,0.06,0.22)}
+let saleSnd='ching';try{saleSnd=localStorage.getItem('pos.saleSnd')||'ching'}catch(e){}
+function saleDoneSnd(){const f={rooster:crowSnd,register:registerSnd,coins:coinSnd,meow:meowSnd,duck:duckSnd,gong:gongSnd,jingle:jingleSnd}[saleSnd];(f||chingSnd)()}
+/* ---- ชุดเสียงเพิ่มเติม (สังเคราะห์ทั้งหมด ใช้ออฟไลน์ได้) ---- */
+function noiseBuf(a,dur){const n=Math.floor(a.sampleRate*dur),b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;return b}
+function noiseHit(a,t,dur,freq,q,vol){const src=a.createBufferSource();src.buffer=noiseBuf(a,dur);const f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=freq;f.Q.value=q;const g=a.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);src.connect(f).connect(g).connect(outN(a));src.start(t);src.stop(t+dur+0.02)}
+function bell(a,t,f,dur,vol){[[1,1],[2.76,0.45],[5.4,0.25],[8.9,0.12]].forEach(([m,v])=>tone(a,'sine',f*m,0,t,dur/(m>2?2:1),vol*v))}
+/* เครื่องคิดเงิน: แกร๊ก ๆ + กริ๊ง */
+function registerSnd(){if(!sndOn)return;const a=ac();if(!a)return;const t=a.currentTime+0.03;
+  [0,0.07,0.14].forEach(d=>noiseHit(a,t+d,0.05,2500,4,0.6));noiseHit(a,t+0.22,0.12,900,2,0.5);
+  bell(a,t+0.3,2093,1.1,0.22);bell(a,t+0.3,2637,1.0,0.12)}
+/* เหรียญหล่น: กริ๊ง ๆ หลายเหรียญ */
+function coinSnd(){if(!sndOn)return;const a=ac();if(!a)return;const t=a.currentTime+0.03;
+  [[0,3950],[0.09,4400],[0.16,3700],[0.21,4700],[0.25,4100],[0.28,3850],[0.31,4500]].forEach(([d,f],i)=>{const v=0.24*(1-i*0.08);tone(a,'sine',f,0,t+d,0.35,v);tone(a,'sine',f*1.48,0,t+d,0.2,v*0.5);noiseHit(a,t+d,0.02,6000,1,v*0.8)})}
+/* แมว: เมี้ยว */
+function meowSnd(){if(!sndOn)return;const a=ac();if(!a)return;const t=a.currentTime+0.03,d=0.75;
+  const o=a.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(520,t);o.frequency.linearRampToValueAtTime(780,t+0.25);o.frequency.linearRampToValueAtTime(700,t+0.45);o.frequency.exponentialRampToValueAtTime(420,t+d);
+  const f=a.createBiquadFilter();f.type='bandpass';f.Q.value=4;f.frequency.setValueAtTime(700,t);f.frequency.linearRampToValueAtTime(1900,t+0.3);f.frequency.linearRampToValueAtTime(1100,t+d);
+  const f2=a.createBiquadFilter();f2.type='lowpass';f2.frequency.value=3500;
+  const g=a.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.7,t+0.08);g.gain.setValueAtTime(0.7,t+0.45);g.gain.exponentialRampToValueAtTime(0.0001,t+d);
+  o.connect(f).connect(f2).connect(g).connect(outN(a));o.start(t);o.stop(t+d+0.05)}
+/* เป็ด: ก๊าบ ก๊าบ */
+function duckSnd(){if(!sndOn)return;const a=ac();if(!a)return;const t0=a.currentTime+0.03;
+  [0,0.32].forEach(dd=>{const t=t0+dd,d=0.22;const o=a.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(330,t);o.frequency.linearRampToValueAtTime(290,t+d);
+    const f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=1300;f.Q.value=6;const f2=a.createBiquadFilter();f2.type='bandpass';f2.frequency.value=2600;f2.Q.value=8;
+    const g=a.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(1.4,t+0.02);g.gain.setValueAtTime(1.4,t+d-0.08);g.gain.exponentialRampToValueAtTime(0.0001,t+d);
+    o.connect(f).connect(g);o.connect(f2).connect(g);g.connect(outN(a));o.start(t);o.stop(t+d+0.02)})}
+/* ฆ้อง: โหม่ง */
+function gongSnd(){if(!sndOn)return;const a=ac();if(!a)return;const t=a.currentTime+0.03;
+  [[110,0.35,2.6],[220,0.18,2.2],[264,0.12,1.8],[331,0.1,1.6],[442,0.06,1.2],[587,0.04,0.9]].forEach(([f,v,d])=>tone(a,'sine',f*1.01,f,t,d,v));noiseHit(a,t,0.08,600,1,0.15)}
+/* ทำนองสั้น ติ๊ง-ต่อง-ติ๊ง */
+function jingleSnd(){if(!sndOn)return;const a=ac();if(!a)return;const t=a.currentTime+0.03;
+  [[523,0],[659,0.12],[784,0.24],[1047,0.38]].forEach(([f,d],i)=>{tone(a,'triangle',f,0,t+d,i<3?0.25:0.7,0.3);tone(a,'sine',f*2,0,t+d,0.15,0.05)})}
+/* เสียงไก่ขัน "เอ้ก-อี-เอ้ก-เอ้ก" สังเคราะห์ด้วย Web Audio (ไม่ต้องโหลดไฟล์ ใช้ออฟไลน์ได้) */
+function crowSnd(){if(!sndOn)return;const a=ac();if(!a)return;const t=a.currentTime+0.03;
+  const o=a.createOscillator();o.type='sawtooth';
+  const lfo=a.createOscillator(),lg=a.createGain();lfo.frequency.value=7;lg.gain.value=14;lfo.connect(lg).connect(o.frequency);
+  const rough=a.createOscillator(),rg=a.createGain(),am=a.createGain();rough.type='square';rough.frequency.value=38;rg.gain.value=0.35;am.gain.value=0.65;rough.connect(rg).connect(am.gain);
+  const ws=a.createWaveShaper(),cv=new Float32Array(256);for(let i=0;i<256;i++){const x=i/128-1;cv[i]=Math.tanh(3*x)}ws.curve=cv;
+  const f1=a.createBiquadFilter();f1.type='bandpass';f1.frequency.value=1100;f1.Q.value=2.2;
+  const f2=a.createBiquadFilter();f2.type='bandpass';f2.frequency.value=2300;f2.Q.value=3;
+  const f2g=a.createGain();f2g.gain.value=0.6;
+  const g=a.createGain();g.gain.value=0.0001;
+  o.connect(ws).connect(am);am.connect(f1).connect(g);am.connect(f2).connect(f2g).connect(g);g.connect(outN(a));
+  const F=o.frequency,G=g.gain,V=0.5;
+  /* [เริ่ม, จบ, ความถี่ต้น, ความถี่ปลาย] ของแต่ละพยางค์ */
+  const syl=[[0,0.14,520,640],[0.19,0.33,600,760],[0.39,0.60,720,820],[0.68,1.55,800,880]];
+  F.setValueAtTime(520,t);
+  syl.forEach(([s0,s1,fa,fb],i)=>{
+    F.setValueAtTime(fa,t+s0);
+    if(i<3)F.linearRampToValueAtTime(fb,t+s1);
+    else{F.linearRampToValueAtTime(940,t+s0+0.18);F.linearRampToValueAtTime(fb,t+s0+0.65);F.exponentialRampToValueAtTime(430,t+s1)}
+    G.setValueAtTime(0.0001,t+s0);G.exponentialRampToValueAtTime(V,t+s0+0.03);
+    G.setValueAtTime(V,t+s1-(i<3?0.04:0.35));G.exponentialRampToValueAtTime(0.0001,t+s1);
+  });
+  const end=t+1.6;[o,lfo,rough].forEach(x=>{x.start(t);x.stop(end)})}
 function chingSnd(){if(!sndOn)return;const a=ac();if(!a)return;const t=a.currentTime+0.02;
   [[523,0],[698,0.13]].forEach(([f,d])=>{tone(a,'sine',f,0,t+d,0.8,0.26);tone(a,'sine',f*2,0,t+d,0.3,0.05)});
   tone(a,'sine',140,70,t,0.08,0.12)}
@@ -694,7 +756,7 @@ function doConfirm(){
   save(b.commit());
   cart=[];
   $('#dpay').close();renderCart();
-  chingSnd();
+  saleDoneSnd();
   showReceipt(s,true);
   const wantDrawer=dset.mode!=='none'&&(!dset.cashOnly||s.method==='cash');
   if(dset.mode==='passprnt'&&wantDrawer)setTimeout(()=>passPrint(s,true),300);
@@ -1028,7 +1090,12 @@ $('#d_pr').onchange=e=>{dset.printer=e.target.value;if(dset.printer!=='passprnt'
 $('#d_back').onchange=e=>{dset.ppBack=e.target.checked;saveD()};
 $('#d_auto').onchange=e=>{dset.auto=e.target.checked;saveD()};
 $('#d_ptest').onclick=()=>passPrint(demo,dset.mode==='passprnt');
-$('#snd_on').checked=sndOn;$('#snd_on').onchange=e=>{sndOn=e.target.checked;try{localStorage.setItem('pos.sound',sndOn?'on':'off')}catch(x){}if(sndOn)chingSnd()};
+$('#snd_on').checked=sndOn;$('#snd_on').onchange=e=>{sndOn=e.target.checked;try{localStorage.setItem('pos.sound',sndOn?'on':'off')}catch(x){}if(sndOn)saleDoneSnd()};
+const showVol=()=>{$('#s_volv').textContent=Math.round(vol*100)+'%'};$('#s_vol').value=Math.round(vol*100);showVol();
+$('#s_vol').oninput=e=>{vol=e.target.value/100;showVol();if(master)master.gain.value=vol};
+$('#s_vol').onchange=()=>{try{localStorage.setItem('pos.vol',String(vol))}catch(x){}saleDoneSnd()};
+$('#s_sale').value=saleSnd;$('#s_sale').onchange=e=>{saleSnd=e.target.value;try{localStorage.setItem('pos.saleSnd',saleSnd)}catch(x){}saleDoneSnd()};
+$('#s_try').onclick=()=>{if(!sndOn){toast('เปิดเสียงก่อนนะครับ');return}saleDoneSnd()};
 $('#d_cash').onchange=e=>{dset.cashOnly=e.target.checked;saveD()};
 $('#d_conn').onclick=connectDrawer;
 $('#d_test').onclick=()=>openDrawer(false);
