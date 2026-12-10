@@ -189,6 +189,14 @@ td button{min-height:36px;font-size:14px;padding:0 10px}
 .bsub{color:var(--mute);font-size:14px}
 .bacts{display:flex;flex-direction:column;gap:6px;justify-content:flex-start}.bacts button{min-height:40px;font-size:14px;padding:0 12px;white-space:nowrap}
 .bar{height:8px;background:var(--acc);border-radius:4px;margin-top:3px}
+.cbox{position:relative}
+.cbox input{width:100%;padding-right:50px}
+.cbox>button{position:absolute;right:3px;top:3px;bottom:3px;width:44px;min-height:0;padding:0;border:0;border-radius:8px;background:#eef2e6;display:grid;place-items:center;color:var(--ink)}
+.cmenu{position:absolute;left:0;right:0;min-width:220px;top:calc(100% + 4px);z-index:30;background:#fff;border:1.5px solid var(--line);border-radius:12px;box-shadow:0 8px 24px #0002;max-height:260px;overflow:auto;padding:4px}
+.cmenu[hidden]{display:none}
+.cmenu button{display:block;width:100%;text-align:left;white-space:nowrap;border:0;border-radius:8px;min-height:46px;padding:0 14px;font-size:17px;background:none}
+.cmenu button:active,.cmenu button.on{background:#eef5e4}
+.cmenu p{margin:0;padding:12px 14px;color:var(--mute);font-size:14px}
 .form{display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:8px;align-items:end;margin-bottom:14px}
 .shopf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .shopf .wide{grid-column:1/-1}
@@ -274,15 +282,16 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.sca
 
 <section class="view" id="v-products">
   <div class="panel">
-    <h2 id="ftitle">เพิ่มสินค้า</h2>
+    <h2>สินค้าทั้งหมด</h2>
+    <div class="bills" id="plist"></div>
+    <h2 id="ftitle" style="margin-top:22px">เพิ่มสินค้า</h2>
     <form class="form" id="pform">
       <div class="wide"><label for="pn">ชื่อสินค้า</label><input id="pn" required maxlength="60"></div>
       <div><label for="pp">ราคา (฿)</label><input id="pp" type="number" min="0" step="0.25" required inputmode="decimal"></div>
-      <div><label for="pc">หมวด</label><input id="pc" list="catlist" maxlength="30"><datalist id="catlist"></datalist></div>
+      <div><label for="pc">หมวด</label><div class="cbox"><input id="pc" maxlength="30" autocomplete="off" placeholder="พิมพ์/เลือก"><button type="button" id="pcdd" aria-label="เลือกหมวด" aria-expanded="false"><svg width="16" height="10" viewBox="0 0 16 10" aria-hidden="true"><path d="M2 2l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="cmenu" id="catlist" hidden></div></div></div>
       <div><label for="ps">สต็อก (เว้นว่าง = ไม่นับ)</label><input id="ps" type="number" min="0" step="1" inputmode="numeric"></div>
       <div style="display:flex;gap:6px"><button class="pri" type="submit" id="psave">เพิ่ม</button><button type="button" id="pcancel" hidden>ยกเลิก</button></div>
     </form>
-    <div class="bills" id="plist"></div>
   </div>
 </section>
 
@@ -494,6 +503,7 @@ function updSync(){
 }
 addEventListener('online',()=>{updSync();toast('กลับมาออนไลน์แล้ว กำลังซิงก์ข้อมูล')});
 addEventListener('offline',()=>{updSync();toast('ออฟไลน์อยู่ ขายต่อได้ตามปกติ ข้อมูลจะซิงก์เมื่อเน็ตกลับมา')});
+let cats=[];
 const color=c=>{const cs=[...new Set(products.map(p=>p.cat||'อื่นๆ'))];return COLORS[Math.max(0,cs.indexOf(c||'อื่นๆ'))%COLORS.length]};
 const stockOf=p=>p.stock==null?null:Math.max(0,p.stock);
 
@@ -502,7 +512,7 @@ function renderCats(){
   const cs=['ทั้งหมด',...new Set(products.map(p=>p.cat||'อื่นๆ'))];
   if(!cs.includes(cat))cat='ทั้งหมด';
   $('#cats').innerHTML=cs.map(c=>`<button aria-pressed="${c===cat}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
-  $('#catlist').innerHTML=cs.slice(1).map(c=>`<option value="${esc(c)}">`).join('');
+  cats=cs.slice(1);
 }
 const emptyBox=()=>loadedP?`<div class="emptybox"><p>ยังไม่มีสินค้าในร้าน เริ่มจากสินค้าตัวอย่าง (ขนมปัง ขนมแห้ง เครื่องดื่มเย็น) แล้วค่อยแก้ราคา หรือเพิ่มเองที่แท็บ “สินค้า”</p><button class="pri" data-sample>เพิ่มสินค้าตัวอย่าง</button></div>`:'<p class="empty">กำลังโหลดสินค้า…</p>';
 /* สีพื้นสลับคอลัมน์: คอลัมน์คู่เป็นเขียวอ่อน */
@@ -790,6 +800,14 @@ function renderProducts(){
 }
 const openProds=new Set();
 $('#plist').addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('bill'))d.open?openProds.add(d.dataset.id):openProds.delete(d.dataset.id)},true);
+function catMenu(open){const m=$('#catlist');if(!open){m.hidden=true;$('#pcdd').setAttribute('aria-expanded','false');return}
+  const v=$('#pc').value.trim();
+  m.innerHTML=cats.length?cats.map(c=>`<button type="button" data-c="${esc(c)}"${c===v?' class="on"':''}>${esc(c)}</button>`).join(''):'<p>ยังไม่มีหมวด พิมพ์ชื่อหมวดใหม่ได้เลย</p>';
+  m.hidden=false;$('#pcdd').setAttribute('aria-expanded','true')}
+$('#pcdd').onclick=e=>{e.preventDefault();catMenu($('#catlist').hidden)};
+$('#catlist').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#pc').value=b.dataset.c;catMenu(false)};
+document.addEventListener('click',e=>{if(!e.target.closest('.cbox'))catMenu(false)});
+$('#pc').addEventListener('input',()=>catMenu(false));
 function resetForm(){editId=null;$('#pform').reset();$('#ftitle').textContent='เพิ่มสินค้า';$('#psave').textContent='เพิ่ม';$('#pcancel').hidden=true}
 $('#pcancel').onclick=resetForm;
 $('#pform').onsubmit=e=>{e.preventDefault();
@@ -802,7 +820,7 @@ $('#plist').onclick=e=>{
   if(e.target.closest('[data-sample]'))return addSamples();
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.e){const p=products.find(x=>x.id===b.dataset.e);if(!p)return;editId=p.id;$('#pn').value=p.name;$('#pp').value=p.price;$('#pc').value=p.cat||'';$('#ps').value=p.stock==null?'':stockOf(p);
-    $('#ftitle').textContent='แก้ไข '+p.name;$('#psave').textContent='บันทึก';$('#pcancel').hidden=false;$('#pn').focus();window.scrollTo({top:0,behavior:'smooth'})}
+    $('#ftitle').textContent='แก้ไข '+p.name;$('#psave').textContent='บันทึก';$('#pcancel').hidden=false;$('#ftitle').scrollIntoView({behavior:'smooth',block:'start'});$('#pn').focus({preventScroll:true})}
   if(b.dataset.x){const p=products.find(x=>x.id===b.dataset.x);if(!p)return;ask('ลบ '+p.name+'?','ประวัติการขายเดิมยังอยู่ครบ',()=>{save(deleteDoc(doc(P(),p.id)));cart=cart.filter(l=>l.id!==p.id);renderCart()})}};
 
 /* ---------- SHOP SETTINGS ---------- */
