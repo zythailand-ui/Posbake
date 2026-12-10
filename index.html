@@ -88,6 +88,7 @@ body.out .gate{display:grid}
 .line .ctl{display:flex;gap:14px;align-items:center}
 .line .ctl>span{min-width:2ch;text-align:center;font-family:Prompt,"IBM Plex Sans Thai",sans-serif;font-weight:700;font-size:23px;color:var(--ink)}
 .line .ctl button{min-height:36px;min-width:36px;padding:0;border-radius:8px}
+.line .each{color:var(--mute);white-space:nowrap;margin-left:-8px}
 .line .lname{font-size:19px;font-weight:700;color:var(--ink)}
 .line .del{min-height:45px;padding:0 18px;font-size:20px;font-weight:700;color:light-dark(#111,#fff);background:light-dark(#fcd6cc,#5a2a1f)}
 .line .amt{text-align:right;white-space:nowrap;font-family:Prompt;font-weight:500}
@@ -510,9 +511,9 @@ const discount=()=>0;
 const total=()=>Math.round((subTotal()-discount())*100)/100;
 function renderCart(){
   $('#rdate').textContent=new Date().toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'});
-  $('#lines').innerHTML=cart.length?cart.map(l=>`<div class="line"><span><b class="lname">${esc(l.name)}</b><br><small style="color:var(--mute)">${baht(l.price)} × ${l.qty}</small></span>
+  $('#lines').innerHTML=cart.length?cart.map(l=>`<div class="line"><span><b class="lname">${esc(l.name)}</b></span>
     <span class="amt">${baht(l.price*l.qty)}</span>
-    <span class="ctl"><button data-d="-1" data-id="${esc(l.id)}" aria-label="ลด">−</button><span>${l.qty}</span><button data-d="1" data-id="${esc(l.id)}" aria-label="เพิ่ม">+</button></span>
+    <span class="ctl"><button data-d="-1" data-id="${esc(l.id)}" aria-label="ลด">−</button><span>${l.qty}</span><button data-d="1" data-id="${esc(l.id)}" aria-label="เพิ่ม">+</button><small class="each">${baht(l.price)} × ${l.qty}</small></span>
     <span style="text-align:right"><button class="del" data-d="x" data-id="${esc(l.id)}" aria-label="ลบ ${esc(l.name)}">ลบ</button></span></div>`).join('')
     :'<div class="empty">แตะสินค้าเพื่อเพิ่มลงบิล</div>';
   const n=cart.reduce((a,l)=>a+l.qty,0);
