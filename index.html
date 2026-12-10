@@ -192,9 +192,9 @@ td button{min-height:36px;font-size:14px;padding:0 10px}
 .bar{height:8px;background:var(--acc);border-radius:4px;margin-top:3px}
 .sbox{position:relative;margin:0 0 12px;color:var(--mute)}
 .sbox svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);pointer-events:none}
-.sbox input{width:100%;min-height:50px;padding:0 48px 0 44px;font-size:17px;border:1.5px solid var(--line);border-radius:12px;background:#fff;-webkit-appearance:none;appearance:none}
+.sbox input{width:100%;min-height:50px;padding:0 48px 0 44px;font-size:17px;border:1.5px solid var(--line);border-radius:12px;background:#eef5e4;-webkit-appearance:none;appearance:none}
 .sbox input::-webkit-search-cancel-button{display:none}
-.sbox>button{position:absolute;right:4px;top:4px;bottom:4px;width:42px;min-height:0;padding:0;border:0;border-radius:8px;background:#eef2e6;font-size:16px;color:var(--ink)}
+.sbox>button{position:absolute;right:4px;top:4px;bottom:4px;width:42px;min-height:0;padding:0;border:0;border-radius:8px;background:#dce9cb;font-size:16px;color:var(--ink)}
 .sres{margin:-4px 0 10px;font-size:14px;color:var(--mute)}
 .dupw{margin-top:6px;padding:8px 12px;border-radius:10px;background:#fff4d6;border:1px solid #e6c35c;font-size:14px;color:#6b4e00}
 .cbox{position:relative}
@@ -291,10 +291,11 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.sca
 <section class="view" id="v-products">
   <div class="panel">
     <h2>สินค้าทั้งหมด</h2>
+    <div class="bills" id="plist"></div>
+    <h2 style="margin-top:22px">ค้นหาสินค้า</h2>
     <div class="sbox"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><input id="psearch" type="search" placeholder="ค้นหาสินค้า (เช็กว่ามีซ้ำไหม)" autocomplete="off" aria-label="ค้นหาสินค้า"><button type="button" id="psclr" aria-label="ล้างคำค้น" hidden>✕</button></div>
     <p class="sres" id="psres" hidden></p>
-    <div class="bills" id="plist"></div>
-    <h2 id="ftitle" style="margin-top:22px">เพิ่มสินค้า</h2>
+    <h2 id="ftitle" style="margin-top:14px">เพิ่มสินค้า</h2>
     <form class="form" id="pform">
       <div class="wide"><label for="pn">ชื่อสินค้า</label><input id="pn" required maxlength="60" autocomplete="off"><div class="dupw" id="pdup" hidden></div></div>
       <div><label for="pp">ราคา (฿)</label><input id="pp" type="number" min="0" step="0.25" required inputmode="decimal"></div>
@@ -666,8 +667,10 @@ function openPay(){
   document.body.classList.remove('cartopen');
   const t=total();$('#ptot').textContent=baht(t).slice(1);entry='';
   const up=[...new Set([20,50,100,500,1000].map(n=>Math.ceil(t/n)*n))].filter(v=>v>t).sort((a,b)=>a-b).slice(0,3);
-  $('#quick').innerHTML=up.map(v=>`<button data-v="${v}">${baht(v)}</button>`).join('')+`<button data-v="${t}">พอดี<br>${baht(t)}</button>`;
-  showEntry();$('#dpay').showModal();
+  /* ล่างสุด = พอดี, ถัดขึ้นไปเรียงจากใกล้ยอดที่สุด ไป ห่างที่สุด (บนสุด) */
+  const pad=Array(Math.max(0,3-up.length)).fill('<span></span>').join('');
+  $('#quick').innerHTML=pad+up.slice().reverse().map(v=>`<button data-v="${v}">${baht(v)}</button>`).join('')+`<button data-v="${t}">พอดี<br>${baht(t)}</button>`;
+  showEntry();$('#dpay').showModal();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
 }
 $('#checkout').onclick=openPay;$('#mpay').onclick=openPay;
 $('#pclr').onclick=()=>{entry='';showEntry()};
