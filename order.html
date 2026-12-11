@@ -39,7 +39,7 @@ small,.mute{color:var(--mute)}
 .cats::-webkit-scrollbar{display:none}
 .cats button{flex:none;border-radius:999px;min-height:40px}
 .cats button[aria-pressed=true]{background:var(--acc2);color:var(--acc);border-color:var(--acc);font-weight:600}
-dialog{border:0;border-radius:20px;padding:0;background:var(--card);color:var(--ink);width:min(520px,100vw);max-height:90vh}
+dialog{border:0;border-radius:20px;padding:0;background:var(--card);color:var(--ink);width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px - env(safe-area-inset-top));margin:max(12px,env(safe-area-inset-top)) auto auto;overscroll-behavior:contain}
 dialog::backdrop{background:#0008}
 .dlg{padding:20px;display:grid;gap:14px}
 .acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
@@ -88,8 +88,8 @@ dialog::backdrop{background:#0008}
 .slipv summary{cursor:pointer;margin-top:6px;font-weight:600}.slipv img{display:block;width:100%;max-width:360px;border-radius:12px;margin-top:8px}
 .dl div{flex-wrap:wrap;align-items:center}.vslip{min-height:32px;font-size:13px;padding:0 10px;border-color:var(--warn);color:var(--warn);width:100%}
 button[data-lock]{opacity:.5}
-.paybadge{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--gold2);color:var(--gold);border-radius:12px;padding:6px 6px 6px 12px;font-weight:600;font-size:15px}
-.paybadge button{min-height:38px;font-size:14px;background:var(--gold);border-color:var(--gold);color:#fff;font-weight:600}
+.paybadge{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#e6eefa;color:#1d4f91;border-radius:12px;padding:6px 6px 6px 12px;font-weight:600;font-size:15px}
+.paybadge button{min-height:44px;border:0;background:#1d4f91;color:#fff;font-weight:600;border-radius:12px;padding:0 18px}
 .paybadge.ok{background:var(--acc2);color:var(--acc);padding:8px 12px}
 .rmv,.rmv s{color:var(--mute)}.rmv s{text-decoration-thickness:1.5px;text-decoration-color:var(--warn)}
 .rmv em{font-style:normal;font-size:12px;font-weight:600;color:var(--warn);background:var(--warn2);border-radius:6px;padding:0 6px;margin-left:4px}
@@ -161,6 +161,36 @@ textarea:focus{outline:none;border-color:var(--acc)}
 .oqrow{display:flex;justify-content:space-between;align-items:center;font-weight:600}
 .optl{font-size:14px;color:var(--acc);font-weight:500}
 .hasopt{font-size:12px;color:var(--mute);margin-top:4px}
+.chead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.pickbox{display:grid;gap:6px;font-size:14px;color:var(--mute)}.pickbox small{color:var(--acc);font-weight:600;font-size:14px}
+.pchips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}.pchips::-webkit-scrollbar{display:none}
+.pchips button{flex:none;min-height:42px;border-radius:999px;padding:0 14px;font-weight:600;font-family:Prompt,"IBM Plex Sans Thai",sans-serif}
+.pchips button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
+.pickbox.bad .pchips button{border-color:var(--warn)}
+#dcart button:focus,#dcart button:focus-visible{outline:none}
+.pick{display:inline-block;color:var(--acc);background:var(--acc2);border-radius:6px;padding:0 6px;font-size:15px}
+.pick.soon{color:#fff;background:var(--warn)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.delayrow{display:flex;align-items:center;gap:10px}.delayrow small{color:var(--mute)}
+.delayed{color:var(--gold)!important;font-weight:600}
+.delay{white-space:nowrap;min-height:40px;font-weight:600;color:var(--gold);border-color:var(--gold);background:var(--gold2);padding:0 14px}
+.pick small{font-size:13px}
+.delaynote{background:var(--gold2);color:var(--gold);border-radius:16px;padding:14px 16px;line-height:1.5}.delaynote small{color:var(--gold)}
+.slipup{background:var(--card);border:2px solid #1d4f91;border-radius:20px;padding:16px;display:grid;gap:10px;color:#1d4f91}
+.slipup.done{border-color:var(--acc);color:var(--acc)}.slipup small{color:var(--mute)}
+.cslip{min-height:120px}.cslip img{max-height:260px}
+.paybadge .slipchip{min-height:32px;margin-top:4px;padding:0 10px;font-size:13px;background:#fff;color:#1d4f91;border:1px solid #1d4f91;border-radius:8px}
+.pbtns{display:grid;gap:6px;flex:none}.paybadge .cashbtn{background:#7a4a24;color:#fff}
+.paysplit{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.paysplit .cslip{min-height:150px;font-size:15px;line-height:1.4}.paysplit .cslip.on{border-color:var(--acc);border-style:solid}
+.cashpick{min-height:150px;display:grid;place-items:center;gap:6px;text-align:center;border:2px dashed #b08a6a;background:#faf3ee;color:#7a4a24;border-radius:14px;padding:10px;line-height:1.35}
+.cashpick span{font-size:14px;font-weight:500}.cashpick.on{border-style:solid;border-color:#7a4a24;background:#7a4a24;color:#fff}
+.cashnote{color:#7a4a24}
+.creqs{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--warn2);color:var(--warn);border:2px solid var(--warn);border-radius:12px;padding:6px 6px 6px 12px;font-size:16px;animation:flash 1s 3}
+.creqs span{display:flex;gap:6px}.creqs button{min-height:40px;font-size:14px;padding:0 12px}.creqs .okc{background:var(--warn);border-color:var(--warn);color:#fff;font-weight:600}
+.creq{background:var(--warn2);color:var(--warn);border-radius:16px;padding:14px 16px;line-height:1.5}.creq small{color:var(--warn)}.creq.no{background:#f1efe9;color:var(--ink)}.creq.no small{color:var(--mute)}
+.paybadge small{font-weight:500;font-size:13px;opacity:.85}
+.mslip img{display:block;width:100%;max-height:60vh;object-fit:contain;border-radius:12px;border:1px solid var(--line)}
 .req{color:var(--warn);font-weight:600}.err{color:var(--warn);margin-top:-8px}
 .call{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:12px;border:1px solid var(--acc);color:var(--acc);background:var(--acc2);text-decoration:none;font-weight:600;font-size:16px}
 .call::before{content:"";width:18px;height:18px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z'/%3E%3C/svg%3E") center/contain no-repeat}
@@ -222,7 +252,8 @@ small.inote{display:inline-block;font-weight:500}
 .oh .qn{font-size:34px;color:var(--ink)}
 .oh .who{flex:1;font-size:13px;color:var(--mute);line-height:1.35}
 .oh .num{font-size:20px}
-.oc ul{margin:0;padding:0;list-style:none;font-size:15px}
+.oc ul{margin:0;padding:0;list-style:none;font-size:22.5px;line-height:1.4}
+.oc li{padding:4px 0!important}.oc li>span:last-child,.oc li>s:last-child{flex:none;white-space:nowrap;padding-left:6px}.oc ul .inote{font-size:18px}.oc ul .rmv em{font-size:15px}
 .oc li{display:flex;justify-content:space-between;gap:8px;padding:2px 0;border-bottom:1px dotted var(--line)}
 .oc li b{font-family:Prompt;min-width:2.2em}
 .oc .acts{justify-content:stretch}
@@ -273,11 +304,13 @@ details.done summary{cursor:pointer;padding:10px 0;color:var(--mute)}
 </div>
 <dialog id="dcart"><div class="dlg">
   <h2>ตะกร้าของคุณ</h2>
+  <div class="pickbox" id="pickbox" role="group" aria-label="เวลารับสินค้า"><span>เวลารับสินค้า <b class="req">*</b> <small id="pickval"></small></span><div class="pchips" id="cpick"></div></div>
+  <small class="err" id="cpickerr" hidden>เลือกเวลารับสินค้าก่อนนะ</small>
   <div class="cl" id="clines"></div>
   <label class="f"><span>เบอร์โทรติดต่อกลับ <b class="req">*จำเป็น</b></span><input id="ctel" type="tel" inputmode="numeric" maxlength="12" autocomplete="tel-national" required></label><small class="err" id="ctelerr" hidden>ใส่เบอร์โทรให้ครบ 10 หลัก (ขึ้นต้นด้วย 0)</small>
   <div class="tot"><span>ยอดรวม</span><span class="num" id="cgrand">฿0</span></div>
   <button class="pri big" id="place">สั่งและไปหน้าจ่ายเงิน</button>
-  <button class="ghost" id="cclose">เลือกสินค้าเพิ่ม</button>
+  <button id="cclose">เลือกสินค้าเพิ่ม</button>
 </div></dialog>
 
 <!-- ================= ฝั่งร้าน ================= -->
@@ -287,7 +320,7 @@ details.done summary{cursor:pointer;padding:10px 0;color:var(--mute)}
     <h1><i class="logo" aria-hidden="true"></i><span>ออเดอร์ <span id="sname"></span></span></h1>
     <nav><button data-t="board" aria-pressed="true">ออเดอร์</button><button data-t="menu" aria-pressed="false">เมนูออนไลน์</button><button data-t="set" aria-pressed="false">QR ร้าน &amp; ตั้งค่า</button></nav>
     <button id="snd" data-on="false">แตะเพื่อเปิดเสียงเตือน</button>
-    <button class="ghost" id="logout">ออก</button>
+    <button id="logout">ออก</button>
   </header>
   <section id="t-board">
     <div class="note" id="sclosed" hidden></div>
@@ -306,6 +339,8 @@ details.done summary{cursor:pointer;padding:10px 0;color:var(--mute)}
       <div class="box">
         <h2>ตั้งค่ารับออเดอร์</h2>
         <label class="sw"><input type="checkbox" id="s-open"> เปิดรับออเดอร์ออนไลน์</label>
+        <div class="two"><label class="f">ให้ลูกค้าเลือกเวลารับได้ถึง<input type="time" id="s-last" step="900"></label>
+          <label class="f">เวลาเตรียมขั้นต่ำ (นาที)<input type="number" id="s-lead" min="0" max="180" step="5" inputmode="numeric"></label></div>
         <div class="esum"><b>รับเงินผ่าน QR ร้านค้า K SHOP</b><br><small>ร้านขนมปังครัวคำอุ่น · ระบบใส่ยอดเงินในแต่ละออเดอร์ให้อัตโนมัติ เงินเข้าแล้วแอพ K SHOP จะแจ้งเตือน</small></div>
         <label class="f">ชื่อบัญชีที่ลูกค้าจะเห็นตอนโอน (ไว้ให้ลูกค้าเช็คว่าโอนถูกร้าน)<input id="s-ppname" maxlength="40" placeholder="เช่น นาย สมชาย ใจดี"></label>
         <label class="f">ลิงก์ปุ่ม “กดขอความช่วยเหลือ” (เว้นว่าง = https://lin.ee/Y2H5LIP)<input id="s-line" maxlength="60" autocomplete="off" placeholder="https://lin.ee/Y2H5LIP"></label>
@@ -365,7 +400,7 @@ details.done summary{cursor:pointer;padding:10px 0;color:var(--mute)}
   <p style="margin:0" class="mute">บันทึกรูป QR พร้อมเลขคิวและรายการ เก็บไว้ในเครื่อง แล้วเปิดสแกนจ่ายในแอพธนาคารได้เลย</p>
   <img id="svimg" alt="รูป QR จ่ายเงิน กดค้างเพื่อบันทึก" style="width:100%;max-height:55vh;object-fit:contain;border-radius:12px" hidden>
   <button class="pri big" id="svgo">บันทึกรูป QR ลงเครื่อง</button>
-  <button class="ghost" id="svclose">ไว้ทีหลัง</button>
+  <button id="svclose">ไว้ทีหลัง</button>
 </div></dialog>
 <dialog id="dopt"><div class="dlg">
   <div class="oimg" id="oimg" hidden></div>
@@ -374,7 +409,13 @@ details.done summary{cursor:pointer;padding:10px 0;color:var(--mute)}
   <label class="f">คำขอพิเศษ (ไม่ใส่ก็ได้)<input id="onote" maxlength="80"></label>
   <div class="oqrow"><span>จำนวน</span><div class="step"><button id="ominus" aria-label="ลด">−</button><span id="oq">1</span><button id="oplus" aria-label="เพิ่ม">+</button></div></div>
   <button class="pri big" id="oadd">ใส่ตะกร้า</button>
-  <button class="ghost" id="ocancel">กลับ</button>
+  <button id="ocancel">กลับ</button>
+</div></dialog>
+<dialog id="dmoney"><div class="dlg">
+  <h2 id="mtitle">เงินเข้าแล้ว?</h2>
+  <div id="mslip" class="mslip"></div>
+  <small class="mute" id="mmsg"></small>
+  <div class="acts"><button id="mno">กลับ</button><button class="pri" id="myes">ยืนยัน เงินเข้าแล้ว</button></div>
 </div></dialog>
 <dialog id="dask"><div class="dlg"><h2 id="asktitle"></h2><p id="askmsg" style="margin:0"></p><div class="acts"><button id="askno">กลับ</button><button class="pri" id="askyes">ยืนยัน</button></div></div></dialog>
 <div class="toast" id="toast" role="status"></div>
@@ -498,12 +539,24 @@ const fs=getFirestore(app);
 
 /* ---------- เครื่องมือ ---------- */
 const $=s=>document.querySelector(s);
+{const sm=HTMLDialogElement.prototype.showModal;HTMLDialogElement.prototype.showModal=function(){sm.call(this);const d=this;
+  const top=()=>{d.scrollTop=0;d.querySelectorAll('.cl,.dlg').forEach(x=>x.scrollTop=0)};top();
+  const f=document.activeElement;if(f&&d.contains(f)&&f.matches('input,textarea,select'))f.blur();requestAnimationFrame(top);setTimeout(top,60)}}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const baht=n=>'฿'+(+n||0).toLocaleString('th-TH',{maximumFractionDigits:2});
 const pad=n=>String(n).padStart(2,'0');
 const dayKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const fmtTel=t=>{t=String(t||'').replace(/\D/g,'');return esc(t.length===10?t.slice(0,3)+'-'+t.slice(3,6)+'-'+t.slice(6):t.length===9?t.slice(0,2)+'-'+t.slice(2,5)+'-'+t.slice(5):t)};
 const lineUrl=v=>{v=String(v||'').trim();if(!v)return '';if(/^https?:\/\/(line\.me|lin\.ee|page\.line\.me)\//i.test(v))return v;v=v.replace(/\s/g,'');if(!/^@?[\w.\-]{3,30}$/.test(v))return '';return 'https://line.me/R/ti/p/'+encodeURIComponent(v.startsWith('@')?v:'@'+v)};
+const toMin=v=>{const m=/^(\d{1,2}):(\d{2})$/.exec(String(v||''));return m?+m[1]*60+ +m[2]:null};
+const fmtMin=m=>pad(Math.floor(m/60))+':'+pad(m%60);
+function pickSlots(info){const lead=Math.max(0,+((info||{}).lead??30)||0),last=toMin((info||{}).lastPick)??20*60,d=new Date(),now=d.getHours()*60+d.getMinutes();
+  let st=Math.ceil((now+lead)/15)*15;const out=[];for(let m=st;m<=last&&m<24*60;m+=15)out.push(fmtMin(m));return out}
+function shrinkImg(file,max=1000,limit=450000){return new Promise((res,rej)=>{const url=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const w=im.naturalWidth,h=im.naturalHeight;let sc=Math.min(1,max/Math.max(w,h)),q=0.7,out='';
+    for(let k=0;k<6;k++){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*sc));c.height=Math.max(1,Math.round(h*sc));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);if(out.length<limit)break;sc*=0.75;q=Math.max(0.4,q-0.1)}
+    URL.revokeObjectURL(url);res(out)};
+  im.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('อ่านรูปไม่ได้'))};im.src=url})}
 const hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
 const rid=()=>{const a=new Uint8Array(15);crypto.getRandomValues(a);return [...a].map(b=>'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b%56]).join('')};
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),3000)};
@@ -651,7 +704,12 @@ function custInit(shop){
     if(!C.cart.size)$('#dcart').close();
   }
   $('#clines').onclick=e=>{const b=e.target.closest('button[data-k]');if(b)bump(b.dataset.k,+b.dataset.d)};
-  $('#opencart').onclick=()=>{renderCart();$('#ctel').value=LS.get('qrorder.tel')||'';$('#ctelerr').hidden=true;$('#dcart').showModal()};
+  let PICK='';
+  function fillPick(){const sl=pickSlots(C.info);if(!sl.includes(PICK))PICK='';
+    $('#cpick').innerHTML=sl.length?sl.map(t=>`<button type="button" data-t="${t}" aria-pressed="${t===PICK}">${t}</button>`).join(''):'<span class="mute">วันนี้ปิดรับแล้ว</span>';
+    $('#pickval').textContent=PICK?'· '+PICK+' น.':'';$('#cpickerr').hidden=true}
+  $('#cpick').onclick=e=>{const b=e.target.closest('button[data-t]');if(!b)return;PICK=b.dataset.t;fillPick();$('#pickbox').classList.remove('bad')};
+  $('#opencart').onclick=()=>{renderCart();fillPick();$('#ctel').value=LS.get('qrorder.tel')||'';$('#ctelerr').hidden=true;$('#dcart').showModal()};
   $('#cclose').onclick=()=>$('#dcart').close();
   $('#dcart').addEventListener('click',e=>{if(e.target===$('#dcart'))$('#dcart').close()});
 
@@ -661,6 +719,8 @@ function custInit(shop){
     const items=[...C.cart].map(([k,L])=>{const i=lineInfo(k,L);if(!i)return null;const it={id:L.id,name:i.p.name+(i.opt?' ('+i.opt+')':''),price:i.unit,qty:L.qty};if(i.opt)it.opt=i.opt;if(L.note)it.note=L.note.slice(0,80);return it}).filter(Boolean);
     if(!items.length)return;
     const tel=$('#ctel').value.replace(/\D/g,'');
+    const pick=PICK;
+    if(!pick||!pickSlots(C.info).includes(pick)){fillPick();$('#cpickerr').hidden=false;$('#cpickerr').textContent=pickSlots(C.info).length?'เลือกเวลารับสินค้าก่อนนะ':'วันนี้ร้านปิดรับออเดอร์ออนไลน์แล้ว';$('#pickbox').classList.add('bad');$('#dcart').scrollTop=0;return}
     if(!/^0\d{8,9}$/.test(tel)){$('#ctelerr').hidden=false;$('#ctel').focus();return}
     $('#ctelerr').hidden=true;
     const total=Math.round(items.reduce((a,l)=>a+l.price*l.qty,0)*100)/100,id=rid(),day=dayKey(Date.now());
@@ -671,9 +731,9 @@ function custInit(shop){
       await runTransaction(fs,async tx=>{
         const s=await tx.get(qref),d=s.exists()?s.data():null,n=d&&d.day===day?d.n+1:1;
         d?tx.update(qref,{day,n}):tx.set(qref,{day,n});
-        tx.set(oref,{id,q:n,day,items,total,tel,status:'pay',at:Date.now()});
+        tx.set(oref,{id,q:n,day,items,total,tel,pick,status:'pay',at:Date.now()});
       });
-      C.cart.clear();$('#dcart').close();LS.set(OKEY,id);watch(id);
+      C.cart.clear();PICK='';$('#dcart').close();LS.set(OKEY,id);watch(id);
     }catch(e){fail(e)}
     finally{btn.disabled=false;btn.textContent='สั่งและไปหน้าจ่ายเงิน'}
   };
@@ -683,7 +743,9 @@ function custInit(shop){
     $('#menu').hidden=true;$('#cbar').hidden=true;$('#track').hidden=false;$('#track').innerHTML='<p class="empty">กำลังโหลดออเดอร์…</p>';
     C.stopO=onSnapshot(doc(fs,'users',shop,'orders',id),sn=>{
       if(!sn.exists()){newOrder();return}
-      const o=sn.data(),prev=C.lastSt,pe=C.lastEdit,pp=C.lastPaid;C.ord=o;C.lastSt=o.status;C.lastEdit=o.editAt||0;C.lastPaid=!!o.paid;renderTrack();
+      const o=sn.data(),prev=C.lastSt,pe=C.lastEdit,pp=C.lastPaid,pd=C.lastDelay;C.ord=o;C.lastSt=o.status;C.lastEdit=o.editAt||0;C.lastPaid=!!o.paid;C.lastDelay=o.delay||0;renderTrack();
+      if(C.lastCR&&!o.cancelReq&&o.status!=='cancel'){chime(1);buzz(200);toast('ร้านไม่อนุมัติการยกเลิก')}C.lastCR=!!o.cancelReq;
+      if(prev&&pd!==undefined&&(o.delay||0)>pd){chime(1);buzz([200,100,200]);flashTitle('ร้านเลื่อนเวลานัดรับเป็น '+o.pick+' น.');scrollTo({top:0,behavior:'smooth'})}
       if(prev&&pp===false&&o.paid){chime(1);buzz(200)}
       if(prev&&pe!==undefined&&(o.editAt||0)!==pe&&prev===o.status){chime(1);buzz([200,100,200]);scrollTo({top:0,behavior:'smooth'})}
       if(prev&&prev!==o.status){
@@ -699,16 +761,16 @@ function custInit(shop){
   function receipt(o,title){
     return `<div class="rcpt"><h3>${esc(C.name)}</h3><div style="text-align:center"><small>${esc(title)}</small></div>
       <div class="k"><small>เลขคิว</small><b>${o.q}</b></div><div class="k"><small>วันที่</small><span>${new Date(o.paidAt||o.at).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'})}</span></div>
-      ${o.tel?`<div class="k"><small>เบอร์โทร</small><span>${fmtTel(o.tel)}</span></div>`:''}<hr>
+      ${o.pick?`<div class="k"><small>เวลารับสินค้า</small><b>${esc(o.pick)} น.</b></div>`:''}${o.tel?`<div class="k"><small>เบอร์โทร</small><span>${fmtTel(o.tel)}</span></div>`:''}<hr>
       ${o.items.map(l=>`<div class="k"><span>${esc(l.name)} × ${l.qty}${l.note?`<br><small class="inote">★ ${esc(l.note)}</small>`:''}</span><span>${baht(l.price*l.qty)}</span></div>`).join('')}${(o.removed||[]).map(l=>`<div class="k rmv"><span><s>${esc(l.name)} × ${l.qty}</s> <em>${l.out?'หมด':'ของไม่พอ'}</em></span><s>${baht(l.price*l.qty)}</s></div>`).join('')}<hr>
       <div class="k" style="font-size:18px;font-weight:600"><span>รวม</span><span>${o.origTotal&&o.origTotal!==o.total?`<s class="old">${baht(o.origTotal)}</s> `:''}${baht(o.total)}</span></div>
-      ${o.paid?'<div class="k"><small>ชำระโดย</small><span>QR ร้านค้า (K SHOP)</span></div>':''}</div>`;
+      ${o.paid?'<div class="k"><small>ชำระโดย</small><span>'+(o.payMethod==='cash'?'เงินสด':'QR ร้านค้า (K SHOP)')+'</span></div>':''}</div>`;
   }
   /* รูปสรุปการจ่ายเงิน (เลขคิว + QR + ยอด + รายการ) ไว้บันทึกลงเครื่อง */
   async function payImage(o){
     try{await document.fonts.ready}catch(e){}
     const info=C.info||{},W=1080,F='Prompt,"IBM Plex Sans Thai",sans-serif',B='"IBM Plex Sans Thai",sans-serif';
-    const lines=o.items.length+(o.removed||[]).length,H=1720+lines*52;
+    const lines=o.items.length+(o.removed||[]).length+(o.pick?1:0),H=1720+lines*52;
     const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
     g.fillStyle='#fbfcf8';g.fillRect(0,0,W,H);
     const rr=(x,y,w,h,r,fill)=>{g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=fill;g.fill()};
@@ -735,7 +797,7 @@ function custInit(shop){
       txt(baht(l.price*l.qty),W-110,y,'400 34px '+B,'#9aa294','right');const pw=g.measureText(baht(l.price*l.qty)).width;g.fillStyle='#b4441f';g.fillRect(W-110-pw,y-12,pw,3);y+=52}
     y+=10;g.fillStyle='#dfe5d6';for(let x=110;x<W-110;x+=22)g.fillRect(x,y-30,12,3);y+=30;
     txt('รวม',110,y,'600 44px '+F,'#1f2a1c','left');txt(baht(o.total),W-110,y,'700 48px '+F,'#1f2a1c','right');
-    y+=70;txt(new Date().toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'})+(o.tel?' · '+fmtTel(o.tel).replace(/&[^;]+;/g,''):''),W/2,y,'400 28px '+B,'#65705e');
+    y+=70;if(o.pick){txt('เวลารับสินค้า '+o.pick+' น.',W/2,y,'600 36px '+F,'#5d7f30');y+=52}txt(new Date().toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'})+(o.tel?' · '+fmtTel(o.tel).replace(/&[^;]+;/g,''):''),W/2,y,'400 28px '+B,'#65705e');
     return c;
   }
   async function savePay(o){
@@ -765,10 +827,11 @@ function custInit(shop){
       :st==='ready'?(o.paid?'มารับของได้เลย':'ของพร้อมแล้ว · กรุณาชำระเงิน'):st==='done'?'รับของแล้ว':st==='cancel'?'ออเดอร์นี้ถูกยกเลิก':st;
     let h=st==='ready'?`<div class="ready-banner"><h2>ของพร้อมแล้ว!</h2><p style="margin:6px 0 0;font-size:18px">${o.paid?'มารับที่เคาน์เตอร์':'จ่ายเงินด้วย QR ด้านล่าง แล้วมารับที่เคาน์เตอร์'} แจ้งเลขคิว <b style="font-size:26px">${o.q}</b></p></div>`:'';
     h+=`<div class="qcard"><small>เลขคิวของคุณ</small><div class="qn">${o.q}</div><span class="st ${unpaid?'pay':st}">${chip}</span></div>${steps}`;
+    if(o.delay&&['pay','paid'].includes(st))h+=`<div class="delaynote"><b>ร้านขอเลื่อนเวลานัดรับเป็น ${esc(o.pick)} น.</b><br><small>จากเดิม ${esc(o.pickOrig||'')} น. (เลื่อน ${o.delay} นาที) ขออภัยที่ให้รอนะคะ</small></div>`;
     if((o.editMsg&&st!=='cancel')||o.refund)h+=`<div class="editnote">${o.editMsg&&st!=='cancel'?`<b>ร้านแก้ไขออเดอร์ของคุณ</b><br>${esc(o.editMsg)}${!o.paid?'<br><small>ยอดเงินเปลี่ยนเป็นยอดใหม่แล้ว</small>':''}<br>`:''}${o.refund?`${o.refundDone?'ร้านโอนเงินคืนแล้ว':'ร้านจะโอนเงินคืนให้'} <b>${baht(o.refund)}</b>`:''}${o.refundSlip?`<details class="slipv"><summary>ดูสลิปโอนคืน</summary><img src="${esc(o.refundSlip)}" alt="สลิปโอนคืน"></details>`:''}</div>`;
     if(st==='pay'){
       h+=`<div class="rcpt" style="gap:4px"><b>ร้านกำลังตรวจเช็คสินค้าในร้าน</b><small>เพื่อยืนยันยอดเงินให้ถูกต้อง เปิดหน้านี้ค้างไว้ได้เลย เมื่อร้านยืนยันยอดแล้ว QR สำหรับจ่ายเงินจะขึ้นที่หน้านี้ พร้อมเสียงเตือน</small></div>
-        ${receipt(o,'รายการที่สั่ง')}<button class="ghost danger" id="ccancel">ยกเลิกออเดอร์</button>`;
+        ${receipt(o,'รายการที่สั่ง')}`;
     }else if(unpaid){
       const info=C.info||{};let img='';
       try{img=QR.dataURL(ppPayload(info.pp,info.ppType,o.total),8)}catch(e){console.error(e)}
@@ -776,7 +839,12 @@ function custInit(shop){
         ${img?`<img src="${img}" alt="QR จ่ายเงิน ยอด ${baht(o.total)}">`:'<p>สร้าง QR ไม่ได้ กรุณาจ่ายที่เคาน์เตอร์</p>'}
         <div class="pb"><div class="amt">${baht(o.total)}</div>${info.ppName?`<small>ชื่อบัญชี: <b>${esc(info.ppName)}</b></small>`:''}
         <button class="pri savepay" id="savepay">บันทึกรูป QR ลงเครื่อง</button><small>สแกนด้วยแอพธนาคาร หรือกดค้างที่รูป QR เพื่อบันทึก แล้วเปิดในแอพธนาคาร</small></div></div>
-        <div class="rcpt" style="gap:4px"><b>โอนแล้ว ทำอะไรต่อ?</b><small>เปิดหน้านี้ค้างไว้ได้เลย เมื่อร้านเห็นเงินเข้า หน้านี้จะเปลี่ยนเป็นใบเสร็จเอง และจะมีเสียงเตือนตอนของพร้อม</small></div>
+        <div class="slipup${o.slip||o.payCash?' done':''}"><b>${o.slip?'ส่งสลิปแล้ว ✓ รอร้านตรวจสอบ':o.payCash?'เลือกจ่ายเงินสดตอนรับของ ✓':'เลือกวิธีชำระเงิน <span class="req">*จำเป็น</span>'}</b>
+          <div class="paysplit">
+            <label class="slipbox cslip${o.slip?' on':''}"><input type="file" id="cslip" accept="image/*"><span id="cslhint"${o.slip?' hidden':''}><b>โอนแล้ว</b><br>แตะเพื่อแนบสลิป</span>${o.slip?`<img src="${esc(o.slip)}" alt="สลิปที่ส่งแล้ว">`:''}</label>
+            <button type="button" class="cashpick${o.payCash&&!o.slip?' on':''}" id="ccash"><b>จ่ายด้วยเงินสด<br>ตอนรับของ</b><span>${o.payCash&&!o.slip?'เลือกแล้ว ✓<br><u>แตะเพื่อยกเลิก</u>':baht(o.total)}</span></button>
+          </div>
+          <small>${o.slip?'ส่งผิดรูป แตะที่รูปเพื่อเปลี่ยนได้ · ':o.payCash?'เตรียมเงินสด '+baht(o.total)+' มาจ่ายตอนรับของ · ':'โอนแล้วแนบสลิป หรือเลือกจ่ายเงินสดตอนรับของ · '}เปิดหน้านี้ค้างไว้ จะมีเสียงเตือนตอนของพร้อม</small></div>
         ${receipt(o,'รายการที่สั่ง')}`;
     }else if(st==='cancel'){
       h+=`${receipt(o,'ออเดอร์ที่ยกเลิก')}<button class="pri big" id="cnew">สั่งใหม่</button>`;
@@ -786,9 +854,19 @@ function custInit(shop){
       if(st==='done')h+='<p style="text-align:center;margin:0">ขอบคุณที่อุดหนุนนะคะ</p><button class="pri big" id="cnew">สั่งเพิ่ม</button>';
       else h+='<button class="ghost" id="cnew2">สั่งรายการใหม่อีกออเดอร์</button>';
     }
+    if(['pay','paid'].includes(st))h+=o.cancelReq&&st!=='pay'?`<div class="creq"><b>ส่งคำขอยกเลิกแล้ว · รอร้านยืนยัน</b><br><small>ร้านอาจโทรกลับเพื่อยืนยัน ถ้าโอนเงินแล้ว ร้านจะโอนคืนให้</small></div>`
+      :`${o.cancelDenied?'<div class="creq no"><b>ร้านไม่อนุมัติการยกเลิก</b><br><small>อาจเพราะของกำลังเตรียมอยู่ สอบถามได้ที่ปุ่มกดขอความช่วยเหลือ</small></div>':''}<button class="ghost danger" id="ccancel">${st==='pay'?'ยกเลิกออเดอร์':'ขอยกเลิกออเดอร์'}</button>`;
     $('#track').innerHTML=h;
     const sp=$('#savepay');if(sp)sp.onclick=()=>savePay(o);
-    const cc=$('#ccancel');if(cc)cc.onclick=()=>ask('ยกเลิกออเดอร์?','ร้านยังไม่ได้ยืนยันยอด ยกเลิกได้เลย',()=>updateDoc(doc(fs,'users',shop,'orders',C.oid),{status:'cancel'}).catch(fail));
+    const cs=$('#cslip');if(cs)cs.onchange=async()=>{const f=cs.files[0];if(!f)return;$('#cslhint').hidden=false;$('#cslhint').textContent='กำลังส่งสลิป…';
+      try{const img=await shrinkImg(f);await updateDoc(doc(fs,'users',shop,'orders',C.oid),{slip:img,slipAt:Date.now(),payCash:false});toast('ส่งสลิปแล้ว ร้านจะตรวจสอบให้')}
+      catch(e){$('#cslhint').textContent='ส่งไม่สำเร็จ ลองอีกครั้ง';fail(e)}};
+    const ch=$('#ccash');if(ch)ch.onclick=()=>{const on=!(o.payCash&&!o.slip);
+      if(o.slip&&on)return toast('แนบสลิปแล้ว ไม่ต้องจ่ายเงินสดนะ');
+      ask(on?'จ่ายด้วยเงินสดตอนรับของ?':'ยกเลิกจ่ายเงินสด?',on?'เตรียมเงินสด '+baht(o.total)+' มาจ่ายที่ร้านตอนรับของ':'กลับไปโอนเงินและแนบสลิปแทน',
+        ()=>updateDoc(doc(fs,'users',shop,'orders',C.oid),{payCash:on,payCashAt:Date.now()}).then(()=>toast(on?'เลือกจ่ายเงินสดตอนรับของแล้ว':'ยกเลิกจ่ายเงินสดแล้ว')).catch(fail))};
+    const cc=$('#ccancel');if(cc&&st==='pay')cc.onclick=()=>ask('ยกเลิกออเดอร์?','ร้านยังไม่ได้ส่งยอด QR ยกเลิกได้ทันที',()=>updateDoc(doc(fs,'users',shop,'orders',C.oid),{status:'cancel'}).then(()=>toast('ยกเลิกออเดอร์แล้ว')).catch(fail));
+    else if(cc)cc.onclick=()=>ask('ขอยกเลิกออเดอร์?','ร้านต้องยืนยันก่อน การยกเลิกถึงจะสำเร็จ ถ้าโอนเงินแล้ว ร้านจะโอนคืนให้',()=>updateDoc(doc(fs,'users',shop,'orders',C.oid),{cancelReq:true,cancelReqAt:Date.now()}).then(()=>toast('ส่งคำขอยกเลิกแล้ว รอร้านยืนยัน')).catch(fail));
     const cn=$('#cnew');if(cn)cn.onclick=newOrder;
     const cn2=$('#cnew2');if(cn2)cn2.onclick=()=>ask('สั่งอีกออเดอร์?','ออเดอร์นี้ยังอยู่ จำเลขคิว '+o.q+' ไว้ด้วยนะ',newOrder);
   }
@@ -831,39 +909,47 @@ function staffInit(){
   }
   let stopDay=null;
   function subDay(){
-    stopDay&&stopDay();S.day=dayKey(Date.now());S.seen=null;
+    stopDay&&stopDay();S.day=dayKey(Date.now());S.seen=null;S.slips=null;
     stopDay=onSnapshot(query(collection(fs,'users',S.shop,'orders'),where('day','==',S.day)),sn=>{
       S.orders=sn.docs.map(d=>d.data()).sort((a,b)=>a.q-b.q);
       const ids=new Set(S.orders.filter(o=>o.status==='pay').map(o=>o.id));
       const fresh=S.seen?[...ids].filter(i=>!S.seen.has(i)):[];
       S.seen=new Set([...(S.seen||[]),...ids]);
+      const crNew=S.creq?S.orders.filter(o=>o.cancelReq&&!S.creq.has(o.id)):[];S.creq=new Set(S.orders.filter(o=>o.cancelReq).map(o=>o.id));
+      if(crNew.length){if(sndOn){ac();ding()}buzz([300,100,300]);setTimeout(()=>toast('คิว '+crNew[0].q+' ขอยกเลิกออเดอร์ · กดอนุมัติหรือไม่อนุมัติ'),400)}
+      const slipNew=S.slips?S.orders.filter(o=>o.slip&&!o.paid&&!S.slips.has(o.id)):[];S.slips=new Set(S.orders.filter(o=>o.slip).map(o=>o.id));
+      if(slipNew.length&&!fresh.length){if(sndOn){ac();ding()}buzz(200);toast('คิว '+slipNew[0].q+' แนบสลิปแล้ว · ตรวจแล้วกด "เงินเข้าแล้ว"')}
       renderBoard(fresh);
-      if(fresh.length){ding();buzz([300,100,300]);const o=S.orders.find(x=>x.id===fresh[0]);toast('ออเดอร์ใหม่! คิว '+o.q+' · '+baht(o.total));if(sndOn===false)$('#snd').animate([{transform:'scale(1)'},{transform:'scale(1.15)'},{transform:'scale(1)'}],{duration:500,iterations:3})}
+      if(fresh.length){if(sndOn){ac();ding()}buzz([300,100,300]);const o=S.orders.find(x=>x.id===fresh[0]);toast('ออเดอร์ใหม่! คิว '+o.q+' · '+baht(o.total));if(sndOn===false)$('#snd').animate([{transform:'scale(1)'},{transform:'scale(1.15)'},{transform:'scale(1)'}],{duration:500,iterations:3})}
     },fail);
   }
   setInterval(()=>{if(S.shop&&dayKey(Date.now())!==S.day)subDay();else renderBoard()},60000);
 
   /* เสียง + กันจอดับ (ต้องแตะ 1 ครั้งตามข้อจำกัดของเบราว์เซอร์) */
-  let sndOn=false,wake=null;
+  let sndOn=LS.get('qrorder.snd')!=='off',wake=null;
+  // เบราว์เซอร์ให้เล่นเสียงได้หลังแตะจอ 1 ครั้ง: แตะตรงไหนก็ได้ (เช่นตอนล็อกอิน) ระบบจะเปิดเสียงให้เอง
+  const unlock=()=>{if(sndOn){ac();keepAwake()}};['pointerdown','touchend','keydown'].forEach(ev=>addEventListener(ev,unlock,{passive:true}));
   const keepAwake=async()=>{try{if('wakeLock'in navigator&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>wake=null)}}catch(e){}};
   document.addEventListener('visibilitychange',()=>{if(sndOn&&document.visibilityState==='visible')keepAwake()});
   $('#snd').onclick=()=>{
-    if(!sndOn){ac();sndOn=true;ding();keepAwake();toast('เปิดเสียงเตือนแล้ว เปิดหน้านี้ค้างไว้ได้เลย')}
-    else{sndOn=false;try{actx&&actx.suspend()}catch(e){}actx=null;wake&&wake.release()}
-    $('#snd').dataset.on=sndOn;$('#snd').textContent=sndOn?'เสียงเตือน: เปิด':'แตะเพื่อเปิดเสียงเตือน';
+    if(!sndOn){sndOn=true;ac();ding();keepAwake();toast('เปิดเสียงเตือนแล้ว เปิดหน้านี้ค้างไว้ได้เลย')}
+    else{sndOn=false;try{actx&&actx.suspend()}catch(e){}actx=null;wake&&wake.release();toast('ปิดเสียงเตือนแล้ว')}
+    LS.set('qrorder.snd',sndOn?null:'off');sndBtn();
   };
+  const sndBtn=()=>{$('#snd').dataset.on=sndOn;$('#snd').textContent=sndOn?'เสียงเตือน: เปิด':'เสียงเตือน: ปิด'};sndBtn();
 
   $('.sh nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;
     document.querySelectorAll('.sh nav button').forEach(x=>x.setAttribute('aria-pressed',x===b));
     ['board','menu','set'].forEach(t=>$('#t-'+t).hidden=b.dataset.t!==t);if(b.dataset.t==='menu')renderMList()};
 
   const ago=t=>{const m=Math.floor((Date.now()-t)/60000);return m<1?'เมื่อกี้':m+' นาที'};
+  const pickSoon=o=>{const m=toMin(o.pick);if(m==null||!['pay','paid'].includes(o.status))return false;const d=new Date(),now=d.getHours()*60+d.getMinutes();return m-now<=15};
   function card(o,fresh){
     const items=`<ul>${o.items.map(l=>`<li><span><b>${l.qty}×</b> ${esc(l.name)}${l.note?`<em class="inote">★ ${esc(l.note)}</em>`:''}</span><span>${baht(l.price*l.qty)}</span></li>`).join('')}${(o.removed||[]).map(l=>`<li class="rmv"><span><s><b>${l.qty}×</b> ${esc(l.name)}</s> <em>${l.out?'หมด':'ของไม่พอ'}</em></span><s>${baht(l.price*l.qty)}</s></li>`).join('')}</ul>`;
-    const head=`<div class="oh"><span class="qn">${o.q}</span><span class="who">${hm(o.at)} · ${ago(o.at)}</span><span class="num">${baht(o.total)}</span></div>${o.editMsg?`<small><span class="edtag">แก้ไขแล้ว</span> ${esc(o.editMsg)}</small>`:''}${o.refund&&!o.refundDone?`<div class="refund"><span>ต้องโอนคืน ${baht(o.refund)}</span><button data-a="refunded">แนบสลิปโอนคืน</button></div>`:''}${o.status!=='pay'?(o.paid?`<div class="paybadge ok">ชำระแล้ว ${baht(o.total)} ✓</div>`:`<div class="paybadge"><span>รอเงินเข้า ${baht(o.total)}</span><button data-a="money">เงินเข้าแล้ว</button></div>`):''}${o.tel?`<a class="call" href="tel:${esc(o.tel)}">โทร ${fmtTel(o.tel)}</a>`:''}`;
+    const head=`<div class="oh"><span class="qn">${o.q}</span><span class="who">${o.pick?`<b class="pick${pickSoon(o)?' soon':''}">รับ ${esc(o.pick)}${o.delay?` <small>(+${o.delay})</small>`:''}</b><br>`:''}สั่ง ${hm(o.at)} · ${ago(o.at)}</span><span class="num">${baht(o.total)}</span></div>${o.cancelReq&&['pay','paid'].includes(o.status)?`<div class="creqs"><b>ลูกค้าขอยกเลิก</b><span><button data-a="creqno">ไม่อนุมัติ</button><button class="okc" data-a="creqok">อนุมัติยกเลิก</button></span></div>`:''}${o.editMsg?`<small><span class="edtag">แก้ไขแล้ว</span> ${esc(o.editMsg)}</small>`:''}${o.refund&&!o.refundDone?`<div class="refund"><span>ต้องโอนคืน ${baht(o.refund)}</span><button data-a="refunded">แนบสลิปโอนคืน</button></div>`:''}${o.status!=='pay'?(o.paid?`<div class="paybadge ok">ชำระแล้ว ${baht(o.total)} ✓${o.payMethod==='cash'?' (เงินสด)':''}</div>`:`<div class="paybadge"><span>รอเงินเข้า ${baht(o.total)}${o.slip?'<br><button class="slipchip" data-a="vslip">มีสลิปแล้ว · ดูสลิป</button>':(o.payCash?'<br><b class="cashnote">ลูกค้าจะจ่ายเงินสดตอนรับของ</b>':'<br><small>รอลูกค้าแนบสลิป</small>')}</span><span class="pbtns"><button data-a="money"${o.slip?'':' data-lock="1"'}>เงินเข้าแล้ว</button><button class="cashbtn" data-a="cash">ฉันได้รับเงินสด</button></span></div>`):''}${o.tel?`<a class="call" href="tel:${esc(o.tel)}">โทร ${fmtTel(o.tel)}</a>`:''}${o.pick&&['pay','paid'].includes(o.status)?`<div class="delayrow">${o.delay?'<small class="delayed">เลื่อนเวลานัดรับแล้ว (+20 นาที จากเดิม '+esc(o.pickOrig||'')+' น.)</small>':'<button class="delay" data-a="delay">เลื่อนเวลานัดรับ +20 นาที</button>'}</div>`:''}`;
     const acts={pay:`<button class="danger" data-a="cancel">ยกเลิก</button><button class="edit" data-a="edit">แก้ไข</button><button class="pri" data-a="accept">ยืนยันยอด · ส่ง QR ${baht(o.total)}</button>`,
-      paid:`<button class="ghost" data-a="cancel">ยกเลิก</button><button class="edit" data-a="edit">แก้ไข</button><button class="pri" data-a="ready"${o.paid?'':' data-lock="1"'}>จัดเสร็จ · เรียกลูกค้า</button>`,
-      ready:`<button class="ghost" data-a="back">ย้อน</button><button class="pri" data-a="done"${!o.paid||(o.refund&&!o.refundDone)?' data-lock="1"':''}>ลูกค้ารับแล้ว</button>`}[o.status];
+      paid:`<button class="ghost" data-a="cancel">ยกเลิก</button><button class="edit" data-a="edit">แก้ไข</button><button class="pri" data-a="ready"${o.paid||o.payCash?'':' data-lock="1"'}>จัดเสร็จ · เรียกลูกค้า</button>`,
+      ready:`<button data-a="back">ย้อน</button><button class="pri" data-a="done"${!o.paid||(o.refund&&!o.refundDone)?' data-lock="1"':''}>ลูกค้ารับแล้ว</button>`}[o.status];
     return `<article class="oc ${o.status}${fresh&&fresh.includes(o.id)?' new':''}" data-id="${esc(o.id)}">${head}${items}<div class="acts">${acts}</div></article>`;
   }
   /* คืนเงิน: ต้องแนบสลิปทุกครั้ง */
@@ -947,6 +1033,21 @@ function staffInit(){
     bt.commit().then(()=>toast('แก้ไขคิว '+o.q+' แล้ว'+(reopened.length?' · เปิดขายสินค้าที่เอากลับแล้ว':'')+' ลูกค้าจะเห็นยอดใหม่ทันที')).catch(fail);
     $('#dedit').close();
   };
+  function markPaid(o,method){
+    // ยืนยันรับเงิน: บันทึกเป็นยอดขายใน POS + ตัดสต็อก
+    const ref=doc(fs,'users',S.shop,'orders',o.id),saleRef=doc(fs,'users',S.shop,'sales','q'+o.id),now=Date.now(),dk=dayKey(now),bt=writeBatch(fs);
+    bt.update(ref,{paid:true,paidAt:now,paidBy:S.email,payMethod:method});
+    bt.set(saleRef,{id:'q'+o.id,no:dk.slice(2).replace(/-/g,'')+'-Q'+String(o.q).padStart(3,'0'),ts:now,items:o.items.map(l=>({...l})),sub:o.total,discount:0,total:o.total,method,received:o.total,change:0,void:false,src:'order',q:o.q});
+    o.items.forEach(l=>{const p=S.prods.find(x=>x.id===l.id);if(p&&p.stock!=null)bt.update(doc(fs,'users',S.shop,'products',p.id),{stock:increment(-l.qty)})});
+    bt.commit().then(()=>toast(method==='cash'?'บันทึกรับเงินสดคิว '+o.q+' แล้ว':'ยืนยันเงินเข้าคิว '+o.q+' แล้ว')).catch(fail);
+  }
+  function confirmMoney(o,go){
+    if(!o.slip)return toast('ลูกค้ายังไม่แนบสลิป กด "เงินเข้าแล้ว" ได้หลังลูกค้าแนบสลิป (โทรตามได้ที่ปุ่มโทร)');
+    $('#mtitle').textContent='เงินเข้าแล้ว '+baht(o.total)+'? (คิว '+o.q+')';
+    $('#mslip').innerHTML=o.slip?`<img src="${esc(o.slip)}" alt="สลิปลูกค้า">`:'<p class="esum warn" style="margin:0">ลูกค้ายังไม่แนบสลิป · เช็คยอดในแอพ K SHOP ให้ตรงก่อนกดยืนยัน</p>';
+    $('#mmsg').textContent=o.slip?'ดูยอดและเวลาในสลิปให้ตรง แล้วเช็คในแอพ K SHOP ว่าเงินเข้าจริง':'';
+    $('#myes').onclick=()=>{$('#dmoney').close();go()};$('#dmoney').showModal()}
+  $('#mno').onclick=()=>$('#dmoney').close();
   function renderBoard(fresh){
     if(!S.shop)return;
     const cl=$('#sclosed');const bad=!ppValid(S.info.pp,S.info.ppType);
@@ -965,21 +1066,22 @@ function staffInit(){
     const o=S.orders.find(x=>x.id===b.closest('.oc').dataset.id);if(!o)return;
     const ref=doc(fs,'users',S.shop,'orders',o.id),saleRef=doc(fs,'users',S.shop,'sales','q'+o.id),a=b.dataset.a;
     if(a==='accept')ask('ยืนยันยอด '+baht(o.total)+' ส่ง QR ให้คิว '+o.q+'?','เช็คแล้วว่ามีสินค้าครบตามนี้ · ลูกค้าจะเห็น QR จ่ายเงินทันที · ถ้าของไม่ครบ กด "แก้ไข" ก่อน',()=>updateDoc(ref,{status:'paid',acceptedAt:Date.now(),by:S.email}).catch(fail));
-    else if(a==='money')ask('เงินเข้าแล้ว '+baht(o.total)+'?','คิว '+o.q+' · เช็คยอดในแอพธนาคารให้ตรงก่อนกดยืนยัน',()=>{
-      // ยืนยันเงินเข้า: บันทึกเป็นยอดขายใน POS + ตัดสต็อก
-      const now=Date.now(),dk=dayKey(now),bt=writeBatch(fs);
-      bt.update(ref,{paid:true,paidAt:now,paidBy:S.email});
-      bt.set(saleRef,{id:'q'+o.id,no:dk.slice(2).replace(/-/g,'')+'-Q'+String(o.q).padStart(3,'0'),ts:now,items:o.items.map(l=>({...l})),sub:o.total,discount:0,total:o.total,method:'qr',received:o.total,change:0,void:false,src:'order',q:o.q});
-      o.items.forEach(l=>{const p=S.prods.find(x=>x.id===l.id);if(p&&p.stock!=null)bt.update(doc(fs,'users',S.shop,'products',p.id),{stock:increment(-l.qty)})});
-      bt.commit().catch(fail);
-    });
-    else if(a==='ready'&&!o.paid)toast('เงินยังไม่เข้า กด "เงินเข้าแล้ว" ก่อน ถึงจะเรียกลูกค้าได้');
+    else if(a==='vslip'){$('#vtitle').textContent='สลิปลูกค้า คิว '+o.q+' · ยอด '+baht(o.total);$('#vimg').src=o.slip;$('#dview').showModal()}
+    else if(a==='money')confirmMoney(o,()=>markPaid(o,'qr'));
+    else if(a==='cash')ask('ได้รับเงินสด '+baht(o.total)+'? (คิว '+o.q+')','ใช้เมื่อลูกค้าจ่ายเงินสดที่เคาน์เตอร์ ไม่ต้องรอสลิป · บันทึกเป็นยอดขายเงินสดใน POS',()=>markPaid(o,'cash'));
+    else if(a==='ready'&&!o.paid&&!o.payCash)toast('เงินยังไม่เข้า กด "เงินเข้าแล้ว" ก่อน ถึงจะเรียกลูกค้าได้');
     else if(a==='ready')ask('จัดเสร็จ เรียกคิว '+o.q+'?','มือถือลูกค้าจะมีเสียงเตือนให้มารับของ',()=>{updateDoc(ref,{status:'ready',readyAt:Date.now()}).catch(fail);toast('เรียกคิว '+o.q+' แล้ว มือถือลูกค้าจะมีเสียงเตือน')});
-    else if(a==='done'&&!o.paid){toast('ยังไม่ได้รับเงินคิว '+o.q+' กด "เงินเข้าแล้ว" ก่อน ถึงจะจบออเดอร์ได้')}
+    else if(a==='done'&&!o.paid){toast(o.payCash?'รับเงินสดจากลูกค้าแล้วกด "ฉันได้รับเงินสด" ก่อน ถึงจะจบออเดอร์ได้':'ยังไม่ได้รับเงินคิว '+o.q+' กด "เงินเข้าแล้ว" ก่อน ถึงจะจบออเดอร์ได้')}
     else if(a==='done'&&o.refund&&!o.refundDone){toast('ต้องโอนคืน '+baht(o.refund)+' และแนบสลิปก่อน ถึงจะจบออเดอร์ได้');openSlip(o,'refund')}
     else if(a==='done')ask('คิว '+o.q+' รับของแล้ว?','ออเดอร์จะย้ายไปอยู่ในรายการเสร็จแล้ววันนี้',()=>updateDoc(ref,{status:'done',doneAt:Date.now()}).catch(fail));
     else if(a==='back')ask('ย้อนคิว '+o.q+' กลับไปกำลังจัด?','หน้าของลูกค้าจะกลับไปเป็นสถานะกำลังจัดของ',()=>updateDoc(ref,{status:'paid'}).catch(fail));
+    else if(a==='creqno')ask('ไม่อนุมัติการยกเลิกคิว '+o.q+'?','ออเดอร์จะทำต่อตามปกติ ลูกค้าจะเห็นว่าร้านไม่อนุมัติ',()=>updateDoc(ref,{cancelReq:false,cancelDenied:true}).catch(fail));
+    else if(a==='creqok'){
+      if(o.paid)return openSlip(o,'cancel');
+      ask('อนุมัติยกเลิกคิว '+o.q+'?',o.slip?'ลูกค้าแนบสลิปแล้ว ถ้าเงินเข้าจริง ให้กด "เงินเข้าแล้ว" ก่อน แล้วค่อยอนุมัติ ระบบจะให้แนบสลิปคืนเงิน':'ยังไม่ได้รับเงิน ยกเลิกได้เลย',()=>updateDoc(ref,{status:'cancel',cancelReq:false}).catch(fail))}
     else if(a==='edit')openEdit(o);
+    else if(a==='delay'){const d=20,base=toMin(o.pickOrig||o.pick);if(o.delay||base==null)return toast('เลื่อนเวลานัดรับได้ครั้งเดียว');const np=fmtMin(base+d);
+      ask('เลื่อนเวลานัดรับคิว '+o.q+' เป็น '+np+' น.?','จากเดิม '+(o.pickOrig||o.pick)+' น. (+20 นาที) · เลื่อนได้ครั้งเดียว · มือถือลูกค้าจะมีเสียงแจ้ง',()=>updateDoc(ref,{pick:np,pickOrig:o.pickOrig||o.pick,delay:d,delayAt:Date.now()}).then(()=>toast('เลื่อนเวลานัดรับคิว '+o.q+' เป็น '+np+' น. แล้ว')).catch(fail))}
     else if(a==='refunded')openSlip(o,'refund');
     else if(a==='cancel'){
       if(!o.paid)return ask('ยกเลิกคิว '+o.q+'?','ลูกค้ายังไม่ได้จ่ายเงิน · ใช้เมื่อของหมด หรือลูกค้าขอยกเลิก',()=>updateDoc(ref,{status:'cancel'}).catch(fail));
@@ -1036,12 +1138,12 @@ function staffInit(){
   function fillSet(){
     $('#s-open').checked=S.info.open!==false;
     if(filled&&document.activeElement&&document.activeElement.closest('#t-set'))return;
-    filled=true;$('#s-ppname').value=S.info.ppName||'';$('#s-line').value=S.info.line||'';testQR();
+    filled=true;$('#s-ppname').value=S.info.ppName||'';$('#s-line').value=S.info.line||'';$('#s-last').value=S.info.lastPick||'20:00';$('#s-lead').value=S.info.lead??30;testQR();
   }
   function testQR(){$('#s-test').innerHTML=`<small>QR ทดสอบ ยอด 1 บาท (สแกนด้วยแอพธนาคาร ดูว่าชื่อบัญชีถูกต้อง ไม่ต้องกดโอน)</small><img src="${QR.dataURL(ppPayload(SHOP_QR,'raw',1),6)}" alt="QR ทดสอบ" style="width:220px">`}
   $('#s-open').onchange=()=>setDoc(doc(fs,'users',S.shop,'settings','order'),{open:$('#s-open').checked},{merge:true}).then(()=>toast($('#s-open').checked?'เปิดรับออเดอร์แล้ว':'ปิดรับออเดอร์แล้ว')).catch(fail);
   $('#s-save').onclick=()=>{
-    setDoc(doc(fs,'users',S.shop,'settings','order'),{ppType:'raw',pp:SHOP_QR,ppName:$('#s-ppname').value.trim(),line:$('#s-line').value.trim(),open:$('#s-open').checked},{merge:true}).then(()=>toast('บันทึกแล้ว')).catch(fail);
+    setDoc(doc(fs,'users',S.shop,'settings','order'),{ppType:'raw',pp:SHOP_QR,ppName:$('#s-ppname').value.trim(),line:$('#s-line').value.trim(),lastPick:$('#s-last').value||'20:00',lead:Math.max(0,Math.min(180,parseInt($('#s-lead').value)||0)),open:$('#s-open').checked},{merge:true}).then(()=>toast('บันทึกแล้ว')).catch(fail);
   };
   function renderLink(){
     const url=PREVIEW?'https://zythailand-ui.github.io/Posbake/order.html?s=(รหัสร้านของคุณ)':linkFor(S.shop);
