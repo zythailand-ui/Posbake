@@ -186,6 +186,9 @@ textarea:focus{outline:none;border-color:var(--acc)}
 .cashpick{min-height:150px;display:grid;place-items:center;gap:6px;text-align:center;border:2px dashed #b08a6a;background:#faf3ee;color:#7a4a24;border-radius:14px;padding:10px;line-height:1.35}
 .cashpick span{font-size:14px;font-weight:500}.cashpick.on{border-style:solid;border-color:#7a4a24;background:#7a4a24;color:#fff}
 .cashnote{color:#7a4a24}
+.paysplit .off{background:#eeeeea!important;border-color:#d6d6cf!important;border-style:solid!important;color:#9a9a92!important;cursor:not-allowed;opacity:1}
+.paysplit .off *{color:#9a9a92!important}.paysplit .off small{font-weight:400;font-size:13px}
+.paysplit .cslip.off input{display:none}
 .creqs{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--warn2);color:var(--warn);border:2px solid var(--warn);border-radius:12px;padding:6px 6px 6px 12px;font-size:16px;animation:flash 1s 3}
 .creqs span{display:flex;gap:6px}.creqs button{min-height:40px;font-size:14px;padding:0 12px}.creqs .okc{background:var(--warn);border-color:var(--warn);color:#fff;font-weight:600}
 .creq{background:var(--warn2);color:var(--warn);border-radius:16px;padding:14px 16px;line-height:1.5}.creq small{color:var(--warn)}.creq.no{background:#f1efe9;color:var(--ink)}.creq.no small{color:var(--mute)}
@@ -841,8 +844,8 @@ function custInit(shop){
         <button class="pri savepay" id="savepay">บันทึกรูป QR ลงเครื่อง</button><small>สแกนด้วยแอพธนาคาร หรือกดค้างที่รูป QR เพื่อบันทึก แล้วเปิดในแอพธนาคาร</small></div></div>
         <div class="slipup${o.slip||o.payCash?' done':''}"><b>${o.slip?'ส่งสลิปแล้ว ✓ รอร้านตรวจสอบ':o.payCash?'เลือกจ่ายเงินสดตอนรับของ ✓':'เลือกวิธีชำระเงิน <span class="req">*จำเป็น</span>'}</b>
           <div class="paysplit">
-            <label class="slipbox cslip${o.slip?' on':''}"><input type="file" id="cslip" accept="image/*"><span id="cslhint"${o.slip?' hidden':''}><b>โอนแล้ว</b><br>แตะเพื่อแนบสลิป</span>${o.slip?`<img src="${esc(o.slip)}" alt="สลิปที่ส่งแล้ว">`:''}</label>
-            <button type="button" class="cashpick${o.payCash&&!o.slip?' on':''}" id="ccash"><b>จ่ายด้วยเงินสด<br>ตอนรับของ</b><span>${o.payCash&&!o.slip?'เลือกแล้ว ✓<br><u>แตะเพื่อยกเลิก</u>':baht(o.total)}</span></button>
+            <label class="slipbox cslip${o.slip?' on':''}${o.payCash&&!o.slip?' off':''}"><input type="file" id="cslip" accept="image/*"${o.payCash&&!o.slip?' disabled':''}><span id="cslhint"${o.slip?' hidden':''}><b>โอนแล้ว</b><br>${o.payCash&&!o.slip?'ปิดอยู่<br><small>ยกเลิกเงินสดก่อน ถ้าจะโอน</small>':'แตะเพื่อแนบสลิป'}</span>${o.slip?`<img src="${esc(o.slip)}" alt="สลิปที่ส่งแล้ว">`:''}</label>
+            <button type="button" class="cashpick${o.payCash&&!o.slip?' on':''}${o.slip?' off':''}" id="ccash"${o.slip?' disabled':''}><b>จ่ายด้วยเงินสด<br>ตอนรับของ</b><span>${o.slip?'ปิดอยู่<br><small>แนบสลิปแล้ว</small>':o.payCash?'เลือกแล้ว ✓<br><u>แตะเพื่อยกเลิก</u>':baht(o.total)}</span></button>
           </div>
           <small>${o.slip?'ส่งผิดรูป แตะที่รูปเพื่อเปลี่ยนได้ · ':o.payCash?'เตรียมเงินสด '+baht(o.total)+' มาจ่ายตอนรับของ · ':'โอนแล้วแนบสลิป หรือเลือกจ่ายเงินสดตอนรับของ · '}เปิดหน้านี้ค้างไว้ จะมีเสียงเตือนตอนของพร้อม</small></div>
         ${receipt(o,'รายการที่สั่ง')}`;
