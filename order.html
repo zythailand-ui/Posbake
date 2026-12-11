@@ -192,6 +192,13 @@ textarea:focus{outline:none;border-color:var(--acc)}
 .creqs{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--warn2);color:var(--warn);border:2px solid var(--warn);border-radius:12px;padding:6px 6px 6px 12px;font-size:16px;animation:flash 1s 3}
 .creqs span{display:flex;gap:6px}.creqs button{min-height:40px;font-size:14px;padding:0 12px}.creqs .okc{background:var(--warn);border-color:var(--warn);color:#fff;font-weight:600}
 .creq{background:var(--warn2);color:var(--warn);border-radius:16px;padding:14px 16px;line-height:1.5}.creq small{color:var(--warn)}.creq.no{background:#f1efe9;color:var(--ink)}.creq.no small{color:var(--mute)}
+.telbox{width:100%;min-height:52px;text-align:left;font-size:20px;font-family:Prompt,"IBM Plex Sans Thai",sans-serif;font-weight:600;letter-spacing:1px;border-radius:12px}
+.telbox .ph{font-family:"IBM Plex Sans Thai",sans-serif;font-weight:400;font-size:16px;letter-spacing:0;color:var(--mute)}
+.telbox.act{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}.telbox.ok{border-color:var(--acc)}
+.kpad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px;background:var(--acc2);padding:10px;border-radius:14px}
+.kpad button{min-height:56px;font-size:24px;font-family:Prompt,sans-serif;font-weight:600;border-radius:12px;background:var(--card)}
+.kpad button.fn{font-size:16px;color:var(--mute)}.kpad .done{grid-column:1/-1;background:var(--acc);border-color:var(--acc);color:var(--onacc);font-size:18px;min-height:48px}
+#dcart .kpad button:focus,#dcart .telbox:focus{outline:none}
 .paybadge small{font-weight:500;font-size:13px;opacity:.85}
 .mslip img{display:block;width:100%;max-height:60vh;object-fit:contain;border-radius:12px;border:1px solid var(--line)}
 .req{color:var(--warn);font-weight:600}.err{color:var(--warn);margin-top:-8px}
@@ -310,7 +317,9 @@ details.done summary{cursor:pointer;padding:10px 0;color:var(--mute)}
   <div class="pickbox" id="pickbox" role="group" aria-label="เวลารับสินค้า"><span>เวลารับสินค้า <b class="req">*</b> <small id="pickval"></small></span><div class="pchips" id="cpick"></div></div>
   <small class="err" id="cpickerr" hidden>เลือกเวลารับสินค้าก่อนนะ</small>
   <div class="cl" id="clines"></div>
-  <label class="f"><span>เบอร์โทรติดต่อกลับ <b class="req">*จำเป็น</b></span><input id="ctel" type="tel" inputmode="numeric" maxlength="12" autocomplete="tel-national" required></label><small class="err" id="ctelerr" hidden>ใส่เบอร์โทรให้ครบ 10 หลัก (ขึ้นต้นด้วย 0)</small>
+  <div class="f"><span>เบอร์โทรติดต่อกลับ <b class="req">*จำเป็น</b></span><input id="ctel" type="hidden">
+    <button type="button" class="telbox" id="ctelv" aria-label="กรอกเบอร์โทร"><span id="ctelt">แตะเพื่อกรอกเบอร์โทร</span></button>
+    <div class="kpad" id="ckpad" hidden></div></div><small class="err" id="ctelerr" hidden>ใส่เบอร์โทรให้ครบ 10 หลัก (ขึ้นต้นด้วย 0)</small>
   <div class="tot"><span>ยอดรวม</span><span class="num" id="cgrand">฿0</span></div>
   <button class="pri big" id="place">สั่งและไปหน้าจ่ายเงิน</button>
   <button id="cclose">เลือกสินค้าเพิ่ม</button>
@@ -335,7 +344,7 @@ details.done summary{cursor:pointer;padding:10px 0;color:var(--mute)}
     <details class="done"><summary>เสร็จ/ยกเลิกวันนี้ (<span id="n-done">0</span>) · ยอดออนไลน์วันนี้ <b id="sumday">฿0</b></summary><div class="dl" id="c-done"></div></details>
   </section>
   <section id="t-menu" hidden>
-    <div class="setg" style="grid-template-columns:1fr"><div class="box"><h2>เมนูออนไลน์</h2><small>สวิตช์ด้านขวา = เปิด/ปิดขายออนไลน์รายสินค้า · ลูกค้าจะเห็นรูปและคำอธิบายในหน้าสั่งสินค้า ชื่อ ราคา หมวด ยังแก้ที่ระบบ POS เหมือนเดิม</small><div id="mlist"></div></div></div>
+    <div class="setg" style="grid-template-columns:1fr"><div class="box"><h2>เมนูออนไลน์</h2><small>สวิตช์ด้านขวา = เปิด/ปิดขายออนไลน์รายสินค้า (สินค้าที่หมดสวิตช์จะปิดเอง เปิดอีกครั้งเมื่อมีของ) · ลูกค้าจะเห็นรูปและคำอธิบายในหน้าสั่งสินค้า ชื่อ ราคา หมวด ยังแก้ที่ระบบ POS เหมือนเดิม</small><div id="mlist"></div></div></div>
   </section>
   <section id="t-set" hidden>
     <div class="setg">
@@ -712,7 +721,17 @@ function custInit(shop){
     $('#cpick').innerHTML=sl.length?sl.map(t=>`<button type="button" data-t="${t}" aria-pressed="${t===PICK}">${t}</button>`).join(''):'<span class="mute">วันนี้ปิดรับแล้ว</span>';
     $('#pickval').textContent=PICK?'· '+PICK+' น.':'';$('#cpickerr').hidden=true}
   $('#cpick').onclick=e=>{const b=e.target.closest('button[data-t]');if(!b)return;PICK=b.dataset.t;fillPick();$('#pickbox').classList.remove('bad')};
-  $('#opencart').onclick=()=>{renderCart();fillPick();$('#ctel').value=LS.get('qrorder.tel')||'';$('#ctelerr').hidden=true;$('#dcart').showModal()};
+  /* แป้นตัวเลขของแอพเอง (ไม่ใช้คีย์บอร์ดมือถือ) */
+  const KP=['1','2','3','4','5','6','7','8','9','ล้าง','0','⌫'];
+  $('#ckpad').innerHTML=KP.map(k=>`<button type="button" data-k="${k}"${k==='ล้าง'||k==='⌫'?' class="fn"':''} aria-label="${k==='⌫'?'ลบ':k}">${k}</button>`).join('')+'<button type="button" class="done" data-k="ok">เสร็จ</button>';
+  function telShow(){const v=$('#ctel').value.replace(/\D/g,''),t=$('#ctelt');t.textContent=v?(v.length>6?v.slice(0,3)+'-'+v.slice(3,6)+'-'+v.slice(6):v.length>3?v.slice(0,3)+'-'+v.slice(3):v):'แตะเพื่อกรอกเบอร์โทร';t.classList.toggle('ph',!v);$('#ctelv').classList.toggle('ok',/^0\d{8,9}$/.test(v))}
+  function openPad(){$('#ckpad').hidden=false;$('#ctelv').classList.add('act');setTimeout(()=>$('#ckpad').scrollIntoView({block:'nearest',behavior:'smooth'}),30)}
+  function closePad(){$('#ckpad').hidden=true;$('#ctelv').classList.remove('act')}
+  $('#ctelv').onclick=()=>{document.activeElement&&document.activeElement.blur();$('#ckpad').hidden?openPad():closePad()};
+  $('#ckpad').onclick=e=>{const b=e.target.closest('button[data-k]');if(!b)return;let v=$('#ctel').value.replace(/\D/g,'');const k=b.dataset.k;
+    if(k==='ok')return closePad();if(k==='⌫')v=v.slice(0,-1);else if(k==='ล้าง')v='';else if(v.length<10)v+=k;
+    $('#ctel').value=v;$('#ctelerr').hidden=true;telShow();if(v.length===10)setTimeout(closePad,250)};
+  $('#opencart').onclick=()=>{renderCart();fillPick();$('#ctel').value=LS.get('qrorder.tel')||'';telShow();$('#ckpad').hidden=true;$('#ctelerr').hidden=true;$('#dcart').showModal()};
   $('#cclose').onclick=()=>$('#dcart').close();
   $('#dcart').addEventListener('click',e=>{if(e.target===$('#dcart'))$('#dcart').close()});
 
@@ -724,7 +743,7 @@ function custInit(shop){
     const tel=$('#ctel').value.replace(/\D/g,'');
     const pick=PICK;
     if(!pick||!pickSlots(C.info).includes(pick)){fillPick();$('#cpickerr').hidden=false;$('#cpickerr').textContent=pickSlots(C.info).length?'เลือกเวลารับสินค้าก่อนนะ':'วันนี้ร้านปิดรับออเดอร์ออนไลน์แล้ว';$('#pickbox').classList.add('bad');$('#dcart').scrollTop=0;return}
-    if(!/^0\d{8,9}$/.test(tel)){$('#ctelerr').hidden=false;$('#ctel').focus();return}
+    if(!/^0\d{8,9}$/.test(tel)){$('#ctelerr').hidden=false;openPad();return}
     $('#ctelerr').hidden=true;
     const total=Math.round(items.reduce((a,l)=>a+l.price*l.qty,0)*100)/100,id=rid(),day=dayKey(Date.now());
     LS.set('qrorder.tel',tel);
@@ -1027,7 +1046,7 @@ function staffInit(){
       bt.update(saleRef,{items:items.map(l=>({...l})),sub:nt,total:nt,received:nt})}
     bt.update(ref,upd);
     chg.forEach(x=>{const p=S.prods.find(y=>y.id===x.l.id);if(!p)return;const pr=doc(fs,'users',S.shop,'products',p.id);
-      if(!x.left&&markOut)bt.update(pr,{stock:0});
+      if(!x.left&&markOut)bt.update(pr,{stock:0,stockPrev:p.stock==null?null:p.stock});
       else if(o.paid&&p.stock!=null)bt.update(pr,{stock:increment(x.d)})});
     // เอากลับ: เปิดขายสินค้าที่เคยถูกตั้งเป็น "หมด" ให้เหมือนเดิม (ถ้ายังเป็น 0 อยู่)
     const reopened=[];
@@ -1057,6 +1076,8 @@ function staffInit(){
     cl.hidden=!(bad||S.info.open===false);cl.textContent=bad?'ยังไม่ได้ตั้งค่าพร้อมเพย์ ลูกค้ายังสั่งไม่ได้ ไปที่แท็บ “QR ร้าน & ตั้งค่า”':'ตอนนี้ปิดรับออเดอร์ออนไลน์อยู่ (เปิดได้ที่แท็บ “QR ร้าน & ตั้งค่า”)';
     for(const s of['pay','paid','ready']){
       const list=S.orders.filter(o=>o.status===s);$('#n-'+s).textContent=list.length;
+      // กำลังจัดของ: 1) ชำระแล้ว/เลือกวิธีจ่ายแล้ว (โอนแนบสลิป หรือเงินสด) ขึ้นก่อน 2) เวลานัดรับเร็วสุดก่อน
+      if(s==='paid'){const payRank=o=>o.paid||o.slip||o.payCash?0:1,pm=o=>toMin(o.pick)??9999;list.sort((a,b)=>payRank(a)-payRank(b)||pm(a)-pm(b)||a.q-b.q)}
       $('#c-'+s).innerHTML=list.length?list.map(o=>card(o,fresh)).join(''):`<p class="empty">${{pay:'ยังไม่มีออเดอร์ใหม่',paid:'ไม่มีของที่ต้องจัด',ready:'ไม่มีคิวรอรับ'}[s]}</p>`;
     }
     const done=S.orders.filter(o=>o.status==='done'||o.status==='cancel').reverse();
@@ -1094,12 +1115,13 @@ function staffInit(){
 
   /* รูปและคำอธิบายเมนู */
   function renderMList(){
-    $('#mlist').innerHTML=S.prods.length?S.prods.map(p=>`<div class="mrow${p.online===false?' off':''}"><div class="mimg">${p.img?`<img src="${esc(p.img)}" alt="" loading="lazy">`:`<span>${esc((String(p.name).replace(/^[เแโใไ\s]+/,'')[0]||'•'))}</span>`}</div>
-      <div class="t"><b>${esc(p.name)}</b> <span class="mute">${baht(p.price)}</span><br><small class="mute">${p.desc?esc(p.desc):'ยังไม่มีคำอธิบาย'}</small>${Array.isArray(p.opts)&&p.opts.length?`<br><small class="optl">ตัวเลือก: ${p.opts.map(g=>esc(g.n)).join(' / ')}</small>`:''}</div><div class="mact"><label class="sw" title="เปิดขายออนไลน์"><input type="checkbox" data-on="${esc(p.id)}"${p.online!==false?' checked':''} aria-label="เปิดขายออนไลน์ ${esc(p.name)}"></label><button data-p="${esc(p.id)}">แก้ไข</button></div></div>`).join(''):'<p class="empty">ยังไม่มีสินค้า เพิ่มสินค้าในระบบ POS ก่อน</p>';
+    $('#mlist').innerHTML=S.prods.length?S.prods.map(p=>`<div class="mrow${p.online===false||p.stock===0?' off':''}"><div class="mimg">${p.img?`<img src="${esc(p.img)}" alt="" loading="lazy">`:`<span>${esc((String(p.name).replace(/^[เแโใไ\s]+/,'')[0]||'•'))}</span>`}</div>
+      <div class="t"><b>${esc(p.name)}</b> <span class="mute">${baht(p.price)}</span>${p.stock===0?' <em class="tagx">หมด</em>':''}<br><small class="mute">${p.desc?esc(p.desc):'ยังไม่มีคำอธิบาย'}</small>${Array.isArray(p.opts)&&p.opts.length?`<br><small class="optl">ตัวเลือก: ${p.opts.map(g=>esc(g.n)).join(' / ')}</small>`:''}</div><div class="mact"><label class="sw" title="เปิดขายออนไลน์"><input type="checkbox" data-on="${esc(p.id)}"${p.online!==false&&p.stock!==0?' checked':''} aria-label="เปิดขายออนไลน์ ${esc(p.name)}"></label><button data-p="${esc(p.id)}">แก้ไข</button></div></div>`).join(''):'<p class="empty">ยังไม่มีสินค้า เพิ่มสินค้าในระบบ POS ก่อน</p>';
   }
   let pe=null;
   $('#mlist').onchange=e=>{const i=e.target.closest('input[data-on]');if(!i)return;const p=S.prods.find(x=>x.id===i.dataset.on);
-    updateDoc(doc(fs,'users',S.shop,'products',i.dataset.on),{online:i.checked}).then(()=>toast((i.checked?'เปิดขายออนไลน์: ':'ปิดขายออนไลน์: ')+(p?p.name:''))).catch(fail)};
+    const upd=i.checked?{online:true,...(p&&p.stock===0?{stock:p.stockPrev>0?p.stockPrev:null}:{})}:{online:false};
+    updateDoc(doc(fs,'users',S.shop,'products',i.dataset.on),upd).then(()=>toast((i.checked?(p&&p.stock===0?'มีของแล้ว เปิดขาย: ':'เปิดขายออนไลน์: '):'ปิดขายออนไลน์: ')+(p?p.name:''))).catch(fail)};
   $('#mlist').onclick=e=>{const b=e.target.closest('button[data-p]');if(!b)return;const p=S.prods.find(x=>x.id===b.dataset.p);if(!p)return;
     pe={p,img:p.img||'',opts:JSON.parse(JSON.stringify(Array.isArray(p.opts)?p.opts:[]))};renderPG();$('#ptitle').textContent=p.name;$('#pdesc').value=p.desc||'';$('#pfile').value='';showPImg();$('#dprod').showModal();document.activeElement&&document.activeElement.blur()};
   function showPImg(){const has=!!pe.img;$('#pprev').hidden=!has;if(has)$('#pprev').src=pe.img;else $('#pprev').removeAttribute('src');$('#phint').hidden=has;$('#pdel').hidden=!has}
