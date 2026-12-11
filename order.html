@@ -199,6 +199,9 @@ textarea:focus{outline:none;border-color:var(--acc)}
 .kpad button{min-height:56px;font-size:24px;font-family:Prompt,sans-serif;font-weight:600;border-radius:12px;background:var(--card)}
 .kpad button.fn{font-size:16px;color:var(--mute)}.kpad .done{grid-column:1/-1;background:var(--acc);border-color:var(--acc);color:var(--onacc);font-size:18px;min-height:48px}
 #dcart .kpad button:focus,#dcart .telbox:focus{outline:none}
+.qrup{display:flex;gap:8px;flex-wrap:wrap}.qrup>*{flex:1;min-width:150px}
+.qrupbtn{position:relative;display:grid;place-items:center;min-height:46px;border-radius:12px;background:var(--acc);color:var(--onacc);font-weight:600;cursor:pointer;text-align:center;padding:0 12px}
+.qrupbtn input{position:absolute;inset:0;opacity:0;cursor:pointer;min-height:0}
 .paybadge small{font-weight:500;font-size:13px;opacity:.85}
 .mslip img{display:block;width:100%;max-height:60vh;object-fit:contain;border-radius:12px;border:1px solid var(--line)}
 .req{color:var(--warn);font-weight:600}.err{color:var(--warn);margin-top:-8px}
@@ -353,7 +356,9 @@ details.done summary{cursor:pointer;padding:10px 0;color:var(--mute)}
         <label class="sw"><input type="checkbox" id="s-open"> เปิดรับออเดอร์ออนไลน์</label>
         <div class="two"><label class="f">ให้ลูกค้าเลือกเวลารับได้ถึง<input type="time" id="s-last" step="900"></label>
           <label class="f">เวลาเตรียมขั้นต่ำ (นาที)<input type="number" id="s-lead" min="0" max="180" step="5" inputmode="numeric"></label></div>
-        <div class="esum"><b>รับเงินผ่าน QR ร้านค้า K SHOP</b><br><small>ร้านขนมปังครัวคำอุ่น · ระบบใส่ยอดเงินในแต่ละออเดอร์ให้อัตโนมัติ เงินเข้าแล้วแอพ K SHOP จะแจ้งเตือน</small></div>
+        <div class="esum"><b>QR รับเงินของร้าน</b><br><span id="s-qrinfo"></span><br><small>ระบบใส่ยอดเงินในแต่ละออเดอร์ให้อัตโนมัติ</small></div>
+        <div class="qrup"><label class="qrupbtn"><input type="file" id="s-qrfile" accept="image/*">อัปโหลดรูป QR รับเงินใหม่</label><button id="s-qrreset">ใช้ QR K SHOP เดิม</button></div>
+        <small class="mute">เปลี่ยนบัญชีรับเงิน: ถ่ายรูปหรือแคปหน้าจอ QR รับเงินจากแอพธนาคาร/K SHOP แล้วอัปโหลด ระบบจะอ่าน QR ให้เอง</small>
         <label class="f">ชื่อบัญชีที่ลูกค้าจะเห็นตอนโอน (ไว้ให้ลูกค้าเช็คว่าโอนถูกร้าน)<input id="s-ppname" maxlength="40" placeholder="เช่น นาย สมชาย ใจดี"></label>
         <label class="f">ลิงก์ปุ่ม “กดขอความช่วยเหลือ” (เว้นว่าง = https://lin.ee/Y2H5LIP)<input id="s-line" maxlength="60" autocomplete="off" placeholder="https://lin.ee/Y2H5LIP"></label>
         <div class="qrbox" id="s-test"></div>
@@ -505,7 +510,8 @@ function ppPayload(target,type,amt){
 }
 /* QR ร้านค้า K SHOP ของร้าน (ใช้รับเงินทุกออเดอร์ ไม่ใช้พร้อมเพย์เบอร์โทร/บัตร) (้อมเพย์ในหน้าร้าน) */
 const SHOP_QR='00020101021130810016A00000067701011201150107536000315080214KB0000019806740320KPS004KB00000198067431690016A00000067701011301030040214KB0000019806740420KPS004KB00000198067453037645802TH6304B0A3';
-const withShopQR=d=>{d={...(d||{})};d.ppType='raw';d.pp=SHOP_QR;if(!d.ppName)d.ppName='ร้านขนมปังครัวคำอุ่น';return d};
+const withShopQR=d=>{d={...(d||{})};if(!(d.ppType==='raw'&&rawValid(d.pp))){d.ppType='raw';d.pp=SHOP_QR}if(!d.ppName)d.ppName='ร้านขนมปังครัวคำอุ่น';return d};
+const qrName=p=>{const t=parseTLV(String(p||''));const n=t&&t.find(x=>x[0]==='59');return n?n[1]:''};
 const ppValid=(t,type)=>{if(type==='raw')return rawValid(t);const d=String(t||'').replace(/\D/g,'');return type==='id'?d.length===13:/^0\d{9}$/.test(d)};
 </script>
 <script type="module">
@@ -926,7 +932,7 @@ function staffInit(){
     const sh=S.shop;
     S.stops.push(onSnapshot(collection(fs,'users',sh,'products'),sn=>{S.prods=sn.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.order||0)-(b.order||0));if(!$('#t-menu').hidden)renderMList();renderCats()},fail));
     S.stops.push(onSnapshot(doc(fs,'users',sh,'settings','shop'),sn=>{S.name=sn.data()?.name||'';$('#sname').textContent=S.name;$('#p-name').textContent=S.name},()=>{}));
-    S.stops.push(onSnapshot(doc(fs,'users',sh,'settings','order'),sn=>{S.info=withShopQR(sn.data());fillSet();renderCats();renderBoard()},fail));
+    S.stops.push(onSnapshot(doc(fs,'users',sh,'settings','order'),sn=>{S.info=withShopQR(sn.data());fillSet();testQR();renderCats();renderBoard()},fail));
     subDay();
   }
   let stopDay=null;
@@ -1165,10 +1171,33 @@ function staffInit(){
     if(filled&&document.activeElement&&document.activeElement.closest('#t-set'))return;
     filled=true;$('#s-ppname').value=S.info.ppName||'';$('#s-line').value=S.info.line||'';$('#s-last').value=S.info.lastPick||'20:00';$('#s-lead').value=S.info.lead??30;testQR();
   }
-  function testQR(){$('#s-test').innerHTML=`<small>QR ทดสอบ ยอด 1 บาท (สแกนด้วยแอพธนาคาร ดูว่าชื่อบัญชีถูกต้อง ไม่ต้องกดโอน)</small><img src="${QR.dataURL(ppPayload(SHOP_QR,'raw',1),6)}" alt="QR ทดสอบ" style="width:220px">`}
+  function testQR(){const pp=S.info.pp||SHOP_QR,nm=qrName(pp);
+    $('#s-qrinfo').textContent=pp===SHOP_QR?'QR ร้านค้า K SHOP (เดิม) · ร้านขนมปังครัวคำอุ่น':'QR ที่อัปโหลดใหม่'+(nm?' · '+nm:'');$('#s-qrreset').hidden=pp===SHOP_QR;
+    $('#s-test').innerHTML=`<small>QR ทดสอบ ยอด 1 บาท (สแกนด้วยแอพธนาคาร ดูว่าชื่อบัญชีถูกต้อง ไม่ต้องกดโอน)</small><img src="${QR.dataURL(ppPayload(pp,'raw',1),6)}" alt="QR ทดสอบ" style="width:220px">`}
+  /* อ่าน QR จากรูป: ใช้ BarcodeDetector ถ้ามี ไม่งั้นโหลด jsQR */
+  let jsqrP=null;const loadJsQR=()=>jsqrP||(jsqrP=new Promise((res,rej)=>{if(window.jsQR)return res(window.jsQR);const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';sc.onload=()=>window.jsQR?res(window.jsQR):rej(new Error('no jsQR'));sc.onerror=()=>{jsqrP=null;rej(new Error('โหลดตัวอ่าน QR ไม่ได้'))};document.head.append(sc)}));
+  async function readQR(file){
+    const url=URL.createObjectURL(file),im=new Image();await new Promise((r,j)=>{im.onload=r;im.onerror=()=>j(new Error('อ่านรูปไม่ได้'));im.src=url});
+    try{
+      if('BarcodeDetector'in window){try{const bd=new BarcodeDetector({formats:['qr_code']});const r=await bd.detect(im);if(r[0]&&r[0].rawValue)return r[0].rawValue}catch(e){}}
+      const jsQR=await loadJsQR();
+      for(const max of[1000,700,1400,500]){const sc=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*sc);c.height=Math.round(im.naturalHeight*sc);
+        const g=c.getContext('2d');g.drawImage(im,0,0,c.width,c.height);const d=g.getImageData(0,0,c.width,c.height),r=jsQR(d.data,c.width,c.height,{inversionAttempts:'attemptBoth'});if(r&&r.data)return r.data}
+      return null;
+    }finally{URL.revokeObjectURL(url)}
+  }
+  $('#s-qrfile').onchange=async()=>{const f=$('#s-qrfile').files[0];if(!f)return;toast('กำลังอ่าน QR…');
+    try{const txt=(await readQR(f)||'').trim();$('#s-qrfile').value='';
+      if(!txt)return toast('อ่าน QR ไม่เจอ ลองครอปให้เห็น QR ชัดๆ แล้วอัปโหลดใหม่');
+      if(!rawValid(txt))return toast('QR นี้ไม่ใช่ QR รับเงิน (Thai QR / พร้อมเพย์) ลองรูปอื่น');
+      const nm=qrName(txt);
+      ask('ใช้ QR นี้รับเงิน?',(nm?'ชื่อใน QR: '+nm+' · ':'')+'ทุกออเดอร์ใหม่จะใช้ QR นี้ · สแกน QR ทดสอบ 1 บาทเช็คชื่อบัญชีอีกครั้งหลังบันทึก',
+        ()=>setDoc(doc(fs,'users',S.shop,'settings','order'),{ppType:'raw',pp:txt},{merge:true}).then(()=>toast('เปลี่ยน QR รับเงินแล้ว')).catch(fail));
+    }catch(e){console.error(e);$('#s-qrfile').value='';toast(e.message||'อ่าน QR ไม่ได้')}};
+  $('#s-qrreset').onclick=()=>ask('กลับไปใช้ QR K SHOP เดิม?','ร้านขนมปังครัวคำอุ่น',()=>setDoc(doc(fs,'users',S.shop,'settings','order'),{ppType:'raw',pp:SHOP_QR},{merge:true}).then(()=>toast('ใช้ QR K SHOP เดิมแล้ว')).catch(fail));
   $('#s-open').onchange=()=>setDoc(doc(fs,'users',S.shop,'settings','order'),{open:$('#s-open').checked},{merge:true}).then(()=>toast($('#s-open').checked?'เปิดรับออเดอร์แล้ว':'ปิดรับออเดอร์แล้ว')).catch(fail);
   $('#s-save').onclick=()=>{
-    setDoc(doc(fs,'users',S.shop,'settings','order'),{ppType:'raw',pp:SHOP_QR,ppName:$('#s-ppname').value.trim(),line:$('#s-line').value.trim(),lastPick:$('#s-last').value||'20:00',lead:Math.max(0,Math.min(180,parseInt($('#s-lead').value)||0)),open:$('#s-open').checked},{merge:true}).then(()=>toast('บันทึกแล้ว')).catch(fail);
+    setDoc(doc(fs,'users',S.shop,'settings','order'),{ppName:$('#s-ppname').value.trim(),line:$('#s-line').value.trim(),lastPick:$('#s-last').value||'20:00',lead:Math.max(0,Math.min(180,parseInt($('#s-lead').value)||0)),open:$('#s-open').checked},{merge:true}).then(()=>toast('บันทึกแล้ว')).catch(fail);
   };
   function renderLink(){
     const url=PREVIEW?'https://zythailand-ui.github.io/Posbake/order.html?s=(รหัสร้านของคุณ)':linkFor(S.shop);
