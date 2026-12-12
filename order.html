@@ -960,7 +960,7 @@ function staffInit(){
     const sh=S.shop;
     S.stops.push(onSnapshot(collection(fs,'users',sh,'products'),sn=>{S.prods=sn.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.order||0)-(b.order||0));if(!$('#t-menu').hidden)renderMList();renderCats()},fail));
     S.stops.push(onSnapshot(doc(fs,'users',sh,'settings','shop'),sn=>{S.name=sn.data()?.name||'';$('#sname').textContent=S.name;$('#p-name').textContent=S.name},()=>{}));
-    S.stops.push(onSnapshot(doc(fs,'users',sh,'settings','order'),sn=>{S.info=withShopQR(sn.data());fillSet();fillNtfy();testQR();renderCats();renderBoard()},fail));
+    S.stops.push(onSnapshot(doc(fs,'users',sh,'settings','order'),sn=>{S.info=withShopQR(sn.data());fillSet();fillNtfy();testQR();renderCats();renderBoard();if(!$('#t-menu').hidden)renderMList()},fail));
     subDay();
   }
   let stopDay=null;
@@ -1163,8 +1163,10 @@ function staffInit(){
 
   /* รูปและคำอธิบายเมนู */
   function renderMList(){
-    $('#mlist').innerHTML=S.prods.length?S.prods.map(p=>`<div class="mrow${p.online===false||p.stock===0?' off':''}"><div class="mimg">${p.img?`<img src="${esc(p.img)}" alt="" loading="lazy">`:`<span>${esc((String(p.name).replace(/^[เแโใไ\s]+/,'')[0]||'•'))}</span>`}</div>
-      <div class="t"><b>${esc(p.name)}</b> <span class="mute">${baht(p.price)}</span>${p.stock===0?' <em class="tagx">หมด</em>':''}<br><small class="mute">${p.desc?esc(p.desc):'ยังไม่มีคำอธิบาย'}</small>${Array.isArray(p.opts)&&p.opts.length?`<br><small class="optl">ตัวเลือก: ${p.opts.map(g=>esc(g.n)).join(' / ')}</small>`:''}${isFood(p)?'<br><small class="optl">อาหารตามสั่ง · ลูกค้าเลือกเวลารับเอง</small>':''}</div><div class="mact"><label class="sw" title="เปิดขายออนไลน์"><input type="checkbox" data-on="${esc(p.id)}"${p.online!==false&&p.stock!==0?' checked':''} aria-label="เปิดขายออนไลน์ ${esc(p.name)}"></label><button data-p="${esc(p.id)}">แก้ไข</button></div></div>`).join(''):'<p class="empty">ยังไม่มีสินค้า เพิ่มสินค้าในระบบ POS ก่อน</p>';
+    // ซ่อนสินค้าในหมวดที่ปิดขายออนไลน์ (ตั้งที่ QR ร้าน & ตั้งค่า → หมวดที่เปิดขายออนไลน์)
+    const on=Array.isArray(S.info&&S.info.cats)?S.info.cats:null,list=on?S.prods.filter(p=>on.includes(p.cat||'อื่นๆ')):S.prods,hid=S.prods.length-list.length;
+    $('#mlist').innerHTML=(hid?`<p class="mute" style="margin:8px 0 0"><small>ซ่อน ${hid} รายการในหมวดที่ปิดขายออนไลน์ เปิดหมวดได้ที่ “QR ร้าน &amp; ตั้งค่า”</small></p>`:'')+(list.length?list.map(p=>`<div class="mrow${p.online===false||p.stock===0?' off':''}"><div class="mimg">${p.img?`<img src="${esc(p.img)}" alt="" loading="lazy">`:`<span>${esc((String(p.name).replace(/^[เแโใไ\s]+/,'')[0]||'•'))}</span>`}</div>
+      <div class="t"><b>${esc(p.name)}</b> <span class="mute">${baht(p.price)}</span>${p.stock===0?' <em class="tagx">หมด</em>':''}<br><small class="mute">${p.desc?esc(p.desc):'ยังไม่มีคำอธิบาย'}</small>${Array.isArray(p.opts)&&p.opts.length?`<br><small class="optl">ตัวเลือก: ${p.opts.map(g=>esc(g.n)).join(' / ')}</small>`:''}${isFood(p)?'<br><small class="optl">อาหารตามสั่ง · ลูกค้าเลือกเวลารับเอง</small>':''}</div><div class="mact"><label class="sw" title="เปิดขายออนไลน์"><input type="checkbox" data-on="${esc(p.id)}"${p.online!==false&&p.stock!==0?' checked':''} aria-label="เปิดขายออนไลน์ ${esc(p.name)}"></label><button data-p="${esc(p.id)}">แก้ไข</button></div></div>`).join(''):(S.prods.length?'<p class="empty">ทุกหมวดปิดขายออนไลน์อยู่</p>':'<p class="empty">ยังไม่มีสินค้า เพิ่มสินค้าในระบบ POS ก่อน</p>'));
   }
   let pe=null;
   $('#mlist').onchange=e=>{const i=e.target.closest('input[data-on]');if(!i)return;const p=S.prods.find(x=>x.id===i.dataset.on);
