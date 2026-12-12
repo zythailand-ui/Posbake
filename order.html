@@ -168,6 +168,7 @@ textarea:focus{outline:none;border-color:var(--acc)}
 .pchips button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
 .pickbox.bad .pchips button{border-color:var(--warn)}
 #dcart button:focus,#dcart button:focus-visible{outline:none}
+.ntopic{display:grid;gap:2px;background:var(--acc2);border-radius:12px;padding:10px 12px;word-break:break-all}.ntopic b{font-size:17px;letter-spacing:.3px}.nhelp{font-size:14px}.nhelp summary{font-weight:600;color:var(--acc);padding:6px 0}.nhelp ol{margin:6px 0;padding-left:22px;display:grid;gap:4px}.linkb{background:none;border:0;padding:0;color:var(--warn);text-decoration:underline;font:inherit;min-height:0}
 .pickinfo{display:grid;gap:2px;background:var(--acc2);border-radius:12px;padding:10px 12px;font-size:14px}.pickinfo span{color:var(--mute)}
 .pickset{display:inline-block;color:#7a4a24;background:#faf3ee;border-radius:6px;padding:0 6px;font-size:15px}
 .tchips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0}.tchips button{min-height:54px;padding:4px;border:1.5px solid var(--line);border-radius:12px;background:#fff;font-size:17px;font-weight:600;display:grid;place-items:center;line-height:1.15}.tchips button small{font-size:12px;font-weight:400;color:var(--mute)}.tchips button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}.tchips button[aria-pressed=true] small{color:#fff}
@@ -367,6 +368,20 @@ details.done summary{cursor:pointer;padding:10px 0;color:var(--mute)}
         <label class="f">ลิงก์ปุ่ม “กดขอความช่วยเหลือ” (เว้นว่าง = https://lin.ee/Y2H5LIP)<input id="s-line" maxlength="60" autocomplete="off" placeholder="https://lin.ee/Y2H5LIP"></label>
         <div class="qrbox" id="s-test"></div>
         <button class="pri" id="s-save">บันทึก</button>
+      </div>
+      <div class="box" id="s-nbox">
+        <h2>แจ้งเตือนเข้ามือถือ (แอพ ntfy)</h2>
+        <small>ออเดอร์ใหม่ / ลูกค้าแนบสลิป / เลือกจ่ายเงินสด / ขอยกเลิก จะเด้งเข้ามือถือ แม้ไม่ได้เปิดหน้านี้อยู่</small>
+        <label class="sw"><input type="checkbox" id="s-non"> เปิดแจ้งเตือนเข้ามือถือ</label>
+        <div class="ntopic"><small>ชื่อห้องแจ้งเตือน (ใส่ในแอพ ntfy)</small><b id="s-ntopic">ยังไม่ได้สร้าง</b></div>
+        <div class="acts" style="justify-content:stretch"><button id="s-ncopy" style="flex:1">คัดลอกชื่อห้อง</button><button class="pri" id="s-ntest" style="flex:1">ทดสอบส่งแจ้งเตือน</button></div>
+        <details class="nhelp"><summary>วิธีตั้งค่าครั้งแรก (ทำครั้งเดียว)</summary><ol>
+          <li>ติดตั้งแอพ <b>ntfy</b> จาก App Store / Play Store (ฟรี)</li>
+          <li>กด <b>คัดลอกชื่อห้อง</b> ด้านบน</li>
+          <li>ในแอพ ntfy กดปุ่ม <b>+</b> แล้ววางชื่อห้องในช่อง Topic กด Subscribe</li>
+          <li>ถ้ามีถามขออนุญาตแจ้งเตือน กด <b>อนุญาต</b></li>
+          <li>กลับมากด <b>ทดสอบส่งแจ้งเตือน</b> ควรเด้งภายในไม่กี่วินาที</li></ol>
+          <small>เจ้าของร้านอีกคน/พนักงาน ทำข้อ 1–4 บนเครื่องตัวเองด้วยชื่อห้องเดียวกันได้เลย · ถ้าคิดว่าชื่อห้องหลุด กด <button class="linkb" id="s-nnew">เปลี่ยนชื่อห้องใหม่</button> แล้วให้ทุกเครื่อง Subscribe ใหม่</small></details>
       </div>
       <div class="box">
         <h2>หมวดที่เปิดขายออนไลน์</h2>
@@ -573,6 +588,10 @@ const fmtTel=t=>{t=String(t||'').replace(/\D/g,'');return esc(t.length===10?t.sl
 const lineUrl=v=>{v=String(v||'').trim();if(!v)return '';if(/^https?:\/\/(line\.me|lin\.ee|page\.line\.me)\//i.test(v))return v;v=v.replace(/\s/g,'');if(!/^@?[\w.\-]{3,30}$/.test(v))return '';return 'https://line.me/R/ti/p/'+encodeURIComponent(v.startsWith('@')?v:'@'+v)};
 const toMin=v=>{const m=/^(\d{1,2}):(\d{2})$/.exec(String(v||''));return m?+m[1]*60+ +m[2]:null};
 const fmtMin=m=>pad(Math.floor(m/60))+':'+pad(m%60);
+/* แจ้งเตือนเข้ามือถือร้านผ่านแอพ ntfy (เด้งได้แม้ปิดแอพ/ดู YouTube อยู่) */
+const ntfyOk=t=>/^[A-Za-z0-9_-]{8,64}$/.test(String(t||''));
+function ntfyPush(info,title,msg,prio=4,tags=['bell']){const t=info&&info.ntfyOn!==false&&info.ntfy;if(!ntfyOk(t))return Promise.resolve(false);
+  try{return fetch('https://ntfy.sh/',{method:'POST',keepalive:true,body:JSON.stringify({topic:t,title,message:msg,priority:prio,tags,click:location.origin+location.pathname})}).then(r=>r.ok).catch(()=>false)}catch(e){return Promise.resolve(false)}}
 const FOODG=['เนื้อสัตว์','ไข่ดาว'];/* สินค้าแม่แบบอาหารตามสั่ง = ลูกค้าเลือกเวลารับเอง */
 const isFood=p=>!!p&&(p.tpl==='food'||(p.tpl!=='no'&&Array.isArray(p.opts)&&p.opts.some(g=>g&&FOODG.includes(String(g.n||'').trim()))));
 function pickSlots(info){const lead=Math.max(0,+((info||{}).lead??30)||0),last=toMin((info||{}).lastPick)??20*60,d=new Date(),now=d.getHours()*60+d.getMinutes();
@@ -763,12 +782,13 @@ function custInit(shop){
     LS.set('qrorder.tel',tel);
     const btn=$('#place');btn.disabled=true;btn.textContent='กำลังส่งออเดอร์…';
     try{
-      const qref=doc(fs,'users',shop,'settings','queue'),oref=doc(fs,'users',shop,'orders',id);
+      const qref=doc(fs,'users',shop,'settings','queue'),oref=doc(fs,'users',shop,'orders',id);let QN=0;
       await runTransaction(fs,async tx=>{
         const s=await tx.get(qref),d=s.exists()?s.data():null,n=d&&d.day===day?d.n+1:1;
         d?tx.update(qref,{day,n}):tx.set(qref,{day,n});
-        tx.set(oref,{id,q:n,day,items,total,tel,pick,status:'pay',at:Date.now()});
+        tx.set(oref,{id,q:n,day,items,total,tel,pick,status:'pay',at:Date.now()});QN=n;
       });
+      ntfyPush(C.info,'🛎 ออเดอร์ใหม่ คิว '+QN+' · '+baht(total),items.map(l=>l.qty+'× '+l.name+(l.note?' ('+l.note+')':'')).join('\n')+'\n'+(pick?'นัดรับ '+pick+' น.':'ร้านต้องตั้งเวลารับ'),5,['bell']);
       C.cart.clear();PICK='';$('#dcart').close();LS.set(OKEY,id);watch(id);
     }catch(e){fail(e)}
     finally{btn.disabled=false;btn.textContent='สั่งและไปหน้าจ่ายเงิน'}
@@ -895,14 +915,14 @@ function custInit(shop){
     $('#track').innerHTML=h;
     const sp=$('#savepay');if(sp)sp.onclick=()=>savePay(o);
     const cs=$('#cslip');if(cs)cs.onchange=async()=>{const f=cs.files[0];if(!f)return;$('#cslhint').hidden=false;$('#cslhint').textContent='กำลังส่งสลิป…';
-      try{const img=await shrinkImg(f);await updateDoc(doc(fs,'users',shop,'orders',C.oid),{slip:img,slipAt:Date.now(),payCash:false});toast('ส่งสลิปแล้ว ร้านจะตรวจสอบให้')}
+      try{const img=await shrinkImg(f);await updateDoc(doc(fs,'users',shop,'orders',C.oid),{slip:img,slipAt:Date.now(),payCash:false});toast('ส่งสลิปแล้ว ร้านจะตรวจสอบให้');ntfyPush(C.info,'🧾 คิว '+o.q+' แนบสลิปแล้ว','ยอด '+baht(o.total)+' · ตรวจสลิปแล้วกด เงินเข้าแล้ว',4,['moneybag'])}
       catch(e){$('#cslhint').textContent='ส่งไม่สำเร็จ ลองอีกครั้ง';fail(e)}};
     const ch=$('#ccash');if(ch)ch.onclick=()=>{const on=!(o.payCash&&!o.slip);
       if(o.slip&&on)return toast('แนบสลิปแล้ว ไม่ต้องจ่ายเงินสดนะ');
       ask(on?'จ่ายด้วยเงินสดตอนรับของ?':'ยกเลิกจ่ายเงินสด?',on?'เตรียมเงินสด '+baht(o.total)+' มาจ่ายที่ร้านตอนรับของ':'กลับไปโอนเงินและแนบสลิปแทน',
-        ()=>updateDoc(doc(fs,'users',shop,'orders',C.oid),{payCash:on,payCashAt:Date.now()}).then(()=>toast(on?'เลือกจ่ายเงินสดตอนรับของแล้ว':'ยกเลิกจ่ายเงินสดแล้ว')).catch(fail))};
-    const cc=$('#ccancel');if(cc&&st==='pay')cc.onclick=()=>ask('ยกเลิกออเดอร์?','ร้านยังไม่ได้ส่งยอด QR ยกเลิกได้ทันที',()=>updateDoc(doc(fs,'users',shop,'orders',C.oid),{status:'cancel'}).then(()=>toast('ยกเลิกออเดอร์แล้ว')).catch(fail));
-    else if(cc)cc.onclick=()=>ask('ขอยกเลิกออเดอร์?','ร้านต้องยืนยันก่อน การยกเลิกถึงจะสำเร็จ ถ้าโอนเงินแล้ว ร้านจะโอนคืนให้',()=>updateDoc(doc(fs,'users',shop,'orders',C.oid),{cancelReq:true,cancelReqAt:Date.now()}).then(()=>toast('ส่งคำขอยกเลิกแล้ว รอร้านยืนยัน')).catch(fail));
+        ()=>updateDoc(doc(fs,'users',shop,'orders',C.oid),{payCash:on,payCashAt:Date.now()}).then(()=>{toast(on?'เลือกจ่ายเงินสดตอนรับของแล้ว':'ยกเลิกจ่ายเงินสดแล้ว');if(on)ntfyPush(C.info,'💵 คิว '+o.q+' จะจ่ายเงินสดตอนรับ','ยอด '+baht(o.total),4,['dollar'])}).catch(fail))};
+    const cc=$('#ccancel');if(cc&&st==='pay')cc.onclick=()=>ask('ยกเลิกออเดอร์?','ร้านยังไม่ได้ส่งยอด QR ยกเลิกได้ทันที',()=>updateDoc(doc(fs,'users',shop,'orders',C.oid),{status:'cancel'}).then(()=>{toast('ยกเลิกออเดอร์แล้ว');ntfyPush(C.info,'❌ คิว '+o.q+' ลูกค้ายกเลิกออเดอร์','ยอด '+baht(o.total)+' (ยังไม่ได้ส่งยอด QR)',3,['x'])}).catch(fail));
+    else if(cc)cc.onclick=()=>ask('ขอยกเลิกออเดอร์?','ร้านต้องยืนยันก่อน การยกเลิกถึงจะสำเร็จ ถ้าโอนเงินแล้ว ร้านจะโอนคืนให้',()=>updateDoc(doc(fs,'users',shop,'orders',C.oid),{cancelReq:true,cancelReqAt:Date.now()}).then(()=>{toast('ส่งคำขอยกเลิกแล้ว รอร้านยืนยัน');ntfyPush(C.info,'⚠️ คิว '+o.q+' ลูกค้าขอยกเลิก','เข้าแอพเพื่อกด อนุมัติ หรือ ไม่อนุมัติ',5,['warning'])}).catch(fail));
     const cn=$('#cnew');if(cn)cn.onclick=newOrder;
     const cn2=$('#cnew2');if(cn2)cn2.onclick=()=>ask('สั่งอีกออเดอร์?','ออเดอร์นี้ยังอยู่ จำเลขคิว '+o.q+' ไว้ด้วยนะ',newOrder);
   }
@@ -940,7 +960,7 @@ function staffInit(){
     const sh=S.shop;
     S.stops.push(onSnapshot(collection(fs,'users',sh,'products'),sn=>{S.prods=sn.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.order||0)-(b.order||0));if(!$('#t-menu').hidden)renderMList();renderCats()},fail));
     S.stops.push(onSnapshot(doc(fs,'users',sh,'settings','shop'),sn=>{S.name=sn.data()?.name||'';$('#sname').textContent=S.name;$('#p-name').textContent=S.name},()=>{}));
-    S.stops.push(onSnapshot(doc(fs,'users',sh,'settings','order'),sn=>{S.info=withShopQR(sn.data());fillSet();testQR();renderCats();renderBoard()},fail));
+    S.stops.push(onSnapshot(doc(fs,'users',sh,'settings','order'),sn=>{S.info=withShopQR(sn.data());fillSet();fillNtfy();testQR();renderCats();renderBoard()},fail));
     subDay();
   }
   let stopDay=null;
@@ -1193,6 +1213,15 @@ function staffInit(){
     if(filled&&document.activeElement&&document.activeElement.closest('#t-set'))return;
     filled=true;$('#s-ppname').value=S.info.ppName||'';$('#s-line').value=S.info.line||'';$('#s-last').value=S.info.lastPick||'20:00';$('#s-lead').value=S.info.lead??30;testQR();
   }
+  function fillNtfy(){const t=S.info.ntfy;$('#s-ntopic').textContent=ntfyOk(t)?t:'ยังไม่ได้สร้าง';$('#s-non').checked=ntfyOk(t)&&S.info.ntfyOn!==false;$('#s-ncopy').textContent=ntfyOk(t)?'คัดลอกชื่อห้อง':'สร้างชื่อห้อง'}
+  const newTopic=()=>'kruakham-'+rid().slice(0,12);
+  const saveN=d=>setDoc(doc(fs,'users',S.shop,'settings','order'),d,{merge:true});
+  $('#s-non').onchange=()=>{const on=$('#s-non').checked,t=ntfyOk(S.info.ntfy)?S.info.ntfy:newTopic();saveN({ntfy:t,ntfyOn:on}).then(()=>toast(on?'เปิดแจ้งเตือนเข้ามือถือแล้ว':'ปิดแจ้งเตือนเข้ามือถือแล้ว')).catch(fail)};
+  $('#s-ncopy').onclick=async()=>{let t=S.info.ntfy;if(!ntfyOk(t)){t=newTopic();try{await saveN({ntfy:t,ntfyOn:true})}catch(e){return fail(e)}}
+    try{await navigator.clipboard.writeText(t);toast('คัดลอกชื่อห้องแล้ว ไปวางในแอพ ntfy')}catch(e){toast('ชื่อห้อง: '+t)}};
+  $('#s-ntest').onclick=async()=>{if(!ntfyOk(S.info.ntfy))return toast('กด สร้างชื่อห้อง ก่อน');if(S.info.ntfyOn===false)return toast('เปิดสวิตช์แจ้งเตือนก่อน');
+    toast('กำลังส่งทดสอบ…');const ok=await ntfyPush(S.info,'🔔 ทดสอบแจ้งเตือน','ถ้าเห็นข้อความนี้ แปลว่าตั้งค่าเสร็จแล้ว ✓',4,['white_check_mark']);toast(ok?'ส่งแล้ว ดูที่มือถือได้เลย':'ส่งไม่สำเร็จ เช็คอินเทอร์เน็ตแล้วลองใหม่')};
+  $('#s-nnew').onclick=e=>{e.preventDefault();ask('เปลี่ยนชื่อห้องใหม่?','ทุกเครื่องต้องเข้าแอพ ntfy แล้ว Subscribe ชื่อห้องใหม่ ไม่งั้นจะไม่ได้รับแจ้งเตือน',()=>saveN({ntfy:newTopic(),ntfyOn:true}).then(()=>toast('เปลี่ยนชื่อห้องแล้ว กดคัดลอกไปใส่ในแอพ')).catch(fail))};
   function testQR(){const pp=S.info.pp||SHOP_QR,nm=qrName(pp);
     $('#s-qrinfo').textContent=pp===SHOP_QR?'QR ร้านค้า K SHOP (เดิม) · ร้านขนมปังครัวคำอุ่น':'QR ที่อัปโหลดใหม่'+(nm?' · '+nm:'');$('#s-qrreset').hidden=pp===SHOP_QR;
     $('#s-test').innerHTML=`<small>QR ทดสอบ ยอด 1 บาท (สแกนด้วยแอพธนาคาร ดูว่าชื่อบัญชีถูกต้อง ไม่ต้องกดโอน)</small><img src="${QR.dataURL(ppPayload(pp,'raw',1),6)}" alt="QR ทดสอบ" style="width:220px">`}
