@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>เช็คสต็อก</title>
+<meta name="claude:search" content="แอพเช็คสต็อกของร้าน เชื่อมกับระบบ POS บน Firebase นับได้ทั้งสินค้าหน้าร้านจาก POS และวัตถุดิบหลังร้านที่เจ้าของร้านใส่ชื่อไว้ พนักงานเดินนับและกรอกจำนวนจริง เจ้าของร้านยืนยันเพื่ออัปเดตสต็อกใน POS โทนสีน้ำเงินอ่อน โหมดสว่าง คล้ายใบนับสต็อกหรือ stock count checklist">
+<meta name="theme-color" content="#cfe5ff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="เช็คสต็อก">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Light blue, light mode only. Product rows are the picture: name left, big stepper right. */
+:root,:root[data-theme]{color-scheme:light}
+:root{--bg:#f1f7ff;--band:#cfe5ff;--card:#fff;--ink:#0c2846;--mut:#58739a;--pri:#2f83e8;--pri-d:#1f6cc9;--soft:#e3f0ff;--line:#d3e4f7;--ok:#178a5c;--okbg:#e6f6ee;--warn:#c4591a}
+*{box-sizing:border-box;min-width:0}
+html,body,button,input,textarea{touch-action:manipulation}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid #7fb6f5;outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left))}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.pvbar{background:#fff4d6;color:#7a5200;font-size:14px;padding:8px 16px;text-align:center}
+.pvbar button{margin-left:6px;min-height:34px;border-radius:99px;border:1px solid #e8c873;background:#fff;padding:0 12px;font-size:14px}
+.pvbar button[aria-pressed=true]{background:#7a5200;color:#fff;border-color:#7a5200}
+.gate{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--band)}
+.gcard{background:#fff;border-radius:20px;padding:28px 22px;max-width:420px;width:100%;text-align:center;display:grid;gap:14px}
+.gcard h1{margin:0;font-size:32px;line-height:1.1}
+.gcard p{margin:0;color:var(--mut)}
+</style>
+<section class="gate" id="gate">
+  <div class="gcard">
+    <h1>เช็คสต็อก</h1>
+    <p id="gmsg">กำลังเปิดระบบ…</p>
+    <button class="btn" id="login" hidden>เข้าสู่ระบบด้วย Google</button>
+  </div>
+</section>
+
+<div id="app" hidden>
+<style>
+.top{background:var(--band);padding:18px 0 18px;padding-top:max(18px,env(safe-area-inset-top))}
+.top h1{margin:0;font-size:clamp(32px,8vw,44px);line-height:1.05;font-weight:700}
+.top .sub{display:flex;flex-wrap:wrap;gap:2px 14px;color:var(--mut);font-size:14px;margin-top:6px}
+.role{font-weight:600;color:var(--pri-d)}
+.top .sub button{border:0;background:none;color:var(--pri-d);text-decoration:underline;padding:0;font-size:14px}
+.prog{display:flex;align-items:flex-end;gap:14px;margin-top:16px}
+.big{font-size:clamp(40px,12vw,60px);font-weight:700;line-height:1}
+.big small{font-size:.42em;color:var(--mut);font-weight:500}
+.prog .lbl{color:var(--mut);font-size:15px;padding-bottom:6px}
+.bar{height:12px;background:#fff;border-radius:99px;overflow:hidden;margin-top:12px}
+.bar i{display:block;height:100%;width:0;background:var(--pri);border-radius:99px;transition:width .3s}
+.tabs{display:flex;gap:6px;margin-top:16px}
+.tabs button{flex:1;min-height:46px;border:0;border-radius:12px;background:rgba(255,255,255,.55);font-weight:600;color:var(--mut)}
+.tabs button[aria-selected=true]{background:#fff;color:var(--pri-d);box-shadow:0 1px 3px rgba(12,40,70,.12)}
+</style>
+<header class="top">
+  <div class="wrap">
+    <h1>เช็คสต็อก</h1>
+    <div class="sub"><span id="today"></span><span id="role" class="role"></span><span id="who"></span><button id="out">ออกจากระบบ</button></div>
+    <div class="prog"><div class="big" id="cnt">0<small>/0</small></div><div class="lbl" id="cntLbl">รายการที่นับแล้ว</div></div>
+    <div class="bar"><i id="barI"></i></div>
+    <nav class="tabs" id="tabs" role="tablist" hidden>
+      <button role="tab" id="tCount" aria-selected="true">นับสต็อก</button>
+      <button role="tab" id="tSetup" aria-selected="false">ตั้งค่ารายการ</button>
+    </nav>
+  </div>
+</header>
+
+<style>
+.tools{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 0 10px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--soft);border-radius:14px;padding:4px;margin-bottom:10px}
+.seg button{min-height:46px;border:0;border-radius:11px;background:none;font-weight:600;color:var(--mut);line-height:1.2}
+.seg button small{display:block;font-weight:500;font-size:13px}
+.seg button[aria-pressed=true]{background:#fff;color:var(--pri-d);box-shadow:0 1px 3px rgba(12,40,70,.12)}
+.search{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font-size:16px;background:#fff}
+.chips{display:flex;gap:8px;margin-top:10px;overflow-x:auto}
+.chips button{flex:none;min-height:40px;padding:0 16px;border-radius:99px;border:1px solid var(--line);background:#fff;font-size:15px}
+.chips button[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:#fff}
+#list{display:grid;gap:10px}
+.row{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 12px 12px 16px}
+.row.done{background:#f6fbff}
+.info{flex:1;display:grid}
+.nm{font-weight:600;font-size:17px;line-height:1.3}
+.meta{font-size:13px;color:var(--mut)}
+.meta .st{color:var(--warn)}
+.row.done .meta .st{color:var(--ok)}
+.meta .diff{font-weight:600}
+.step{display:flex;align-items:center;gap:6px;flex:none}
+.step button{width:44px;height:44px;border-radius:12px;border:0;background:var(--soft);color:var(--pri-d);font-size:24px;font-weight:600;line-height:1}
+.q{width:72px;height:44px;border:1.5px solid var(--line);border-radius:12px;text-align:center;font-size:18px;font-weight:600;background:#fff}
+.q:focus{border-color:var(--pri);outline:none}
+.row.done .q{border-color:#9cd3b9;background:var(--okbg)}
+.empty{text-align:center;color:var(--mut);padding:36px 16px;background:#fff;border:1px dashed var(--line);border-radius:14px}
+.empty .btn{margin-top:12px}
+.note{font-size:13px;color:var(--mut);margin:12px 2px 0}
+@media(max-width:400px){.q{width:60px}.step button{width:40px}}
+</style>
+<main class="wrap">
+<section id="vCount">
+  <div class="tools">
+    <div class="seg" id="seg">
+      <button data-s="pos" aria-pressed="true">สินค้าหน้าร้าน<small id="sPos">0/0</small></button>
+      <button data-s="ing" aria-pressed="false">วัตถุดิบหลังร้าน<small id="sIng">0/0</small></button>
+    </div>
+    <input id="search" class="search" type="search" placeholder="ค้นหา…" aria-label="ค้นหา">
+    <div class="chips" id="chips">
+      <button data-f="all" aria-pressed="true">ทั้งหมด</button>
+      <button data-f="todo" aria-pressed="false">ยังไม่นับ</button>
+      <button data-f="done" aria-pressed="false">นับแล้ว</button>
+    </div>
+  </div>
+  <div id="list"></div>
+  <div class="empty" id="emptyC" hidden></div>
+  <p class="note" id="posNote">แสดงเฉพาะสินค้าที่เปิดนับสต็อกไว้ในระบบ POS</p>
+</section>
+
+<style>
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:16px}
+.card h2{margin:0 0 10px;font-size:19px;line-height:1.3}
+.card p{margin:0 0 10px;color:var(--mut);font-size:14px}
+.f{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:8px}
+.f label,.m label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.f input,.m input,textarea{min-height:46px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:16px;background:#fff;width:100%}
+textarea{padding:10px 12px;min-height:120px;resize:vertical;line-height:1.5}
+.btn{min-height:46px;padding:0 18px;border-radius:12px;border:0;background:var(--pri);color:#fff;font-weight:600}
+.btn:active{background:var(--pri-d)}
+.btn.ghost{background:var(--soft);color:var(--pri-d)}
+.btn.red{background:#fdecec;color:#b42318}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.msg{font-size:14px;color:var(--ok);min-height:1.4em;margin-top:6px}
+.plist{display:grid;margin-top:4px}
+.pi{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.pi:first-child{border-top:0}
+.pi .info b{font-weight:600}
+.pi button{flex:none;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--pri-d);font-weight:500}
+.mg{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);min-height:52px}
+.mg:first-child{border-top:0}
+.mg input{width:24px;height:24px;accent-color:var(--pri);flex:none}
+.mg span{overflow-wrap:anywhere}
+@media(max-width:560px){.f{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.f label:first-child{grid-column:1/-1}}
+</style>
+<section id="vSetup" hidden>
+  <div class="card">
+    <h2>เพิ่มวัตถุดิบหลังร้าน</h2>
+    <form id="addF" class="f" autocomplete="off">
+      <label>ชื่อ<input id="aName" placeholder="เช่น แป้งขนมปัง"></label>
+      <label>หน่วย<input id="aUnit" list="units" placeholder="ถุง"></label>
+      <label>หมวด<input id="aCat" list="cats" placeholder="ไม่บังคับ"></label>
+    </form>
+    <div class="acts"><button class="btn" id="addB">เพิ่มรายการ</button></div>
+    <div class="msg" id="addMsg"></div>
+  </div>
+  <div class="card">
+    <h2>เพิ่มหลายรายการพร้อมกัน</h2>
+    <p>บรรทัดละ 1 รายการ แบบ <b>ชื่อ, หน่วย, หมวด</b> (หน่วยและหมวดเว้นได้)</p>
+    <textarea id="bulk" placeholder="แป้งขนมปัง, ถุง, แป้ง&#10;เนยสด, ก้อน, เนยนม&#10;แก้วพลาสติก 16 oz, แถว, บรรจุภัณฑ์"></textarea>
+    <div class="acts"><button class="btn" id="bulkB">เพิ่มทั้งหมด</button></div>
+    <div class="msg" id="bulkMsg"></div>
+  </div>
+  <div class="card">
+    <h2 id="pTitle">วัตถุดิบทั้งหมด</h2>
+    <div class="plist" id="plist"></div>
+  </div>
+  <div class="card">
+    <h2>สินค้าหน้าร้าน</h2>
+    <p>รายชื่อดึงจากระบบ POS อัตโนมัติ เพิ่มหรือแก้ชื่อสินค้าที่หน้า POS แล้วเปิดช่อง "สต็อก" ไว้ สินค้าจะขึ้นในหน้านับ</p>
+  </div>
+  <div class="card" id="mgCard" hidden>
+    <h2>ใครจัดการรายการได้บ้าง</h2>
+    <p>ติ๊กคนที่ให้เพิ่ม แก้ วัตถุดิบ และอัปเดตสต็อก POS ได้ (เช่น เจ้าของร้านอีกคน) คนที่ไม่ได้ติ๊กจะนับได้อย่างเดียว รายชื่อมาจากเมนูสมาชิกร้านใน POS</p>
+    <div id="mgList"></div>
+  </div>
+</section>
+</main>
+<datalist id="units"><option>ชิ้น</option><option>ถุง</option><option>ห่อ</option><option>แพ็ค</option><option>กล่อง</option><option>ขวด</option><option>กระป๋อง</option><option>ก้อน</option><option>แถว</option><option>ลัง</option><option>กก.</option></datalist>
+<datalist id="cats"></datalist>
+
+<style>
+.dock{position:fixed;left:0;right:0;bottom:0;background:rgba(241,247,255,.96);border-top:1px solid var(--line);padding:10px 0 calc(10px + env(safe-area-inset-bottom));z-index:10}
+.dock .wrap{display:flex;gap:8px}
+.dock .btn{flex:1}
+.ov{position:fixed;inset:0;background:rgba(12,40,70,.35);display:flex;align-items:flex-end;justify-content:center;z-index:20;padding:12px}
+.m{background:#fff;border-radius:18px;width:100%;max-width:560px;max-height:86vh;overflow:auto;padding:20px;display:grid;gap:12px}
+.m h3{margin:0;font-size:20px}
+.m p{margin:0;color:var(--mut)}
+.m pre{margin:0;white-space:pre-wrap;font:inherit;font-size:15px;background:var(--bg);border-radius:12px;padding:12px;max-height:44vh;overflow:auto}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;z-index:30;max-width:calc(100% - 32px);text-align:center}
+@media(min-width:600px){.ov{align-items:center}}
+</style>
+<div class="dock" id="dock"><div class="wrap">
+  <button class="btn ghost" id="resetB" hidden>เริ่มนับรอบใหม่</button>
+  <button class="btn" id="sumB">สรุปผลการนับ</button>
+</div></div>
+</div>
+<div class="ov" id="ov" hidden><div class="m" id="m" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script type="module">
+const EMBED={
+  apiKey:"AIzaSyCzFtR7i3fMCom60MfMLyod52qEv8F5fGQ",
+  authDomain:"posbake-32344.firebaseapp.com",
+  projectId:"posbake-32344",
+  storageBucket:"posbake-32344.firebasestorage.app",
+  messagingSenderId:"1001081342609",
+  appId:"1:1001081342609:web:62b7a6b551088323480d30"
+};
+/* ใช้ Firebase จริงเมื่อเปิดบน GitHub / Firebase  ที่อื่น (เช่นหน้าตัวอย่างใน Claude) ใช้ข้อมูลจำลอง */
+const PREVIEW=!/(^|\.)github\.io$|\.web\.app$|\.firebaseapp\.com$/.test(location.hostname);
+const FBV='https://www.gstatic.com/firebasejs/10.14.1/';
+
+function mockFirebase(){
+  const D=new Map(),L=new Set(),DEL={__del:1};let acb=null;
+  const U={uid:'owner',email:'owner@example.com'};
+  const snapOf=r=>{
+    if(r.path){const d=D.get(r.path);return{exists:()=>!!d,data:()=>d&&structuredClone(d),metadata:{hasPendingWrites:false}}}
+    const docs=[...D].filter(([k])=>k.startsWith(r.col+'/')&&!k.slice(r.col.length+1).includes('/')).map(([k,v])=>({id:k.split('/').pop(),data:()=>structuredClone(v)}));
+    return{docs,metadata:{hasPendingWrites:false}};
+  };
+  const fire=()=>setTimeout(()=>L.forEach(l=>l.cb(snapOf(l.r))),0);
+  const deep=(o,v)=>{for(const[k,x]of Object.entries(v)){if(x===DEL)delete o[k];else if(x&&typeof x==='object'&&!Array.isArray(x)){o[k]=deep(o[k]&&typeof o[k]==='object'?o[k]:{},x)}else o[k]=x}return o};
+  const upd=(o,v)=>{for(const[k,x]of Object.entries(v)){const p=k.split('.');let t=o;for(const s of p.slice(0,-1))t=t[s]=t[s]||{};if(x===DEL)delete t[p.at(-1)];else t[p.at(-1)]=x}return o};
+  window.__mock={D,fire,setUser:u=>{Object.assign(U,u);acb&&acb({...U})}};
+  return[
+    {initializeApp:c=>({c})},
+    {getAuth:()=>({}),GoogleAuthProvider:class{setCustomParameters(){}},signInWithPopup:async()=>{acb&&acb({...U})},
+     signOut:async()=>{acb&&acb(null)},onAuthStateChanged:(a,f)=>{acb=f;setTimeout(()=>f({...U}),0)}},
+    {initializeFirestore:()=>({}),persistentLocalCache:()=>0,persistentMultipleTabManager:()=>0,deleteField:()=>DEL,
+     collection:(fs,...p)=>({col:p.join('/')}),doc:(fs,...p)=>({path:p.join('/'),id:p.at(-1)}),
+     onSnapshot:(r,a,b)=>{const l={r,cb:a};L.add(l);setTimeout(()=>a(snapOf(r)),0);return()=>L.delete(l)},
+     getDoc:async r=>snapOf(r),
+     setDoc:async(r,v,o)=>{D.set(r.path,o&&o.merge?deep(structuredClone(D.get(r.path)||{}),v):deep({},v));fire()},
+     updateDoc:async(r,v)=>{D.set(r.path,upd(structuredClone(D.get(r.path)||{}),v));fire()},
+     writeBatch:()=>{const ops=[];return{update:(r,v)=>ops.push(()=>D.set(r.path,upd(structuredClone(D.get(r.path)||{}),v))),commit:async()=>{ops.forEach(f=>f());fire()}}}}
+  ];
+}
+const [FA,FAU,FFS]=PREVIEW?mockFirebase():await Promise.all([import(FBV+'firebase-app.js'),import(FBV+'firebase-auth.js'),import(FBV+'firebase-firestore.js')]);
+const {initializeApp}=FA;
+const {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut}=FAU;
+const {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,getDoc,setDoc,updateDoc,onSnapshot,writeBatch,deleteField}=FFS;
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Number.isInteger(n)?String(n):String(+n.toFixed(2));
+const hm=t=>new Date(t).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
+const short=e=>String(e||'').split('@')[0];
+function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(el._t);el._t=setTimeout(()=>el.hidden=true,2800)}
+function gate(t,login){$('#gate').hidden=false;$('#app').hidden=true;$('#gmsg').textContent=t;$('#login').hidden=!login}
+$('#today').textContent=new Date().toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+
+/* ---------- state ---------- */
+let fs=null,auth=null,me=null,myEmail='',shop_id=null,stops=[];
+let prods=[],ings={},managers=[],members=[],counts={},ready={p:false,s:false,c:false};
+let seg='pos',filter='all',query='';
+const timers={};
+const P=()=>collection(fs,'users',shop_id,'products');
+const PD=id=>doc(fs,'users',shop_id,'products',id);
+const ST=()=>doc(fs,'users',shop_id,'settings','stock');
+const CT=()=>doc(fs,'users',shop_id,'settings','stockcount');
+const MB=()=>doc(fs,'users',shop_id,'settings','members');
+const INV=e=>doc(fs,'invites',e);
+const isOwner=()=>!!me&&shop_id===me;
+const isMgr=()=>isOwner()||managers.includes(myEmail);
+
+function fail(e){
+  console.error(e);
+  const c=e&&e.code||'';
+  toast(/permission/.test(c)?'ไม่มีสิทธิ์บันทึก (กฎ Firestore ยังไม่อนุญาต)':'บันทึกไม่สำเร็จ: '+(c||e.message||e));
+}
+const save=p=>Promise.resolve(p).catch(fail);
+
+/* ---------- items for current segment ---------- */
+const cq=k=>counts[k]&&typeof counts[k].qty==='number'?counts[k].qty:null;
+function itemsOf(s){
+  if(s==='pos')return prods.filter(p=>p.stock!=null).map(p=>({key:'p_'+p.id,pid:p.id,name:p.name,unit:'',cat:p.cat||'',order:p.order||0,cur:Math.max(0,p.stock)}));
+  return Object.entries(ings).map(([id,v])=>({key:'i_'+id,id,name:v.name,unit:v.unit||'',cat:v.cat||'',order:v.order||0}))
+    .sort((a,b)=>a.cat.localeCompare(b.cat,'th')||a.order-b.order);
+}
+const tally=s=>{const a=itemsOf(s);return[a.filter(i=>cq(i.key)!==null).length,a.length]};
+
+/* ---------- counting ---------- */
+function pushCount(k){
+  delete timers[k];
+  const c=counts[k];
+  save(setDoc(CT(),{c:{[k]:c&&c.qty!==null?c:deleteField()}},{merge:true}));
+}
+function setQty(k,v,now){
+  counts[k]=v===null?{qty:null}:{qty:v,at:Date.now(),by:myEmail};
+  clearTimeout(timers[k]);
+  if(now)pushCount(k);else timers[k]=setTimeout(()=>pushCount(k),600);
+  refresh();
+}
+
+/* ---------- render ---------- */
+function refresh(){
+  if(!shop_id)return;
+  const mgr=isMgr();
+  $('#role').textContent=mgr?(isOwner()?'เจ้าของร้าน':'ผู้จัดการรายการ'):'พนักงานนับ';
+  $('#tabs').hidden=!mgr;$('#resetB').hidden=!mgr;$('#mgCard').hidden=!isOwner();
+  if(!mgr&&!$('#vSetup').hidden)showTab('count');
+  const [dp,tp]=tally('pos'),[di,ti]=tally('ing');
+  $('#sPos').textContent=dp+'/'+tp;$('#sIng').textContent=di+'/'+ti;
+  const [d,t]=seg==='pos'?[dp,tp]:[di,ti];
+  $('#cnt').innerHTML=d+'<small>/'+t+'</small>';
+  $('#cntLbl').textContent=t&&d===t?'นับครบทุกรายการแล้ว':(seg==='pos'?'สินค้าหน้าร้านที่นับแล้ว':'วัตถุดิบที่นับแล้ว');
+  $('#barI').style.width=(t?d/t*100:0)+'%';
+  $('#posNote').hidden=seg!=='pos';
+  renderCount();renderSetup();
+}
+function renderCount(){
+  const box=$('#list'),act=document.activeElement,arr=itemsOf(seg),ids=new Set(arr.map(i=>i.key));
+  if(box.dataset.seg!==seg){box.innerHTML='';box.dataset.seg=seg}
+  for(const r of [...box.children])if(!ids.has(r.dataset.k)&&!r.contains(act))r.remove();
+  let prev=null,shown=0;
+  for(const it of arr){
+    let r=box.querySelector('[data-k="'+CSS.escape(it.key)+'"]');
+    if(!r){
+      r=document.createElement('div');r.className='row';r.dataset.k=it.key;
+      r.innerHTML='<div class="info"><span class="nm"></span><span class="meta"></span></div><div class="step"><button class="mn" aria-label="ลด">−</button><input class="q" inputmode="decimal" placeholder="–" aria-label="จำนวนที่นับได้"><button class="pl" aria-label="เพิ่ม">+</button></div>';
+    }
+    const want=prev?prev.nextSibling:box.firstChild;
+    if(want!==r&&!r.contains(act))box.insertBefore(r,want);
+    prev=r;
+    const q=cq(it.key),c=q!==null,cc=counts[it.key];
+    r.classList.toggle('done',c);
+    r.querySelector('.nm').textContent=it.name;
+    const meta=r.querySelector('.meta');meta.textContent='';
+    const parts=[it.unit,it.cat,it.cur!=null?'ในระบบ '+fmt(it.cur):''].filter(Boolean).join(' · ');
+    if(parts)meta.append(parts+' · ');
+    const st=document.createElement('span');st.className='st';
+    st.textContent=c?'นับแล้ว'+(cc.at?' '+hm(cc.at)+' น.':'')+(cc.by?' โดย '+(cc.by===myEmail?'คุณ':short(cc.by)):''):'ยังไม่นับ';
+    meta.append(st);
+    if(c&&it.cur!=null&&q!==it.cur){const df=document.createElement('span');df.className='diff';df.textContent=' · '+(q>it.cur?'เกิน ':'ขาด ')+fmt(Math.abs(q-it.cur));meta.append(df)}
+    const inp=r.querySelector('.q');
+    if(inp!==act)inp.value=c?fmt(q):'';
+    const okQ=!query||(it.name+' '+it.cat).toLowerCase().includes(query);
+    const okF=filter==='all'||(filter==='done'?c:!c);
+    const vis=(okQ&&okF)||r.contains(act);
+    r.hidden=!vis;if(vis)shown++;
+  }
+  const e=$('#emptyC');
+  if(!(ready.p&&ready.s&&ready.c)){e.hidden=false;e.textContent='กำลังโหลดรายการ…'}
+  else if(!arr.length){
+    e.hidden=false;
+    if(seg==='pos')e.textContent='ยังไม่มีสินค้าที่เปิดนับสต็อกใน POS ไปที่หน้าสินค้าใน POS แล้วใส่ตัวเลขช่อง "สต็อก"';
+    else e.innerHTML=isMgr()?'ยังไม่มีรายการวัตถุดิบ<br><button class="btn" id="goSetup">เพิ่มรายชื่อวัตถุดิบ</button>':'ยังไม่มีรายการวัตถุดิบ รอเจ้าของร้านใส่รายชื่อก่อน';
+  }
+  else if(!shown){e.hidden=false;e.textContent=filter==='todo'&&!query?'นับครบทุกรายการแล้ว':'ไม่พบรายการที่ตรงกัน'}
+  else e.hidden=true;
+}
+function renderSetup(){
+  const arr=itemsOf('ing');
+  $('#pTitle').textContent='วัตถุดิบทั้งหมด ('+arr.length+')';
+  $('#plist').innerHTML=arr.length?arr.map(it=>'<div class="pi"><div class="info"><b>'+esc(it.name)+'</b><span class="meta">'+esc([it.unit,it.cat].filter(Boolean).join(' · ')||'—')+'</span></div><button data-ed="'+esc(it.id)+'">แก้ไข</button></div>').join(''):'<p>ยังไม่มีรายการ เพิ่มได้จากด้านบน</p>';
+  $('#cats').innerHTML=[...new Set(arr.map(i=>i.cat).filter(Boolean))].map(c=>'<option>'+esc(c)+'</option>').join('');
+  if(isOwner())$('#mgList').innerHTML=members.length?members.map(em=>'<label class="mg"><input type="checkbox" data-em="'+esc(em)+'"'+(managers.includes(em)?' checked':'')+'><span>'+esc(em)+'</span></label>').join(''):'<p>ยังไม่มีสมาชิกร้าน เพิ่มอีเมลพนักงานได้ที่เมนูสมาชิกใน POS</p>';
+}
+
+/* ---------- tabs & filters ---------- */
+function showTab(t){
+  if(t==='setup'&&!isMgr())t='count';
+  $('#tCount').setAttribute('aria-selected',t==='count');$('#tSetup').setAttribute('aria-selected',t==='setup');
+  $('#vCount').hidden=t!=='count';$('#vSetup').hidden=t!=='setup';$('#dock').hidden=t!=='count';
+  window.scrollTo(0,0);
+}
+$('#tCount').onclick=()=>showTab('count');
+$('#tSetup').onclick=()=>showTab('setup');
+$('#seg').onclick=e=>{const b=e.target.closest('button');if(!b)return;seg=b.dataset.s;for(const x of $('#seg').children)x.setAttribute('aria-pressed',x===b);refresh()};
+$('#search').addEventListener('input',e=>{query=e.target.value.trim().toLowerCase();refresh()});
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filter=b.dataset.f;for(const x of $('#chips').children)x.setAttribute('aria-pressed',x===b);refresh()});
+
+/* ---------- count input ---------- */
+$('#list').addEventListener('click',e=>{
+  const b=e.target.closest('.mn,.pl');if(!b)return;
+  const k=b.closest('.row').dataset.k,cur=cq(k);
+  setQty(k,b.classList.contains('pl')?(cur===null?1:cur+1):Math.max(0,cur===null?0:cur-1));
+});
+$('#list').addEventListener('input',e=>{
+  if(!e.target.classList.contains('q'))return;
+  const k=e.target.closest('.row').dataset.k,raw=e.target.value.replace(/[^\d.]/g,'');
+  if(raw!==e.target.value)e.target.value=raw;
+  setQty(k,raw===''?null:Math.max(0,parseFloat(raw)||0));
+});
+$('#list').addEventListener('focusout',e=>{
+  if(!e.target.classList.contains('q'))return;
+  const k=e.target.closest('.row')?.dataset.k;
+  if(k&&timers[k]){clearTimeout(timers[k]);pushCount(k)}
+  setTimeout(refresh,0);
+});
+$('#list').addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||!e.target.classList.contains('q'))return;
+  e.preventDefault();
+  const rows=[...$('#list').querySelectorAll('.row:not([hidden]) .q')],i=rows.indexOf(e.target);
+  if(rows[i+1])rows[i+1].focus();else e.target.blur();
+});
+$('#emptyC').addEventListener('click',e=>{if(e.target.id==='goSetup')showTab('setup')});
+
+/* ---------- ingredients (managers) ---------- */
+function flash(el,t){el.textContent=t;clearTimeout(el._t);el._t=setTimeout(()=>el.textContent='',2500)}
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const nameSet=()=>new Set(Object.values(ings).map(i=>i.name.trim()));
+function doAdd(){
+  if(!isMgr())return;
+  const n=$('#aName').value.trim();if(!n){$('#aName').focus();return}
+  if(nameSet().has(n)){flash($('#addMsg'),'มี "'+n+'" อยู่แล้ว');return}
+  const id=newId(),v={name:n,unit:$('#aUnit').value.trim(),cat:$('#aCat').value.trim(),order:Date.now()};
+  ings[id]=v;save(setDoc(ST(),{items:{[id]:v}},{merge:true}));refresh();
+  $('#aName').value='';$('#aName').focus();flash($('#addMsg'),'เพิ่ม "'+n+'" แล้ว');
+}
+$('#addB').onclick=doAdd;
+$('#addF').addEventListener('submit',e=>{e.preventDefault();doAdd()});
+$('#bulkB').onclick=()=>{
+  if(!isMgr())return;
+  const ex=nameSet(),add={};let k=0,skip=0;const t=Date.now();
+  for(const line of $('#bulk').value.split('\n')){
+    const [n,u,c]=line.split(/[,，]/).map(s=>(s||'').trim());
+    if(!n)continue;
+    if(ex.has(n)){skip++;continue}
+    ex.add(n);add[newId()+k]={name:n,unit:u||'',cat:c||'',order:t+k};k++;
+  }
+  if(k){Object.assign(ings,add);save(setDoc(ST(),{items:add},{merge:true}));$('#bulk').value='';refresh()}
+  flash($('#bulkMsg'),k?'เพิ่มแล้ว '+k+' รายการ'+(skip?' (ข้ามชื่อซ้ำ '+skip+')':''):(skip?'ทุกชื่อมีอยู่แล้ว':'ยังไม่ได้พิมพ์รายการ'));
+};
+$('#plist').addEventListener('click',e=>{const b=e.target.closest('[data-ed]');if(b)openEdit(b.dataset.ed)});
+$('#mgList').addEventListener('change',e=>{
+  if(!isOwner()||!e.target.dataset.em)return;
+  const em=e.target.dataset.em;
+  managers=e.target.checked?[...new Set([...managers,em])]:managers.filter(x=>x!==em);
+  save(setDoc(ST(),{managers},{merge:true}));
+  toast(e.target.checked?short(em)+' จัดการรายการได้แล้ว':short(em)+' นับได้อย่างเดียว');
+});
+
+/* ---------- modal ---------- */
+const ov=$('#ov'),m=$('#m');
+function openM(html){m.innerHTML=html;ov.hidden=false;const f=m.querySelector('input,button');if(f)f.focus()}
+function closeM(){ov.hidden=true;m.innerHTML=''}
+ov.addEventListener('click',e=>{if(e.target===ov||e.target.closest('[data-x]'))closeM()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden)closeM()});
+
+function openEdit(id){
+  const it=ings[id];if(!it||!isMgr())return;
+  openM('<h3>แก้ไขวัตถุดิบ</h3><label>ชื่อ<input id="eN" value="'+esc(it.name)+'"></label><label>หน่วย<input id="eU" list="units" value="'+esc(it.unit)+'"></label><label>หมวด<input id="eC" list="cats" value="'+esc(it.cat)+'"></label><div class="acts"><button class="btn" id="eS">บันทึก</button><button class="btn ghost" data-x>ยกเลิก</button><button class="btn red" id="eD">ลบ</button></div>');
+  $('#eS').onclick=()=>{const n=$('#eN').value.trim();if(!n)return;const v={...it,name:n,unit:$('#eU').value.trim(),cat:$('#eC').value.trim()};ings[id]=v;save(setDoc(ST(),{items:{[id]:v}},{merge:true}));refresh();closeM()};
+  $('#eD').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='กดอีกครั้งเพื่อลบ';return}
+    delete ings[id];save(setDoc(ST(),{items:{[id]:deleteField()}},{merge:true}));
+    if(counts['i_'+id]){delete counts['i_'+id];save(setDoc(CT(),{c:{['i_'+id]:deleteField()}},{merge:true}))}
+    refresh();closeM()};
+}
+
+function summary(){
+  const d=new Date(),L=['สรุปนับสต็อก '+d.toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'})+' '+hm(d)+' น.'];
+  const by=new Set();
+  for(const [s,title] of [['pos','สินค้าหน้าร้าน'],['ing','วัตถุดิบหลังร้าน']]){
+    const arr=itemsOf(s);if(!arr.length)continue;
+    L.push('','== '+title+' ==');
+    for(const it of arr){const q=cq(it.key);if(q===null)continue;by.add(counts[it.key].by);
+      let line='- '+it.name+': '+fmt(q)+(it.unit?' '+it.unit:'');
+      if(it.cur!=null&&q!==it.cur)line+=' (ในระบบ '+fmt(it.cur)+', '+(q>it.cur?'เกิน ':'ขาด ')+fmt(Math.abs(q-it.cur))+')';
+      L.push(line)}
+    const todo=arr.filter(i=>cq(i.key)===null);
+    if(todo.length)L.push('ยังไม่นับ ('+todo.length+'): '+todo.map(i=>i.name).join(', '));
+  }
+  const names=[...by].filter(Boolean).map(short);
+  if(names.length)L.push('','ผู้นับ: '+names.join(', '));
+  return L.join('\n');
+}
+$('#sumB').onclick=()=>{
+  const txt=summary();
+  const pend=itemsOf('pos').filter(i=>{const q=cq(i.key);return q!==null&&q!==i.cur});
+  openM('<h3>สรุปผลการนับ</h3><pre id="sumT"></pre><div class="acts"><button class="btn" id="cpB">คัดลอกข้อความ</button>'+(isMgr()?'<button class="btn ghost" id="posB"'+(pend.length?'':' disabled')+'>อัปเดตสต็อก POS ('+pend.length+')</button>':'')+'<button class="btn ghost" data-x>ปิด</button></div><p id="cpM" style="font-size:14px"></p>');
+  $('#sumT').textContent=txt;
+  $('#cpB').onclick=()=>{
+    const ok=()=>{$('#cpM').textContent='คัดลอกแล้ว วางใน LINE หรือโน้ตได้เลย'};
+    const fb=()=>{const r=document.createRange();r.selectNodeContents($('#sumT'));const s=getSelection();s.removeAllRanges();s.addRange(r);$('#cpM').textContent='เลือกข้อความให้แล้ว กดค้างเพื่อคัดลอก'};
+    try{navigator.clipboard.writeText(txt).then(ok,fb)}catch(e){fb()}
+  };
+  const pb=$('#posB');
+  if(pb)pb.onclick=()=>{
+    openM('<h3>อัปเดตสต็อกใน POS?</h3><p>สต็อกของสินค้า '+pend.length+' รายการใน POS จะถูกเปลี่ยนเป็นจำนวนที่นับได้ ถ้ามีการขายระหว่างนับ ตัวเลขอาจคลาดได้เล็กน้อย</p><pre id="pl"></pre><div class="acts"><button class="btn" id="pY">อัปเดตเลย</button><button class="btn ghost" data-x>ยกเลิก</button></div>');
+    $('#pl').textContent=pend.map(i=>i.name+': '+fmt(i.cur)+' → '+fmt(cq(i.key))).join('\n');
+    $('#pY').onclick=()=>{
+      const b=writeBatch(fs);
+      for(const i of pend)b.update(PD(i.pid),{stock:cq(i.key)});
+      b.commit().then(()=>toast('อัปเดตสต็อก POS แล้ว '+pend.length+' รายการ'),fail);
+      closeM();
+    };
+  };
+};
+$('#resetB').onclick=()=>{
+  if(!isMgr())return;
+  const n=Object.keys(counts).filter(k=>cq(k)!==null).length;
+  if(!n){openM('<h3>ยังไม่มีรายการที่นับ</h3><p>รอบนี้ยังว่างอยู่ ให้พนักงานเริ่มนับได้เลย</p><div class="acts"><button class="btn" data-x>ตกลง</button></div>');return}
+  openM('<h3>เริ่มนับรอบใหม่?</h3><p>จำนวนที่นับไว้ '+n+' รายการ (ทั้งหน้าร้านและหลังร้าน) จะถูกล้าง รายชื่อยังอยู่ครบ และสต็อกใน POS ไม่เปลี่ยน แนะนำให้กด "สรุปผลการนับ" คัดลอกเก็บไว้ หรืออัปเดตสต็อก POS ก่อน</p><div class="acts"><button class="btn red" id="rY">ล้างและเริ่มใหม่</button><button class="btn ghost" data-x>ยกเลิก</button></div>');
+  $('#rY').onclick=()=>{for(const k in timers){clearTimeout(timers[k]);delete timers[k]}counts={};save(setDoc(CT(),{c:{},resetAt:Date.now()}));refresh();closeM()};
+};
+
+/* ---------- data ---------- */
+function stopAll(){stops.forEach(f=>{try{f()}catch(e){}});stops=[]}
+function listen(){
+  stopAll();ready={p:false,s:false,c:false};
+  stops.push(onSnapshot(P(),sn=>{
+    prods=sn.docs.map(x=>({...x.data(),id:x.id})).sort((a,b)=>(a.cat||'').localeCompare(b.cat||'','th')||(a.order||0)-(b.order||0)||String(a.name).localeCompare(String(b.name),'th'));
+    ready.p=true;refresh()},e=>{ready.p=true;fail(e);refresh()}));
+  stops.push(onSnapshot(ST(),sn=>{const d=sn.data()||{};ings=d.items||{};managers=d.managers||[];ready.s=true;refresh()},e=>{ready.s=true;fail(e);refresh()}));
+  stops.push(onSnapshot(CT(),sn=>{const n={...((sn.data()||{}).c||{})};for(const k in timers)if(counts[k])n[k]=counts[k];counts=n;ready.c=true;refresh()},e=>{ready.c=true;fail(e);refresh()}));
+  stops.push(onSnapshot(MB(),sn=>{members=(sn.data()?.emails||[]).slice().sort();refresh()},()=>{}));
+}
+async function resolveShop(){
+  const key='pos.shop.'+me;let id=me;
+  try{const inv=myEmail?await getDoc(INV(myEmail)):null;
+    if(inv&&inv.exists()&&inv.data().owner)id=inv.data().owner;
+    try{localStorage.setItem(key,id)}catch(e){}}
+  catch(e){try{id=localStorage.getItem(key)||me}catch(x){}}
+  return id;
+}
+function start(base){
+  const cfg={...base};
+  if(/\.(web\.app|firebaseapp\.com)$/.test(location.hostname))cfg.authDomain=location.hostname;
+  const app=initializeApp(cfg);
+  auth=getAuth(app);
+  fs=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
+  const prov=new GoogleAuthProvider();prov.setCustomParameters({prompt:'select_account'});
+  $('#login').onclick=async()=>{
+    if(!navigator.onLine)return gate('ต้องต่อเน็ตเพื่อเข้าสู่ระบบ',true);
+    try{await signInWithPopup(auth,prov)}
+    catch(e){const c=e.code||'';
+      if(/popup-blocked/.test(c))gate('เบราว์เซอร์บล็อกหน้าต่างเข้าสู่ระบบ กดปุ่มอีกครั้ง',true);
+      else if(/popup-closed|cancelled-popup/.test(c))gate('ยังไม่ได้เข้าสู่ระบบ กดปุ่มอีกครั้ง',true);
+      else if(/unauthorized-domain/.test(c))gate('ยังไม่ได้อนุญาตโดเมนนี้ใน Firebase: เพิ่ม '+location.hostname+' ที่ Authentication → Settings → Authorized domains',true);
+      else gate('เข้าสู่ระบบไม่สำเร็จ: '+c,true)}
+  };
+  $('#out').onclick=()=>signOut(auth);
+  onAuthStateChanged(auth,u=>{
+    stopAll();prods=[];ings={};counts={};managers=[];members=[];shop_id=null;$('#list').innerHTML='';
+    if(!u){me=null;gate('เข้าสู่ระบบด้วยบัญชี Google เดียวกับที่ใช้ในระบบ POS',true);return}
+    me=u.uid;myEmail=(u.email||'').toLowerCase();$('#who').textContent=u.email||'';
+    $('#gate').hidden=true;$('#app').hidden=false;
+    resolveShop().then(id=>{if(me!==u.uid)return;shop_id=id;showTab('count');listen();refresh()});
+  });
+}
+
+/* ---------- preview (Claude only): sample data + role switch ---------- */
+if(PREVIEW){
+  const {D}=window.__mock,t=Date.now();
+  [['ขนมปังเนยสด','ขนมปัง',12],['ขนมปังลูกเกด','ขนมปัง',8],['ทองม้วนกรอบ','ขนมแห้ง',15],['คุกกี้เนยสด','ขนมแห้ง',10],['ชาเย็น','เครื่องดื่ม',null],['น้ำดื่ม 600 ml','เครื่องดื่ม',24]]
+    .forEach(([n,c,s],i)=>D.set('users/owner/products/p'+i,{name:n,cat:c,stock:s,price:20,order:t+i}));
+  const ing={};[['แป้งขนมปัง','ถุง','แป้ง'],['เนยสด','ก้อน','เนยนม'],['นมข้นจืด','กระป๋อง','เนยนม'],['แก้วพลาสติก 16 oz','แถว','บรรจุภัณฑ์']].forEach(([n,u,c],i)=>ing['g'+i]={name:n,unit:u,cat:c,order:t+i});
+  D.set('users/owner/settings/stock',{items:ing,managers:['partner@example.com']});
+  D.set('users/owner/settings/members',{emails:['partner@example.com','staff@example.com']});
+  D.set('users/owner/settings/stockcount',{c:{p_p0:{qty:10,at:t-9e5,by:'staff@example.com'},p_p2:{qty:15,at:t-6e5,by:'staff@example.com'},i_g0:{qty:3,at:t-3e5,by:'staff@example.com'}}});
+  D.set('invites/staff@example.com',{owner:'owner'});D.set('invites/partner@example.com',{owner:'owner'});
+  document.body.insertAdjacentHTML('afterbegin','<div class="pvbar" id="pv">หน้าตัวอย่าง ข้อมูลจำลอง · ดูแบบ <button data-r="owner" aria-pressed="true">เจ้าของร้าน</button><button data-r="staff" aria-pressed="false">พนักงาน</button></div>');
+  $('#pv').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;for(const x of $('#pv').querySelectorAll('button'))x.setAttribute('aria-pressed',x===b);
+    window.__mock.setUser(b.dataset.r==='owner'?{uid:'owner',email:'owner@example.com'}:{uid:'staff1',email:'staff@example.com'})};
+}
+
+try{start(EMBED)}catch(e){console.error(e);gate('เปิดระบบไม่สำเร็จ: '+(e.code||e.message),false)}
+</script>
+</body>
+</html>
