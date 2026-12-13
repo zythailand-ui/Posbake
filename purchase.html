@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>สั่งซื้อและรับวัตถุดิบ</title>
+<meta name="claude:search" content="แอพแบบหน้าจอ POS สำหรับบันทึกใบสั่งซื้อวัตถุดิบและตรวจรับของเข้าร้าน คีย์รายการเองหรือแนบรูปใบสั่งซื้อให้ช่วยอ่าน แล้วให้พนักงานตรวจรับทีละรายการว่าได้ครบ ไม่ครบ หรือไม่ได้รับ ธีมสีฟ้าอ่อน โหมดสว่าง">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef5fd;--card:#fff;--ink:#14263f;--mut:#5d708a;--line:#d6e4f4;--pri:#3d8bdb;--pri2:#2a6fb8;--soft:#dcebfb;--ok:#1f9d6a;--okbg:#e2f6ec;--warn:#c77a0a;--warnbg:#fdf1dc;--bad:#d2453b;--badbg:#fde6e4}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--ink);font:16px/1.5 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #9cc7f2;outline-offset:2px}
+input,select,textarea{width:100%;font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;min-height:44px}
+label{font-size:14px;color:var(--mut);font-weight:500;display:block;margin:0 0 4px}
+.b-pri{background:var(--pri);color:#fff}.b-pri:active{background:var(--pri2)}
+.b-soft{background:var(--soft);color:var(--pri2)}
+.b-ghost{background:transparent;color:var(--mut);border:1.5px solid var(--line)}
+.b-bad{background:var(--badbg);color:var(--bad)}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--pri);color:#fff;padding:14px 16px 18px}
+header .in{max-width:1100px;margin:auto;display:flex;align-items:center;gap:12px}
+header h1{font-size:22px;line-height:1.15;margin:0;flex:1}
+header small{display:block;font-size:13px;opacity:.85;font-weight:400}
+.logo{width:44px;height:44px;border-radius:12px;background:#fff;display:grid;place-items:center;flex:none}
+nav{position:fixed;inset:auto 0 0 0;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));z-index:20;padding-bottom:env(safe-area-inset-bottom)}
+nav button{background:none;border-radius:0;min-height:64px;color:var(--mut);font-size:13px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+nav button svg{width:24px;height:24px}
+nav button.on{color:var(--pri2);background:var(--soft)}
+main{max-width:1100px;margin:auto;padding:16px}
+.sec-h{display:flex;align-items:center;gap:10px;margin:4px 0 12px}
+.sec-h h2{font-size:20px;margin:0;flex:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 10px;border-radius:99px}
+.t-wait{background:var(--soft);color:var(--pri2)}.t-done{background:var(--okbg);color:var(--ok)}.t-short{background:var(--warnbg);color:var(--warn)}
+.t-none{background:var(--badbg);color:var(--bad)}
+.thumb{width:52px;height:52px;border-radius:10px;background:var(--soft);flex:none;object-fit:cover;display:grid;place-items:center;font-weight:700;color:var(--pri2);font-size:20px;overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.mut{color:var(--mut);font-size:14px}
+.empty{text-align:center;padding:36px 16px;color:var(--mut)}
+</style>
+<header><div class="in">
+ <div class="logo"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3d8bdb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg></div>
+ <h1>สั่งซื้อและรับวัตถุดิบ<small>ร้านขนมปังครัวคำอุ่น</small></h1>
+ <button id="roleBtn" class="hide" style="background:#ffffff2e;color:#fff;min-height:40px;font-size:14px;display:flex;align-items:center;gap:6px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg><span id="roleTxt"></span></button>
+</div></header>
+
+<style>
+.po-list{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
+.po{display:flex;flex-direction:column;gap:6px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;font-weight:400}
+.po .r1{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.po b{font-size:17px}
+.filters{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px}
+.filters button{flex:none;min-height:38px;border-radius:99px;background:#fff;border:1.5px solid var(--line);color:var(--mut);font-size:14px}
+.filters button.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.stats div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.stats b{display:block;font-size:26px;line-height:1.1;color:var(--pri2)}
+.stats span{font-size:13px;color:var(--mut)}
+</style>
+<style>
+.lock{max-width:520px;margin:12px auto;display:grid;gap:12px}
+.lock h2{font-size:22px;margin:0 0 4px;text-align:center}
+.role{display:flex;align-items:center;gap:14px;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:18px;font-weight:400;min-height:96px}
+.role .ic{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;flex:none}
+.role b{font-size:18px;display:block}
+body.staff nav{display:none}body.staff{padding-bottom:16px}body.staff .savebar{bottom:0}
+#pinOv{position:fixed;inset:0;z-index:70;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px 16px;overflow:auto}
+.pcard{background:#fff;border:1.5px solid var(--line);border-radius:28px;padding:32px 24px 24px;width:100%;max-width:440px;text-align:center}
+.pcard h3{font-size:22px;margin:16px 0 4px;color:var(--ink);line-height:1.3}
+.pcard .sub{color:var(--mut);font-size:15px;min-height:24px}
+.dots{display:flex;justify-content:center;gap:16px;margin:22px 0 28px}
+.dots i{width:22px;height:22px;border-radius:50%;border:2.5px solid var(--pri);transition:background .12s}
+.dots i.f{background:var(--pri)}
+.dots.err i{border-color:var(--bad)}.dots.err i.f{background:var(--bad)}
+.dots.shake{animation:sh .4s}
+@keyframes sh{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.pad button{min-height:68px;border-radius:18px;background:#f3f8fe;border:1.5px solid var(--line);font-size:30px;font-weight:700;color:var(--ink)}
+.pad button:active{background:var(--soft)}
+.pad button.fn{font-size:17px;font-weight:500;color:var(--mut);display:flex;align-items:center;justify-content:center;gap:6px}
+.forgot{background:none;color:var(--pri2);text-decoration:underline;font-weight:500;font-size:16px;margin-top:14px}
+</style>
+<main>
+<section id="v-lock" class="hide">
+ <div class="lock" style="text-align:center">
+  <div class="pcard" style="margin:auto">
+   <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="22" width="48" height="34" rx="8" fill="#3d8bdb"/><path d="M8 30l24-14 24 14" fill="none" stroke="#9cc7f2" stroke-width="5" stroke-linejoin="round"/><path d="M22 40l7 7 13-14" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+   <h3>สั่งซื้อและรับวัตถุดิบ</h3>
+   <p class="sub" id="gMsg">กำลังเปิดระบบ...</p>
+   <button class="b-pri hide" id="gLogin" style="width:100%;min-height:54px;font-size:17px;margin-top:10px">เข้าสู่ระบบด้วย Google</button>
+   <p class="mut" style="margin:14px 0 0;font-size:13px">เจ้าของร้าน / ผู้จัดการ จัดการใบสั่งซื้อได้ทั้งหมด · พนักงานที่เพิ่มในระบบ POS ตรวจรับของได้อย่างเดียว</p>
+  </div>
+ </div>
+</section>
+<section id="v-list" class="hide">
+ <div class="stats" id="stats"></div>
+ <div class="sec-h"><h2>ใบสั่งซื้อทั้งหมด</h2><button class="b-pri" id="newBtn">+ สร้างใบสั่งซื้อ</button></div>
+ <div class="filters" id="filters"></div>
+ <div class="po-list" id="poList"></div>
+</section>
+
+<style>
+.form{display:grid;gap:12px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:12px;padding:4px;gap:4px}
+.seg button{background:transparent;color:var(--pri2);min-height:40px;border-radius:9px}
+.seg button.on{background:#fff;box-shadow:0 1px 3px #2a6fb833}
+.g2{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.ai{border:2px dashed #9cc7f2;background:#f5faff;border-radius:16px;padding:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.ai p{margin:0;flex:1 1 200px;font-size:14px;color:var(--mut)}
+.ai p b{color:var(--ink);font-size:15px;display:block}
+.items{display:grid;gap:8px}
+.it{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px}
+.it .nm{font-weight:600}
+.it .acts{display:flex;gap:6px}
+.it .acts button{min-height:40px;padding:0 12px;font-size:14px}
+.thumb.btn{cursor:pointer;border:0;padding:0;min-height:0}
+.savebar{position:sticky;bottom:72px;display:flex;gap:8px;background:var(--bg);padding:10px 0}
+.savebar button{flex:1}
+.busy{display:flex;gap:10px;align-items:center;color:var(--pri2);font-weight:600}
+.spin{width:20px;height:20px;border:3px solid var(--soft);border-top-color:var(--pri);border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+<section id="v-form" class="hide">
+ <div class="sec-h"><button class="b-ghost" id="backForm" aria-label="กลับ">←</button><h2 id="formTitle">สร้างใบสั่งซื้อ</h2></div>
+ <div class="form">
+  <div class="ai" id="aiBox">
+   <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#3d8bdb" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>
+   <p><b>แนบไฟล์ให้แอพอ่านให้</b>ถ่ายรูป/สกรีนช็อตใบสั่งซื้อหรือบิล แอพจะดึงชื่อร้าน เลขคำสั่งซื้อ รายการ จำนวน และตัดรูปสินค้าให้</p>
+   <button class="b-pri" id="aiBtn">แนบไฟล์</button>
+   <input type="file" id="aiFile" accept="image/*,.txt,.csv" multiple class="hide">
+   <div id="aiState" class="hide" style="flex-basis:100%"></div>
+  </div>
+  <div class="card form">
+   <div><label>แหล่งที่ซื้อ</label><div class="seg" id="srcSeg"><button data-v="company" class="on">บริษัท</button><button data-v="local">ร้านชุมชน / ตลาด</button></div></div>
+   <div class="g2">
+    <div><label for="fSup" id="supLbl">ชื่อบริษัท</label><input id="fSup" placeholder="เช่น บจก. แป้งไทย"></div>
+    <div id="refWrap"><label for="fRef">เลขคำสั่งซื้อของต้นทาง</label><input id="fRef" placeholder="เช่น SO-2026-0123"></div>
+    <div><label for="fDate">วันที่สั่ง</label><input id="fDate" type="date"></div>
+   </div>
+   <div><label for="fNote">หมายเหตุ</label><input id="fNote" placeholder="ไม่บังคับ"></div>
+  </div>
+  <div class="sec-h" style="margin:4px 0 0"><h2 style="font-size:18px">รายการวัตถุดิบ <span class="mut" id="itCount"></span></h2><button class="b-soft" id="addIt">+ เพิ่มรายการ</button></div>
+  <div class="items" id="fItems"></div>
+  <div class="card" id="fTotal" style="background:var(--soft);border-color:#b9d6f3;display:grid;gap:10px">
+   <div style="display:flex;justify-content:space-between"><span>ยอดรวมก่อนส่วนลด</span><b id="fSubV">฿0</b></div>
+   <div><label for="fDisc">ส่วนลดท้ายบิล</label><div style="display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:8px">
+    <input id="fDisc" type="number" inputmode="decimal" min="0" step="any" placeholder="0">
+    <div class="seg" id="discSeg" style="grid-template-columns:1fr 1fr;background:#fff"><button data-v="baht" class="on">บาท</button><button data-v="pct">%</button></div></div></div>
+   <div id="fDiscRow" class="hide" style="display:flex;justify-content:space-between;color:var(--bad)"><span>หักส่วนลด</span><b id="fDiscV"></b></div>
+   <div style="display:flex;justify-content:space-between;align-items:center;border-top:1.5px solid #b9d6f3;padding-top:10px"><span style="font-weight:600">ยอดสุทธิ</span><b style="font-size:24px;color:var(--pri2)" id="fTotalV">฿0</b></div>
+  </div>
+  <div class="savebar"><button class="b-ghost" id="cancelForm">ยกเลิก</button><button class="b-pri" id="saveForm">บันทึกใบสั่งซื้อ</button></div>
+ </div>
+</section>
+
+<style>
+.rc-head{display:grid;gap:4px}
+.rc-head .r{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.quick{width:100%;min-height:58px;font-size:18px;margin:12px 0;display:flex;align-items:center;justify-content:center;gap:10px}
+.prog{height:10px;background:var(--soft);border-radius:99px;overflow:hidden;margin-top:10px}
+.prog i{display:block;height:100%;background:var(--pri);border-radius:99px;transition:width .3s}
+.rit{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;text-align:left;font-weight:400;width:100%;min-height:0}
+.rit .q{font-size:14px;color:var(--mut)}
+.pick{display:grid;gap:10px}
+</style>
+<section id="v-recv" class="hide">
+ <div id="recvPick">
+  <div class="sec-h"><h2>เลือกใบสั่งซื้อที่จะรับเข้า</h2></div>
+  <div class="pick" id="pickList"></div>
+ </div>
+ <div id="recvDo" class="hide">
+  <div class="sec-h"><button class="b-ghost" id="backRecv" aria-label="กลับ">←</button><h2 id="rcTitle"></h2></div>
+  <div class="card rc-head" id="rcHead"></div>
+  <button class="b-pri quick" id="quickBtn"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>ตรวจอย่างรวดเร็ว</button>
+  <div class="items" id="rcItems"></div>
+  <div class="savebar"><button class="b-pri" id="finishRecv">บันทึกการรับเข้า</button></div>
+ </div>
+</section>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;background:#14263f80;z-index:50;display:flex;align-items:flex-end;justify-content:center;padding:0}
+.sheet{background:#fff;width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;animation:up .2s ease-out}
+@media(min-width:700px){.ov{align-items:center}.sheet{border-radius:22px}}
+@keyframes up{from{transform:translateY(30px);opacity:0}}
+.sheet h3{margin:0 0 12px;font-size:19px}
+.qc{text-align:center}
+.qc .step{font-size:14px;color:var(--mut);font-weight:600}
+.qc .big{width:132px;height:132px;border-radius:20px;margin:10px auto;font-size:48px}
+.qc .nm{font-size:24px;font-weight:700;line-height:1.2}
+.qc .qty{font-size:18px;color:var(--mut);margin:4px 0 16px}
+.qc .qty b{color:var(--pri2);font-size:30px}
+.qbtns{display:grid;gap:10px}
+.qbtns button{min-height:56px;font-size:17px}
+.q-ok{background:var(--ok);color:#fff}.q-part{background:var(--warnbg);color:var(--warn)}.q-none{background:var(--badbg);color:var(--bad)}
+.num{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;gap:8px;margin:6px 0 10px}
+.num input{text-align:center;font-size:26px;font-weight:700}
+.num button{font-size:26px;background:var(--soft);color:var(--pri2)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.sumr{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);gap:8px}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:99px;z-index:60;font-size:15px}
+</style>
+<div class="ov hide" id="ov"><div class="sheet" id="sheet"></div></div>
+<div id="pinOv" class="hide"><div class="pcard">
+ <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><rect x="12" y="28" width="40" height="30" rx="7" fill="#3d8bdb"/><path d="M20 28v-7a12 12 0 0 1 24 0v7" fill="none" stroke="#9cc7f2" stroke-width="6" stroke-linecap="round"/><circle cx="32" cy="41" r="4.5" fill="#fff"/><rect x="30" y="43" width="4" height="8" rx="2" fill="#fff"/></svg>
+ <h3 id="pTitle">กรอกรหัส PIN 6 หลัก</h3>
+ <div class="sub" id="pSub">เพื่อเข้าโหมดเจ้าของร้าน</div>
+ <div class="dots" id="pDots"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+ <div class="pad" id="pPad">
+  <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+  <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+  <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+  <button class="fn" data-k="back">← กลับ</button><button data-k="0">0</button>
+  <button class="fn" data-k="del" aria-label="ลบ"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/><path d="M17 9l-6 6M11 9l6 6"/></svg>ลบ</button>
+ </div>
+ <button class="forgot" id="pForgot">ลืม PIN?</button>
+</div></div>
+<div class="toast hide" id="toast"></div>
+
+<nav>
+ <button data-v="list" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>ใบสั่งซื้อ</button>
+ <button data-v="form"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>สร้างใหม่</button>
+ <button data-v="recv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M8 14l3 3 5-6"/></svg>รับเข้า</button>
+</nav>
+
+<script type="module">
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const thDate=s=>{if(!s)return'';const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'})};
+const KEY='kka_po_v1';
+const EMBED={apiKey:"AIzaSyCzFtR7i3fMCom60MfMLyod52qEv8F5fGQ",authDomain:"posbake-32344.firebaseapp.com",projectId:"posbake-32344",storageBucket:"posbake-32344.firebasestorage.app",messagingSenderId:"1001081342609",appId:"1:1001081342609:web:62b7a6b551088323480d30"};
+/* Firebase จริงเมื่อเปิดบน GitHub / Firebase  ที่อื่น (หน้าตัวอย่างใน Claude) ใช้ข้อมูลจำลอง */
+const PREVIEW=!/(^|\.)github\.io$|\.web\.app$|\.firebaseapp\.com$/.test(location.hostname);
+const FBV='https://www.gstatic.com/firebasejs/10.14.1/';
+function mockFirebase(){
+ const D=new Map(),L=new Set(),DEL={__del:1};let acb=null;const U={uid:'owner',email:'owner@example.com'};
+ const snapOf=r=>{if(r.path){const d=D.get(r.path);return{exists:()=>!!d,data:()=>d&&structuredClone(d)}}
+  const docs=[...D].filter(([k])=>k.startsWith(r.col+'/')&&!k.slice(r.col.length+1).includes('/')).map(([k,v])=>({id:k.split('/').pop(),data:()=>structuredClone(v)}));return{docs}};
+ const fire=()=>setTimeout(()=>L.forEach(l=>l.cb(snapOf(l.r))),0);
+ const deep=(o,v)=>{for(const[k,x]of Object.entries(v)){if(x===DEL)delete o[k];else if(x&&x.__inc!==undefined)o[k]=(+o[k]||0)+x.__inc;else if(x&&typeof x==='object'&&!Array.isArray(x)){o[k]=deep(o[k]&&typeof o[k]==='object'?o[k]:{},x)}else o[k]=x}return o};
+ window.__mock={D,setUser:u=>{Object.assign(U,u);acb&&acb({...U})}};
+ return[{initializeApp:c=>({c})},
+  {getAuth:()=>({}),GoogleAuthProvider:class{setCustomParameters(){}},signInWithPopup:async()=>{acb&&acb({...U})},signOut:async()=>{acb&&acb(null)},onAuthStateChanged:(a,f)=>{acb=f;setTimeout(()=>f({...U}),0)}},
+  {initializeFirestore:()=>({}),persistentLocalCache:()=>0,persistentMultipleTabManager:()=>0,deleteField:()=>DEL,increment:n=>({__inc:n}),
+   collection:(f,...p)=>({col:p.join('/')}),doc:(f,...p)=>({path:p.join('/'),id:p.at(-1)}),
+   onSnapshot:(r,a)=>{const l={r,cb:a};L.add(l);setTimeout(()=>a(snapOf(r)),0);return()=>L.delete(l)},
+   getDoc:async r=>snapOf(r),
+   setDoc:async(r,v,o)=>{D.set(r.path,o&&o.merge?deep(structuredClone(D.get(r.path)||{}),v):deep({},v));fire()},
+   updateDoc:async(r,v)=>{D.set(r.path,Object.assign(structuredClone(D.get(r.path)||{}),v));fire()},
+   deleteDoc:async r=>{D.delete(r.path);fire()}}];
+}
+const [FA,FAU,FFS]=PREVIEW?mockFirebase():await Promise.all([import(FBV+'firebase-app.js'),import(FBV+'firebase-auth.js'),import(FBV+'firebase-firestore.js')]);
+const {initializeApp}=FA;
+const {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut}=FAU;
+const {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot,deleteField,increment}=FFS;
+let fs=null,auth=null,me=null,myEmail='',shop_id=null,stops=[],managers=[],pinHash='',raw=[],prices={},ings={};
+let pos=[];
+const PC=()=>collection(fs,'users',shop_id,'purchases');
+const PD=id=>doc(fs,'users',shop_id,'purchases',id);
+const PRICE=()=>doc(fs,'users',shop_id,'settings','purchaseprices');
+const PSET=()=>doc(fs,'users',shop_id,'settings','purchase');
+const STK=()=>doc(fs,'users',shop_id,'settings','stock');
+const INV=e=>doc(fs,'invites',e);
+const ownerAcct=()=>!!me&&(shop_id===me||managers.includes(myEmail));
+const short=e=>String(e||'').split('@')[0];
+function fail(e){console.error(e);const c=e&&e.code||'';toast(/permission/.test(c)?'ไม่มีสิทธิ์บันทึก (กฎ Firestore ยังไม่อนุญาต)':'บันทึกไม่สำเร็จ: '+(c||e.message||e))}
+const W=p=>Promise.resolve(p).catch(fail);
+/* ราคา/ส่วนลดเก็บแยกไว้ในเอกสารของเจ้าของ พนักงานไม่ได้โหลด */
+function merge(){pos=raw.map(p=>{const pr=prices[p.id]||{},it=pr.items||{};return{...p,disc:pr.disc||{type:'baht',val:0},items:(p.items||[]).map(i=>({...i,price:+it[i.id]||0}))}}).sort((a,b)=>(a.created||0)-(b.created||0));refreshView()}
+function refreshView(){if(view==='list')renderList();else if(view==='recv'&&!$('#recvPick').classList.contains('hide'))showPick()}
+function savePO(d){const items=d.items.map(({price,...i})=>i),pr={};d.items.forEach(i=>{if(i.price)pr[i.id]=i.price});
+ const {disc,isNew,...rest}=d;rest.items=items;if(!rest.created)rest.created=Date.now();
+ W(setDoc(PD(d.id),rest));W(setDoc(PRICE(),{p:{[d.id]:{disc:disc||{type:'baht',val:0},items:pr}}},{merge:true}))}
+/* ---------- เชื่อมกับรายชื่อวัตถุดิบของแอพเช็คสต็อก (settings/stock.items) ---------- */
+const norm=t=>String(t||'').trim().replace(/\s+/g,' ').toLowerCase();
+const findIng=n=>{const k=norm(n);return Object.keys(ings).find(id=>norm(ings[id].name)===k)||''};
+const linkOf=it=>it.ing&&ings[it.ing]?it.ing:findIng(it.name);
+function addIng(name,unit){const id=uid(),v={name:name.trim(),unit:unit||'',cat:'',order:Date.now()};ings[id]=v;W(setDoc(STK(),{items:{[id]:v}},{merge:true}));return id}
+function delPO(id){W(deleteDoc(PD(id)));W(setDoc(PRICE(),{p:{[id]:deleteField()}},{merge:true}))}
+const nextNo=()=>'PO-'+String(pos.reduce((m,p)=>Math.max(m,+(p.no||'').split('-')[1]||0),0)+1).padStart(4,'0');
+const baht=n=>'฿'+(+n||0).toLocaleString('th-TH',{minimumFractionDigits:0,maximumFractionDigits:2});
+const poSub=p=>p.items.reduce((s,i)=>s+(+i.qty||0)*(+i.price||0),0);
+const poDisc=p=>{const s=poSub(p),v=+(p.disc&&p.disc.val)||0;return Math.min(s,p.disc&&p.disc.type==='pct'?s*v/100:v)};
+const poTotal=p=>poSub(p)-poDisc(p);
+const poGot=p=>{const s=poSub(p),g=p.items.reduce((a,i)=>a+(+i.got||0)*(+i.price||0),0);return s?g*poTotal(p)/s:0};
+const ST={wait:['รอรับเข้า','t-wait'],done:['รับครบ','t-done'],short:['รับไม่ครบ','t-short']};
+const thumb=(it,cls='thumb')=>it.img?`<div class="${cls}"><img src="${esc(it.img)}" alt=""></div>`:`<div class="${cls}">${esc((it.name||'?').trim().charAt(0))}</div>`;
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.remove('hide');clearTimeout(tt);tt=setTimeout(()=>t.classList.add('hide'),2200)}
+function openSheet(html){$('#sheet').innerHTML=html;$('#ov').classList.remove('hide')}
+function closeSheet(){$('#ov').classList.add('hide')}
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov'&&!qs)closeSheet()});
+
+/* ---------- views ---------- */
+let view='list';
+function go(v){if(role!=='owner'&&v!=='recv')v='recv';view=v;['lock','list','form','recv'].forEach(k=>$('#v-'+k).classList.toggle('hide',k!==v));
+ document.body.classList.toggle('staff',role==='staff');$('#roleBtn').classList.remove('hide');$('#roleTxt').textContent=role==='owner'?'เจ้าของร้าน':'พนักงาน';
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+ if(v==='list')renderList();if(v==='recv'){showPick()}window.scrollTo(0,0)}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(b.dataset.v==='form')newPO();else go(b.dataset.v)});
+
+/* ---------- list ---------- */
+let filt='all';
+function renderList(){
+ const c={wait:0,done:0,short:0};pos.forEach(p=>c[p.status]++);
+ $('#stats').innerHTML=`<div><b>${c.wait}</b><span>รอรับเข้า</span></div><div><b>${c.done}</b><span>รับครบ</span></div><div><b>${c.short}</b><span>รับไม่ครบ</span></div>`;
+ $('#filters').innerHTML=[['all','ทั้งหมด'],['wait','รอรับเข้า'],['done','รับครบ'],['short','รับไม่ครบ']].map(([k,l])=>`<button data-f="${k}" class="${filt===k?'on':''}">${l}</button>`).join('');
+ $('#filters').querySelectorAll('button').forEach(b=>b.onclick=()=>{filt=b.dataset.f;renderList()});
+ const list=pos.filter(p=>filt==='all'||p.status===filt).slice().reverse();
+ $('#poList').innerHTML=list.length?list.map(p=>`<button class="po" data-id="${p.id}"><div class="r1"><b>${esc(p.no)}</b><span class="tag ${ST[p.status][1]}">${ST[p.status][0]}</span></div>
+  <div class="r1"><span>${esc(p.sup)}</span><b style="color:var(--pri2);flex:none">${baht(poTotal(p))}</b></div><div class="mut">${p.src==='company'?'เลขต้นทาง: '+esc(p.ref||'-'):'ร้านชุมชน'} · ${thDate(p.date)} · ${p.items.length} รายการ</div></button>`).join(''):'<div class="empty">ยังไม่มีใบสั่งซื้อ</div>';
+ $('#poList').querySelectorAll('.po').forEach(b=>b.onclick=()=>poDetail(b.dataset.id));
+}
+function poDetail(id){const p=pos.find(x=>x.id===id);if(!p)return;
+ openSheet(`<h3>${esc(p.no)} <span class="tag ${ST[p.status][1]}">${ST[p.status][0]}</span></h3>
+ <div class="mut">${esc(p.sup)}${p.ref?' · เลขต้นทาง '+esc(p.ref):''} · ${thDate(p.date)}</div>${p.note?`<div class="mut">หมายเหตุ: ${esc(p.note)}</div>`:''}
+ ${p.recvAt?`<div class="mut">รับเข้าเมื่อ ${esc(p.recvAt)}${p.recvBy?' โดย '+esc(p.recvBy):''}</div>`:''}
+ <div style="margin-top:10px">${p.items.map(it=>`<div class="sumr"><span><span style="font-weight:600">${esc(it.name)}</span><br><span class="mut">${it.qty} ${esc(it.unit)} × ${baht(it.price)}</span>${it.st?` <span class="tag ${it.st==='full'?'t-done':it.st==='part'?'t-short':'t-none'}">${it.st==='full'?'ครบ':it.st==='part'?'ได้ '+it.got:'ไม่ได้รับ'}</span>`:''}</span><b style="flex:none">${baht(it.qty*(it.price||0))}</b></div>`).join('')}
+ ${poDisc(p)?`<div class="sumr" style="border:0"><span>ยอดรวมก่อนส่วนลด</span><span>${baht(poSub(p))}</span></div><div class="sumr" style="border:0;color:var(--bad)"><span>ส่วนลดท้ายบิล${p.disc.type==='pct'?' '+p.disc.val+'%':''}</span><span>−${baht(poDisc(p))}</span></div>`:''}
+ <div class="sumr" style="border:0;font-size:18px"><b>ยอดสุทธิที่สั่ง</b><b style="color:var(--pri2)">${baht(poTotal(p))}</b></div>
+ ${p.status!=='wait'?`<div class="sumr" style="border:0"><span>มูลค่าที่ได้รับจริง${poDisc(p)&&p.status==='short'?' <span class="mut">(หักส่วนลดตามสัดส่วน)</span>':''}</span><b style="color:${p.status==='done'?'var(--ok)':'var(--warn)'}">${baht(poGot(p))}</b></div>${p.status==='short'?`<div class="sumr" style="border:0"><span>ขาดไป</span><b style="color:var(--bad)">${baht(poTotal(p)-poGot(p))}</b></div>`:''}`:''}</div>
+ <div class="row2">${p.status==='wait'?`<button class="b-soft" id="dEdit">แก้ไข</button><button class="b-pri" id="dRecv">รับเข้า</button>`:`<button class="b-soft" id="dEdit">แก้ไข</button><button class="b-soft" id="dRecv">ตรวจรับใหม่</button>`}</div>
+ <div class="row2"><button class="b-bad" id="dDel">ลบใบสั่งซื้อ</button><button class="b-ghost" id="dClose">ปิด</button></div>`);
+ $('#dClose').onclick=closeSheet;$('#dEdit').onclick=()=>{closeSheet();editPO(id)};$('#dRecv').onclick=()=>{closeSheet();go('recv');startRecv(id)};
+ $('#dDel').onclick=()=>openSheet(`<h3>ลบ ${esc(p.no)}?</h3><p class="mut">ลบแล้วกู้คืนไม่ได้</p><div class="row2"><button class="b-ghost" id="nX">ไม่ลบ</button><button class="b-bad" id="yX">ลบเลย</button></div>`)||($('#nX').onclick=closeSheet,$('#yX').onclick=()=>{delPO(id);closeSheet();toast('ลบแล้ว')});
+}
+$('#newBtn').onclick=()=>newPO();
+
+/* ---------- form ---------- */
+let draft=null;
+function newPO(){draft={id:uid(),no:nextNo(),src:'company',sup:'',ref:'',date:today(),note:'',status:'wait',items:[],isNew:true};fillForm();go('form')}
+function editPO(id){const p=pos.find(x=>x.id===id);draft=JSON.parse(JSON.stringify(p));draft.isNew=false;fillForm();go('form')}
+function fillForm(){$('#formTitle').textContent=(draft.isNew?'สร้างใบสั่งซื้อ ':'แก้ไข ')+draft.no;
+ $('#fSup').value=draft.sup;$('#fRef').value=draft.ref;$('#fDate').value=draft.date;$('#fNote').value=draft.note;setSrc(draft.src);if(!draft.disc)draft.disc={type:'baht',val:0};$('#fDisc').value=draft.disc.val||'';renderItems();$('#aiState').classList.add('hide')}
+function setSrc(v){draft.src=v;$('#srcSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+ $('#refWrap').classList.toggle('hide',v!=='company');$('#supLbl').textContent=v==='company'?'ชื่อบริษัท':'ชื่อร้าน';$('#fSup').placeholder=v==='company'?'เช่น บจก. แป้งไทย':'เช่น ร้านป้าแดง ตลาดเช้า'}
+$('#srcSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>setSrc(b.dataset.v));
+function renderItems(){$('#itCount').textContent=draft.items.length?`(${draft.items.length})`:'';
+ renderTotal();
+ $('#fItems').innerHTML=draft.items.length?draft.items.map(it=>`<div class="it" data-id="${it.id}">${thumb(it)}<div><div class="nm">${esc(it.name)}</div><div class="mut">${it.qty} ${esc(it.unit)}${it.price?` × ${baht(it.price)}`:' · <span style="color:var(--warn)">ยังไม่ใส่ราคา</span>'}</div>${it.price?`<div style="font-weight:700;color:var(--pri2)">${baht(it.qty*it.price)}</div>`:''}${linkOf(it)?'':'<span class="tag t-short" style="margin-top:2px">ยังไม่อยู่ในสต็อก</span>'}</div><div class="acts"><button class="b-soft" data-a="e">แก้ไข</button><button class="b-bad" data-a="d" aria-label="ลบ">ลบ</button></div></div>`).join(''):'<div class="empty card">ยังไม่มีรายการ — กด “+ เพิ่มรายการ” หรือแนบไฟล์ด้านบน</div>';
+ $('#fItems').querySelectorAll('.it').forEach(r=>{r.querySelector('[data-a=e]').onclick=()=>itemSheet(r.dataset.id);r.querySelector('[data-a=d]').onclick=()=>{draft.items=draft.items.filter(i=>i.id!==r.dataset.id);renderItems()}})}
+$('#addIt').onclick=()=>itemSheet(null);
+function renderTotal(){if(!draft.disc)draft.disc={type:'baht',val:0};const d=poDisc(draft);
+ $('#fSubV').textContent=baht(poSub(draft));$('#fDiscV').textContent='−'+baht(d);$('#fDiscRow').classList.toggle('hide',!d);
+ $('#fTotalV').textContent=baht(poTotal(draft));$('#discSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===draft.disc.type))}
+$('#fDisc').oninput=()=>{const v=parseFloat($('#fDisc').value);draft.disc.val=v>0?v:0;renderTotal()};
+$('#discSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{draft.disc.type=b.dataset.v;renderTotal()});
+function itemSheet(id){const it=id?draft.items.find(i=>i.id===id):{id:uid(),name:'',qty:1,unit:'',img:''};let img=it.img;
+ openSheet(`<h3>${id?'แก้ไขรายการ':'เพิ่มรายการวัตถุดิบ'}</h3><div class="form">
+ <div style="display:flex;gap:12px;align-items:center"><div id="iPrev">${thumb({...it,img})}</div><button class="b-soft" id="iPic">แนบรูปภาพ</button><button class="b-ghost ${img?'':'hide'}" id="iNoPic">เอารูปออก</button><input type="file" accept="image/*" id="iFile" class="hide"></div>
+ <div><label for="iName">ชื่อวัตถุดิบ <span style="font-weight:400">(พิมพ์แล้วเลือกจากรายชื่อสต็อก)</span></label><input id="iName" value="${esc(it.name)}" placeholder="เช่น แป้งขนมปัง" list="ingList" autocomplete="off"><div id="iLink" style="font-size:13px;margin-top:4px"></div></div>
+ <datalist id="ingList">${Object.values(ings).map(v=>`<option value="${esc(v.name)}">${esc(v.unit||'')}</option>`).join('')}</datalist>
+ <div class="g2"><div><label for="iQty">จำนวน</label><input id="iQty" type="number" inputmode="decimal" min="0" step="any" value="${esc(it.qty)}"></div>
+ <div><label for="iUnit">หน่วย</label><input id="iUnit" value="${esc(it.unit)}" placeholder="เช่น ถุง, กก., แผง" list="units"></div></div>
+ <div class="g2"><div><label for="iPrice">ราคาต่อหน่วย (บาท)</label><input id="iPrice" type="number" inputmode="decimal" min="0" step="any" value="${it.price?esc(it.price):''}" placeholder="0"></div>
+ <div><label>รวมรายการนี้</label><div id="iSum" style="min-height:44px;display:flex;align-items:center;font-size:22px;font-weight:700;color:var(--pri2)"></div></div></div>
+ <datalist id="units">${['กก.','กรัม','ถุง','ห่อ','แพ็ค','ลัง','แผง','ขวด','ลิตร','กระป๋อง','ชิ้น','ก้อน'].map(u=>`<option value="${u}">`).join('')}</datalist>
+ <div class="row2"><button class="b-ghost" id="iCancel">ยกเลิก</button><button class="b-pri" id="iSave">${id?'บันทึก':'เพิ่ม'}</button></div></div>`);
+ const sum=()=>{$('#iSum').textContent=baht((parseFloat($('#iQty').value)||0)*(parseFloat($('#iPrice').value)||0))};sum();
+ $('#iQty').oninput=sum;$('#iPrice').oninput=sum;
+ const lk=()=>{const id=findIng($('#iName').value),n=$('#iName').value.trim();
+  $('#iLink').innerHTML=!n?'':id?'<span style="color:var(--ok)">✓ เชื่อมกับสต็อกวัตถุดิบ</span>':'<span style="color:var(--warn)">ชื่อใหม่ — จะถามเพิ่มเข้ารายชื่อสต็อกตอนบันทึกใบสั่งซื้อ</span>';
+  if(id&&!$('#iUnit').value.trim()&&ings[id].unit)$('#iUnit').value=ings[id].unit};lk();
+ $('#iName').oninput=lk;
+ const prev=()=>{$('#iPrev').innerHTML=thumb({name:$('#iName').value||it.name,img});$('#iNoPic').classList.toggle('hide',!img)};
+ $('#iPic').onclick=()=>$('#iFile').click();
+ $('#iFile').onchange=async e=>{const f=e.target.files[0];if(f){img=await shrink(f);prev()}};
+ $('#iNoPic').onclick=()=>{img='';prev()};
+ $('#iCancel').onclick=closeSheet;
+ $('#iSave').onclick=()=>{const n=$('#iName').value.trim();const q=parseFloat($('#iQty').value);
+  if(!n){toast('กรอกชื่อวัตถุดิบ');return}if(!(q>0)){toast('กรอกจำนวนให้ถูกต้อง');return}
+  const pr=parseFloat($('#iPrice').value);if($('#iPrice').value!==''&&!(pr>=0)){toast('ราคาไม่ถูกต้อง');return}
+  Object.assign(it,{name:n,qty:q,unit:$('#iUnit').value.trim(),price:pr>0?pr:0,img,ing:findIng(n)});if(!id)draft.items.push(it);closeSheet();renderItems()}}
+function readDraft(){draft.sup=$('#fSup').value.trim();draft.ref=$('#fRef').value.trim();draft.date=$('#fDate').value||today();draft.note=$('#fNote').value.trim()}
+$('#saveForm').onclick=()=>{readDraft();
+ if(!draft.sup){toast(draft.src==='company'?'กรอกชื่อบริษัท':'กรอกชื่อร้าน');return}
+ if(!draft.items.length){toast('เพิ่มรายการวัตถุดิบอย่างน้อย 1 รายการ');return}
+ if(draft.src!=='company')draft.ref='';
+ draft.items.forEach(i=>{i.ing=linkOf(i)});
+ const un=draft.items.filter(i=>!i.ing);
+ const done=()=>{savePO(draft);closeSheet();toast('บันทึก '+draft.no+' แล้ว');go('list')};
+ if(!un.length){done();return}
+ openSheet(`<h3>${un.length} รายการยังไม่อยู่ในรายชื่อสต็อก</h3><p class="mut" style="margin-top:-6px">เพิ่มเข้ารายชื่อวัตถุดิบหลังร้าน เพื่อให้รับเข้าแล้วบวกสต็อกให้อัตโนมัติ</p>
+ ${un.map(i=>`<div class="sumr"><span>${esc(i.name)}</span><span class="mut">${esc(i.unit||'')}</span></div>`).join('')}
+ <p class="mut" style="font-size:13px">ถ้าเป็นของเดียวกับที่มีอยู่แต่ชื่อต่างกัน กด “กลับไปแก้ชื่อ” แล้วเลือกชื่อจากรายชื่อสต็อก</p>
+ <div class="qbtns"><button class="b-pri" id="uAdd">เพิ่มเข้าสต็อกแล้วบันทึก</button><button class="b-soft" id="uSkip">บันทึกโดยไม่เชื่อมสต็อก</button><button class="b-ghost" id="uBack">กลับไปแก้ชื่อ</button></div>`);
+ $('#uAdd').onclick=()=>{un.forEach(i=>{i.ing=findIng(i.name)||addIng(i.name,i.unit)});done()};
+ $('#uSkip').onclick=done;$('#uBack').onclick=()=>{closeSheet();renderItems()}};
+$('#cancelForm').onclick=()=>go('list');$('#backForm').onclick=()=>go('list');
+
+/* ---------- images ---------- */
+const loadImg=src=>new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=src});
+const fileURL=f=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});
+async function shrink(f,max=240){const im=await loadImg(await fileURL(f));const s=Math.min(1,max/Math.max(im.width,im.height));
+ const c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.8)}
+function crop(im,b,max=240){const[x,y,w,h]=b.map(v=>Math.max(0,Math.min(1000,+v||0)));if(w<15||h<15)return'';
+ const sx=x/1000*im.width,sy=y/1000*im.height,sw=w/1000*im.width,sh=h/1000*im.height,s=Math.min(1,max/Math.max(sw,sh));
+ const c=document.createElement('canvas');c.width=Math.max(1,Math.round(sw*s));c.height=Math.max(1,Math.round(sh*s));c.getContext('2d').drawImage(im,sx,sy,sw,sh,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.8)}
+
+/* ---------- AI analysis ---------- */
+let sample=null;
+if(window.claude&&claude.use)claude.use('sample').then(s=>{sample=s}).catch(()=>{});
+$('#aiBtn').onclick=()=>{if(!sample){aiMsg('<span class="mut">เวอร์ชันออนไลน์ยังไม่ได้เปิดระบบอ่านบิลอัตโนมัติ — กด “+ เพิ่มรายการ” เพื่อคีย์เองได้ตามปกติ</span>');return}$('#aiFile').click()};
+function aiMsg(h){const s=$('#aiState');s.innerHTML=h;s.classList.remove('hide')}
+$('#aiFile').onchange=async e=>{const files=[...e.target.files];e.target.value='';if(!files.length)return;
+ aiMsg('<div class="busy"><div class="spin"></div><span id="aiTxt">กำลังอ่านไฟล์...</span></div>');
+ try{const imgs=files.filter(f=>f.type.startsWith('image/'));const txts=files.filter(f=>!f.type.startsWith('image/'));
+  let text='';for(const f of txts)text+='\n--- '+f.name+' ---\n'+(await f.text()).slice(0,20000);
+  const blobs=[],ims=[];for(const f of imgs){const im=await loadImg(await fileURL(f));ims.push(im);
+   const s=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+   blobs.push(await new Promise(r=>c.toBlob(r,'image/jpeg',.85)))}
+  const prompt=`คุณช่วยอ่านใบสั่งซื้อ/บิล/ใบส่งของวัตถุดิบของร้านเบเกอรี่ไทย จากรูปภาพ ${blobs.length} รูป (ลำดับ 0..${blobs.length-1})${text?' และข้อความไฟล์ด้านล่าง':''}
+ตอบเป็น JSON เท่านั้น รูปแบบ:
+{"type":"company หรือ local","supplier":"ชื่อบริษัทหรือร้านผู้ขาย","poNumber":"เลขคำสั่งซื้อ/เลขที่เอกสารของผู้ขาย ถ้าไม่มีให้เป็น \"\"","date":"YYYY-MM-DD หรือ \"\" (แปลง พ.ศ. เป็น ค.ศ.)","discount":{"type":"baht หรือ pct","value":ตัวเลข} ส่วนลดท้ายบิลรวมทั้งใบ (เช่น ส่วนลด, ลด, Discount, ส่วนลดการค้า) ถ้าบิลเขียนทั้งเปอร์เซ็นต์และจำนวนเงิน ให้ใช้จำนวนเงินเป็น baht ถ้าไม่มีให้เป็น null,"items":[{"name":"ชื่อวัตถุดิบภาษาไทยสั้นๆ","qty":ตัวเลข,"unit":"หน่วย เช่น ถุง กก. แผง","price":ราคาต่อหน่วยเป็นบาท (ถ้ามีแต่ยอดรวมของบรรทัด ให้หารด้วยจำนวน ถ้ามีส่วนลดเฉพาะบรรทัดให้ใช้ราคาหลังหักส่วนลดของบรรทัดนั้น) หรือ null,"image":เลขรูปที่มีภาพสินค้าชิ้นนี้ หรือ null,"box":[x,y,w,h] ตำแหน่งภาพสินค้าจริงในรูปนั้น สเกล 0-1000 หรือ null}]}
+type เป็น company ถ้าเป็นเอกสารบริษัท/นิติบุคคล มิฉะนั้น local. box ใส่เฉพาะเมื่อในรูปมีภาพตัวสินค้า/รูปสินค้าจริง (ไม่ใช่บรรทัดตัวหนังสือ) ไม่แน่ใจให้เป็น null. อย่าใส่บรรทัดยอดรวม ภาษี ค่าส่ง.${Object.keys(ings).length?'\nรายชื่อวัตถุดิบที่ร้านมีอยู่แล้ว ถ้ารายการในบิลเป็นของชนิดเดียวกัน ให้ใช้ name ตามรายชื่อนี้ทุกตัวอักษร: '+Object.values(ings).map(v=>v.name).join(' | '):''}${text?'\n\nข้อความไฟล์:'+text:''}`;
+  const opts={modelTier:'default'};if(blobs.length){let ok=false;try{ok=(await sample.limits()).images}catch(_){}if(!ok)throw{message:'อ่านรูปภาพไม่ได้ในขณะนี้'};opts.images=blobs}
+  const r=await sample.json(prompt,opts);
+  if(!r||!Array.isArray(r.items)||!r.items.length)throw{message:'ไม่พบรายการวัตถุดิบในไฟล์'};
+  readDraft();
+  if(r.type==='company'||r.type==='local')setSrc(r.type);
+  if(r.supplier&&!draft.sup){draft.sup=String(r.supplier);$('#fSup').value=draft.sup}
+  if(r.poNumber&&!draft.ref){draft.ref=String(r.poNumber);$('#fRef').value=draft.ref}
+  if(/^\d{4}-\d{2}-\d{2}$/.test(r.date||'')){draft.date=r.date;$('#fDate').value=r.date}
+  let pics=0;for(const x of r.items){const q=parseFloat(x.qty);let img='';
+   if(Number.isInteger(x.image)&&ims[x.image]&&Array.isArray(x.box)&&x.box.length===4){img=crop(ims[x.image],x.box);if(img)pics++}
+   const pr=parseFloat(x.price);draft.items.push({id:uid(),name:String(x.name||'ไม่ทราบชื่อ'),qty:q>0?q:1,unit:String(x.unit||''),price:pr>0?Math.round(pr*100)/100:0,img,ing:findIng(x.name)})}
+  const dv=parseFloat(r.discount&&r.discount.value);let dTxt='';
+  if(dv>0){draft.disc={type:r.discount.type==='pct'?'pct':'baht',val:Math.round(dv*100)/100};$('#fDisc').value=draft.disc.val;dTxt=` · ส่วนลดท้ายบิล ${draft.disc.type==='pct'?draft.disc.val+'%':baht(draft.disc.val)}`}
+  renderItems();aiMsg(`<span style="color:var(--ok);font-weight:600">✓ เพิ่ม ${r.items.length} รายการ${pics?` พร้อมรูป ${pics} รายการ`:''}${esc(dTxt)}</span> <span class="mut">— ตรวจและแก้ไขก่อนบันทึก</span>`);
+ }catch(err){aiMsg(`<span style="color:var(--bad);font-weight:600">อ่านไฟล์ไม่สำเร็จ</span> <span class="mut">${esc(err&&err.code==='not_granted'?'ยังไม่ได้อนุญาตให้อ่านไฟล์':err&&err.code==='rate_limited'?'ใช้งานถี่เกินไป รอสักครู่แล้วลองใหม่':(err&&err.message)||'ลองถ่ายรูปให้ชัดขึ้นแล้วลองใหม่')}</span>`)}};
+
+/* ---------- receiving ---------- */
+let rc=null,qs=false;
+function showPick(){$('#recvPick').classList.remove('hide');$('#recvDo').classList.add('hide');
+ const w=pos.filter(p=>p.status==='wait').slice().reverse();
+ $('#pickList').innerHTML=w.length?w.map(p=>`<button class="po" data-id="${p.id}"><div class="r1"><b>${esc(p.no)}</b><span class="tag t-wait">${p.items.length} รายการ</span></div><div>${esc(p.sup)}</div><div class="mut">${p.ref?'เลขต้นทาง '+esc(p.ref)+' · ':''}${thDate(p.date)}</div></button>`).join(''):'<div class="empty card">ไม่มีใบสั่งซื้อที่รอรับเข้า</div>';
+ $('#pickList').querySelectorAll('.po').forEach(b=>b.onclick=()=>startRecv(b.dataset.id))}
+function startRecv(id){const p=pos.find(x=>x.id===id);rc=JSON.parse(JSON.stringify(p));rc.items.forEach(i=>{if(p.status==='wait'){i.st=null;i.got=null}});
+ $('#recvPick').classList.add('hide');$('#recvDo').classList.remove('hide');renderRc();window.scrollTo(0,0)}
+$('#backRecv').onclick=showPick;
+function renderRc(){const done=rc.items.filter(i=>i.st).length,n=rc.items.length;
+ $('#rcTitle').textContent='รับเข้า '+rc.no;
+ $('#rcHead').innerHTML=`<div class="r"><b>${esc(rc.sup)}</b>${rc.ref?`<span class="tag t-wait">${esc(rc.ref)}</span>`:''}</div><div class="mut">สั่งเมื่อ ${thDate(rc.date)} · ตรวจแล้ว ${done}/${n} รายการ</div><div class="prog"><i style="width:${n?done/n*100:0}%"></i></div>`;
+ $('#quickBtn').lastChild.textContent=done&&done<n?'ตรวจต่อ ('+(n-done)+' รายการ)':done===n?'ตรวจใหม่ทั้งหมด':'ตรวจอย่างรวดเร็ว';
+ $('#rcItems').innerHTML=rc.items.map((it,i)=>`<button class="rit" data-i="${i}">${thumb(it)}<div><div style="font-weight:600">${esc(it.name)}</div><div class="q">สั่ง ${it.qty} ${esc(it.unit)}</div></div>${it.st?`<span class="tag ${it.st==='full'?'t-done':it.st==='part'?'t-short':'t-none'}">${it.st==='full'?'ครบ':it.st==='part'?'ได้ '+it.got:'ไม่ได้รับ'}</span>`:'<span class="tag" style="background:#f1f4f8;color:var(--mut)">ยังไม่ตรวจ</span>'}</button>`).join('');
+ $('#rcItems').querySelectorAll('.rit').forEach(b=>b.onclick=()=>{qs=false;checkItem(+b.dataset.i)})}
+$('#quickBtn').onclick=()=>{const n=rc.items.length,done=rc.items.filter(i=>i.st).length;if(done===n)rc.items.forEach(i=>{i.st=null;i.got=null});qs=true;const f=rc.items.findIndex(i=>!i.st);checkItem(f<0?0:f)};
+function nextAfter(i){renderRc();if(!qs){closeSheet();return}const nx=rc.items.findIndex((x,k)=>k>i&&!x.st),any=nx<0?rc.items.findIndex(x=>!x.st):nx;if(any<0){qs=false;summary()}else checkItem(any)}
+function checkItem(i){const it=rc.items[i],n=rc.items.length;
+ openSheet(`<div class="qc"><div class="step">รายการที่ ${i+1} / ${n}</div>${thumb(it,'thumb big')}<div class="nm">${esc(it.name)}</div><div class="qty">สั่ง <b>${it.qty}</b> ${esc(it.unit)}</div>
+ <div class="qbtns" id="qMain"><button class="q-ok" id="qOk">✓ ได้ครบ ${it.qty} ${esc(it.unit)}</button><button class="q-part" id="qPart">ได้ไม่ครบ</button><button class="q-none" id="qNone">✕ ไม่ได้รับ</button></div>
+ <div id="qNum" class="hide"><label for="qIn">ได้รับจริงกี่ ${esc(it.unit||'หน่วย')}</label><div class="num"><button id="qM" aria-label="ลด">−</button><input id="qIn" type="number" inputmode="decimal" min="0" step="any"><button id="qP" aria-label="เพิ่ม">+</button></div>
+ <div class="row2" style="margin:0"><button class="b-ghost" id="qBack">ย้อนกลับ</button><button class="b-pri" id="qConf">ยืนยัน</button></div></div>
+ <div class="row2"><button class="b-ghost" id="qPrev" ${i===0?'disabled style="opacity:.4"':''}>← ก่อนหน้า</button><button class="b-ghost" id="qStop">${qs?'หยุดตรวจ':'ปิด'}</button></div></div>`);
+ const set=(st,got)=>{it.st=st;it.got=got;nextAfter(i)};
+ $('#qOk').onclick=()=>set('full',it.qty);$('#qNone').onclick=()=>set('none',0);
+ $('#qPart').onclick=()=>{$('#qMain').classList.add('hide');$('#qNum').classList.remove('hide');$('#qIn').value=it.st==='part'?it.got:'';$('#qIn').focus()};
+ $('#qBack').onclick=()=>{$('#qNum').classList.add('hide');$('#qMain').classList.remove('hide')};
+ $('#qM').onclick=()=>{$('#qIn').value=Math.max(0,(parseFloat($('#qIn').value)||0)-1)};
+ $('#qP').onclick=()=>{$('#qIn').value=(parseFloat($('#qIn').value)||0)+1};
+ $('#qConf').onclick=()=>{const v=parseFloat($('#qIn').value);if(!(v>=0)){toast('ใส่จำนวนที่ได้รับ');return}
+  if(v>=it.qty){set('full',it.qty)}else if(v===0){set('none',0)}else set('part',v)};
+ $('#qPrev').onclick=()=>{if(i>0)checkItem(i-1)};$('#qStop').onclick=()=>{qs=false;closeSheet()}}
+function summary(){const f=rc.items.filter(i=>i.st==='full').length,p=rc.items.filter(i=>i.st==='part').length,z=rc.items.filter(i=>i.st==='none').length;
+ openSheet(`<h3>ตรวจครบทุกรายการแล้ว</h3><div class="stats" style="margin-bottom:10px"><div><b style="color:var(--ok)">${f}</b><span>ได้ครบ</span></div><div><b style="color:var(--warn)">${p}</b><span>ไม่ครบ</span></div><div><b style="color:var(--bad)">${z}</b><span>ไม่ได้รับ</span></div></div>
+ ${rc.items.filter(i=>i.st!=='full').map(i=>`<div class="sumr"><span>${esc(i.name)}</span><span>${i.st==='part'?`ได้ ${i.got}/${i.qty}`:'ไม่ได้รับ'} ${esc(i.unit)}</span></div>`).join('')}
+ <div style="margin-top:12px"><label for="sBy">ผู้ตรวจรับ</label><input id="sBy" placeholder="ชื่อพนักงาน" value="${esc(lastBy())}"></div>
+ <div class="row2"><button class="b-ghost" id="sEdit">กลับไปแก้</button><button class="b-pri" id="sSave">บันทึกการรับเข้า</button></div>`);
+ $('#sEdit').onclick=closeSheet;$('#sSave').onclick=()=>commit($('#sBy').value.trim())}
+const lastBy=()=>{try{return localStorage.getItem(KEY+'_by')||short(myEmail)}catch(e){return short(myEmail)}};
+$('#finishRecv').onclick=()=>{const left=rc.items.filter(i=>!i.st).length;if(left){toast('ยังเหลือ '+left+' รายการที่ยังไม่ตรวจ');return}summary()};
+function commit(by){try{localStorage.setItem(KEY+'_by',by)}catch(e){}
+ const d=new Date();rc.recvAt=d.toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});rc.recvBy=by;
+ rc.status=rc.items.every(i=>i.st==='full')?'done':'short';
+ /* บวกจำนวนที่ได้จริงเข้าสต็อกวัตถุดิบ ถ้าตรวจรับซ้ำ บวกเฉพาะส่วนต่างจากครั้งก่อน */
+ const prev=rc.stocked||{},now={},inc={};
+ rc.items.forEach(i=>{const id=i.ing&&ings[i.ing]?i.ing:'';if(!id)return;const g=+i.got||0;now[i.id]={ing:id,q:g};
+  const was=prev[i.id]&&prev[i.id].ing===id?+prev[i.id].q||0:0;if(g-was)inc[id]=(inc[id]||0)+(g-was)});
+ Object.entries(prev).forEach(([k,v])=>{if(!now[k]&&v&&v.ing&&ings[v.ing])inc[v.ing]=(inc[v.ing]||0)-(+v.q||0)});
+ const upd={};Object.entries(inc).forEach(([id,n])=>{if(n)upd[id]={bal:increment(n),balAt:Date.now()}});
+ if(Object.keys(upd).length)W(setDoc(STK(),{items:upd},{merge:true}));
+ const nStock=Object.keys(upd).length;
+ W(updateDoc(PD(rc.id),{items:rc.items.map(({price,...i})=>i),status:rc.status,recvAt:rc.recvAt,recvBy:rc.recvBy,recvEmail:myEmail,stocked:now}));closeSheet();toast((rc.status==='done'?'รับเข้าครบแล้ว ✓':'บันทึกแล้ว — รับไม่ครบ')+(nStock?' · อัปเดตสต็อก '+nStock+' รายการ':''));filt='all';go(role==='owner'?'list':'recv')}
+
+/* ---------- roles ---------- */
+/* เจ้าของร้าน / ผู้จัดการ (จาก settings/stock) = โหมดเจ้าของ · บัญชีอื่น = พนักงาน รับเข้าอย่างเดียว */
+let role='staff';
+const SL=KEY+'_staffLock';
+const staffLock=()=>{try{return localStorage.getItem(SL)===(shop_id||'')}catch(e){return false}};
+const setLock=on=>{try{on?localStorage.setItem(SL,shop_id):localStorage.removeItem(SL)}catch(e){}};
+const setRole=r=>{role=r;setLock(r==='staff'&&ownerAcct())};
+const getPin=()=>pinHash;
+const putPin=v=>{pinHash=v||'';W(setDoc(PSET(),{pin:v||deleteField()},{merge:true}))};
+async function hash(s){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('kka:'+s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return'p:'+s}}
+function gate(msg,login){['list','form','recv'].forEach(k=>$('#v-'+k).classList.add('hide'));$('#v-lock').classList.remove('hide');
+ $('#gMsg').textContent=msg;$('#gLogin').classList.toggle('hide',!login);document.body.classList.add('staff');$('#roleBtn').classList.add('hide');closeSheet()}
+/* PIN keypad: mode 'enter' checks the saved PIN, 'set' asks for a new one twice */
+let pin={buf:'',mode:'enter',first:'',ok:null,busy:false};
+const T={enter:['กรอกรหัส PIN 6 หลัก','เพื่อเข้าโหมดเจ้าของร้าน'],set:['ตั้งรหัส PIN 6 หลัก','ใช้สลับกลับเป็นเจ้าของ อย่าบอกพนักงาน'],again:['กรอก PIN อีกครั้ง','เพื่อยืนยันรหัสใหม่']};
+function pinShow(t){$('#pTitle').textContent=T[t][0];$('#pSub').textContent=T[t][1];$('#pSub').style.color=''}
+function pinDots(){$('#pDots').querySelectorAll('i').forEach((d,i)=>d.classList.toggle('f',i<pin.buf.length))}
+function pinErr(msg){const d=$('#pDots');d.classList.add('err','shake');$('#pSub').textContent=msg;$('#pSub').style.color='var(--bad)';
+ pin.busy=true;setTimeout(()=>{d.classList.remove('err','shake');pin.buf='';pin.busy=false;pinDots()},500)}
+function pinSheet(onOk,forceSet){pin={buf:'',mode:(forceSet||!getPin())?'set':'enter',first:'',ok:onOk,busy:false};
+ closeSheet();pinShow(pin.mode);pinDots();$('#pForgot').classList.toggle('hide',pin.mode!=='enter');$('#pinOv').classList.remove('hide')}
+function pinClose(){$('#pinOv').classList.add('hide');pin.buf=''}
+async function pinFull(){const a=pin.buf;pin.busy=true;
+ if(pin.mode==='enter'){if(await hash(a)!==getPin()){pin.busy=false;pinErr('รหัสไม่ถูกต้อง ลองใหม่');return}}
+ else if(!pin.first){pin.first=a;pin.buf='';pin.busy=false;pinShow('again');pinDots();return}
+ else if(a!==pin.first){pin.first='';pin.busy=false;pinErr('รหัสไม่ตรงกัน เริ่มตั้งใหม่');setTimeout(()=>pinShow('set'),500);return}
+ else putPin(await hash(a));
+ pin.busy=false;const f=pin.ok;pinClose();f&&f()}
+function pinKey(k){if(pin.busy)return;
+ if(k==='back'){if(pin.mode==='set'&&pin.first){pin.first='';pin.buf='';pinShow('set');pinDots()}else pinClose();return}
+ if(k==='del'){pin.buf=pin.buf.slice(0,-1);pinDots();return}
+ if(/^\d$/.test(k)&&pin.buf.length<6){pin.buf+=k;pinDots();if(pin.buf.length===6)setTimeout(pinFull,120)}}
+$('#pPad').querySelectorAll('button').forEach(b=>b.onclick=()=>pinKey(b.dataset.k));
+document.addEventListener('keydown',e=>{if($('#pinOv').classList.contains('hide'))return;
+ if(/^\d$/.test(e.key))pinKey(e.key);else if(e.key==='Backspace')pinKey('del');else if(e.key==='Escape')pinKey('back')});
+$('#pForgot').onclick=()=>{pinClose();
+ openSheet(`<h3>ลืม PIN?</h3><p class="mut">PIN ใช้ร่วมกันทุกเครื่องของร้าน ให้เจ้าของร้านอีกคนเปิดแอพนี้ในเครื่องของตัวเอง แล้วกด "เจ้าของร้าน" มุมขวาบน → "เปลี่ยนรหัส PIN"</p><div class="row2" style="grid-template-columns:1fr"><button class="b-pri" id="fX">เข้าใจแล้ว</button></div>`);
+ $('#fX').onclick=closeSheet};
+$('#roleBtn').onclick=()=>{
+ if(role==='staff'&&ownerAcct()){pinSheet(()=>{setRole('owner');go('list')});return}
+ if(role==='staff'){openSheet(`<h3>พนักงานรับของ</h3><p class="mut">เข้าระบบด้วย ${esc(myEmail)}<br>บัญชีนี้ตรวจรับวัตถุดิบได้อย่างเดียว</p><div class="row2"><button class="b-ghost" id="rOut">ออกจากระบบ</button><button class="b-pri" id="rX">ปิด</button></div>`);
+  $('#rOut').onclick=()=>signOut(auth);$('#rX').onclick=closeSheet;return}
+ openSheet(`<h3>โหมดเจ้าของร้าน</h3><p class="mut" style="margin-top:-6px">${esc(myEmail)}</p><div class="qbtns">
+ <button class="q-ok" id="rStaff">ส่งเครื่องให้พนักงาน (โหมดรับเข้าอย่างเดียว)</button>
+ <button class="b-soft" id="rPin">${getPin()?'เปลี่ยนรหัส PIN':'ตั้งรหัส PIN'}</button><button class="b-ghost" id="rOut">ออกจากระบบ</button><button class="b-ghost" id="rX">ปิด</button></div>`);
+ const toStaff=()=>{setRole('staff');go('recv');toast('เปลี่ยนเป็นโหมดพนักงานแล้ว')};
+ $('#rStaff').onclick=()=>{closeSheet();if(getPin())toStaff();else pinSheet(toStaff,true)};
+ $('#rPin').onclick=()=>getPin()?pinSheet(()=>pinSheet(()=>toast('เปลี่ยน PIN แล้ว'),true)):pinSheet(()=>toast('ตั้ง PIN แล้ว'),true);
+ $('#rOut').onclick=()=>{setLock(false);signOut(auth)};$('#rX').onclick=closeSheet};
+
+/* ---------- data + sign-in ---------- */
+function stopAll(){stops.forEach(f=>{try{f()}catch(e){}});stops=[]}
+let pricesOn=false;
+function listen(){stopAll();raw=[];prices={};pricesOn=false;
+ stops.push(onSnapshot(PC(),sn=>{raw=sn.docs.map(x=>({...x.data(),id:x.id}));merge()},fail));
+ stops.push(onSnapshot(PSET(),sn=>{pinHash=(sn.data()||{}).pin||''},()=>{}));
+ stops.push(onSnapshot(STK(),sn=>{const d=sn.data()||{};managers=d.managers||[];ings=d.items||{};applyRole()},()=>{applyRole()}));}
+function applyRole(){
+ if(ownerAcct()&&!pricesOn){pricesOn=true;stops.push(onSnapshot(PRICE(),sn=>{prices=(sn.data()||{}).p||{};merge()},()=>{}))}
+ const r=ownerAcct()&&!staffLock()?'owner':'staff';
+ if(r!==role||$('#v-lock').classList.contains('hide')===false){role=r;go(r==='owner'?'list':'recv')}}
+async function resolveShop(){const key='pos.shop.'+me;let id=me;
+ try{const inv=myEmail?await getDoc(INV(myEmail)):null;if(inv&&inv.exists()&&inv.data().owner)id=inv.data().owner;try{localStorage.setItem(key,id)}catch(e){}}
+ catch(e){try{id=localStorage.getItem(key)||me}catch(x){}}
+ return id}
+function start(base){const cfg={...base};
+ if(/\.(web\.app|firebaseapp\.com)$/.test(location.hostname))cfg.authDomain=location.hostname;
+ const app=initializeApp(cfg);auth=getAuth(app);
+ fs=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
+ const prov=new GoogleAuthProvider();prov.setCustomParameters({prompt:'select_account'});
+ $('#gLogin').onclick=async()=>{if(!navigator.onLine)return gate('ต้องต่อเน็ตเพื่อเข้าสู่ระบบ',true);
+  try{await signInWithPopup(auth,prov)}catch(e){const c=e.code||'';
+   if(/popup-blocked/.test(c))gate('เบราว์เซอร์บล็อกหน้าต่างเข้าสู่ระบบ กดปุ่มอีกครั้ง',true);
+   else if(/popup-closed|cancelled-popup/.test(c))gate('ยังไม่ได้เข้าสู่ระบบ กดปุ่มอีกครั้ง',true);
+   else if(/unauthorized-domain/.test(c))gate('ยังไม่ได้อนุญาตโดเมนนี้ใน Firebase: เพิ่ม '+location.hostname+' ที่ Authentication → Settings → Authorized domains',true);
+   else gate('เข้าสู่ระบบไม่สำเร็จ: '+c,true)}};
+ onAuthStateChanged(auth,u=>{stopAll();raw=[];pos=[];prices={};managers=[];shop_id=null;pinHash='';
+  if(!u){me=null;gate('เข้าสู่ระบบด้วยบัญชี Google เดียวกับที่ใช้ในระบบ POS',true);return}
+  me=u.uid;myEmail=(u.email||'').toLowerCase();gate('กำลังโหลดข้อมูลร้าน...',false);
+  resolveShop().then(id=>{if(me!==u.uid)return;shop_id=id;listen();applyRole()})})}
+
+/* ---------- preview (Claude only): sample data + role switch ---------- */
+if(PREVIEW){const {D}=window.__mock,t=Date.now(),d=today();
+ D.set('users/owner/purchases/a1',{no:'PO-0001',src:'company',sup:'บจก. แป้งไทยรุ่งเรือง',ref:'SO-2026-1187',date:d,note:'',status:'wait',created:t-2e5,items:[
+  {id:'i1',name:'แป้งขนมปัง',qty:10,unit:'ถุง 1 กก.',img:'',ing:'g0'},{id:'i2',name:'เนยจืด',qty:4,unit:'ก้อน 1 กก.',img:'',ing:'g1'},{id:'i3',name:'ยีสต์แห้ง',qty:3,unit:'ห่อ 500 ก.',img:'',ing:'g2'},{id:'i4',name:'น้ำตาลทราย',qty:5,unit:'ถุง 1 กก.',img:'',ing:'g3'}]});
+ D.set('users/owner/purchases/a2',{no:'PO-0002',src:'local',sup:'ร้านป้าแดง ตลาดเช้า',ref:'',date:d,note:'',status:'wait',created:t-1e5,items:[
+  {id:'j1',name:'ไข่ไก่ เบอร์ 2',qty:3,unit:'แผง',img:''},{id:'j2',name:'นมสด',qty:6,unit:'ขวด 2 ลิตร',img:''}]});
+ D.set('users/owner/settings/purchaseprices',{p:{a1:{disc:{type:'baht',val:50},items:{i1:42,i2:310,i3:120,i4:28}},a2:{disc:{type:'baht',val:0},items:{j1:125,j2:96}}}});
+ D.set('users/owner/settings/stock',{managers:['partner@example.com'],items:{g0:{name:'แป้งขนมปัง',unit:'ถุง 1 กก.',cat:'แป้ง',order:1,bal:3},g1:{name:'เนยจืด',unit:'ก้อน 1 กก.',cat:'เนยนม',order:2,bal:1},g2:{name:'ยีสต์แห้ง',unit:'ห่อ 500 ก.',cat:'แป้ง',order:3},g3:{name:'น้ำตาลทราย',unit:'ถุง 1 กก.',cat:'แป้ง',order:4,bal:2}}});
+ D.set('invites/staff@example.com',{owner:'owner'});
+ document.body.insertAdjacentHTML('afterbegin','<div id="pv" style="background:#fff7e0;color:#7a5200;font-size:14px;padding:8px 16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">หน้าตัวอย่าง ข้อมูลจำลอง · เข้าด้วยบัญชี <button data-r="owner" class="b-soft" style="min-height:34px">เจ้าของร้าน</button><button data-r="staff" class="b-ghost" style="min-height:34px">พนักงาน</button></div>');
+ $('#pv').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;$('#pv').querySelectorAll('button').forEach(x=>x.className=x===b?'b-soft':'b-ghost');
+  window.__mock.setUser(b.dataset.r==='owner'?{uid:'owner',email:'owner@example.com'}:{uid:'staff1',email:'staff@example.com'})}}
+
+try{start(EMBED)}catch(e){console.error(e);gate('เปิดระบบไม่สำเร็จ: '+(e.code||e.message),false)}
+}
+</script>
+</body>
+</html>

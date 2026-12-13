@@ -282,7 +282,7 @@ const save=p=>Promise.resolve(p).catch(fail);
 const cq=k=>counts[k]&&typeof counts[k].qty==='number'?counts[k].qty:null;
 function itemsOf(s){
   if(s==='pos')return prods.filter(p=>p.stock!=null).map(p=>({key:'p_'+p.id,pid:p.id,name:p.name,unit:'',cat:p.cat||'',order:p.order||0,cur:Math.max(0,p.stock)}));
-  return Object.entries(ings).map(([id,v])=>({key:'i_'+id,id,name:v.name,unit:v.unit||'',cat:v.cat||'',order:v.order||0}))
+  return Object.entries(ings).map(([id,v])=>({key:'i_'+id,id,name:v.name,unit:v.unit||'',cat:v.cat||'',order:v.order||0,cur:typeof v.bal==='number'?+v.bal.toFixed(2):null}))
     .sort((a,b)=>a.cat.localeCompare(b.cat,'th')||a.order-b.order);
 }
 const tally=s=>{const a=itemsOf(s);return[a.filter(i=>cq(i.key)!==null).length,a.length]};
@@ -334,7 +334,7 @@ function renderCount(){
     r.classList.toggle('done',c);
     r.querySelector('.nm').textContent=it.name;
     const meta=r.querySelector('.meta');meta.textContent='';
-    const parts=[it.unit,it.cat,it.cur!=null?'ในระบบ '+fmt(it.cur):''].filter(Boolean).join(' · ');
+    const parts=[it.unit,it.cat,it.cur!=null?(seg==='ing'?'ควรเหลือ ':'ในระบบ ')+fmt(it.cur):''].filter(Boolean).join(' · ');
     if(parts)meta.append(parts+' · ');
     const st=document.createElement('span');st.className='st';
     st.textContent=c?'นับแล้ว'+(cc.at?' '+hm(cc.at)+' น.':'')+(cc.by?' โดย '+(cc.by===myEmail?'คุณ':short(cc.by)):''):'ยังไม่นับ';
@@ -360,7 +360,7 @@ function renderCount(){
 function renderSetup(){
   const arr=itemsOf('ing');
   $('#pTitle').textContent='วัตถุดิบทั้งหมด ('+arr.length+')';
-  $('#plist').innerHTML=arr.length?arr.map(it=>'<div class="pi"><div class="info"><b>'+esc(it.name)+'</b><span class="meta">'+esc([it.unit,it.cat].filter(Boolean).join(' · ')||'—')+'</span></div><button data-ed="'+esc(it.id)+'">แก้ไข</button></div>').join(''):'<p>ยังไม่มีรายการ เพิ่มได้จากด้านบน</p>';
+  $('#plist').innerHTML=arr.length?arr.map(it=>'<div class="pi"><div class="info"><b>'+esc(it.name)+'</b><span class="meta">'+esc([it.unit,it.cat,it.cur!=null?'คงเหลือ '+fmt(it.cur):''].filter(Boolean).join(' · ')||'—')+'</span></div><button data-ed="'+esc(it.id)+'">แก้ไข</button></div>').join(''):'<p>ยังไม่มีรายการ เพิ่มได้จากด้านบน</p>';
   $('#cats').innerHTML=[...new Set(arr.map(i=>i.cat).filter(Boolean))].map(c=>'<option>'+esc(c)+'</option>').join('');
   if(isOwner())$('#mgList').innerHTML=members.length?members.map(em=>'<label class="mg"><input type="checkbox" data-em="'+esc(em)+'"'+(managers.includes(em)?' checked':'')+'><span>'+esc(em)+'</span></label>').join(''):'<p>ยังไม่มีสมาชิกร้าน เพิ่มอีเมลพนักงานได้ที่เมนูสมาชิกใน POS</p>';
 }
@@ -448,8 +448,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden)closeM()
 
 function openEdit(id){
   const it=ings[id];if(!it||!isMgr())return;
-  openM('<h3>แก้ไขวัตถุดิบ</h3><label>ชื่อ<input id="eN" value="'+esc(it.name)+'"></label><label>หน่วย<input id="eU" list="units" value="'+esc(it.unit)+'"></label><label>หมวด<input id="eC" list="cats" value="'+esc(it.cat)+'"></label><div class="acts"><button class="btn" id="eS">บันทึก</button><button class="btn ghost" data-x>ยกเลิก</button><button class="btn red" id="eD">ลบ</button></div>');
-  $('#eS').onclick=()=>{const n=$('#eN').value.trim();if(!n)return;const v={...it,name:n,unit:$('#eU').value.trim(),cat:$('#eC').value.trim()};ings[id]=v;save(setDoc(ST(),{items:{[id]:v}},{merge:true}));refresh();closeM()};
+  openM('<h3>แก้ไขวัตถุดิบ</h3><label>ชื่อ<input id="eN" value="'+esc(it.name)+'"></label><label>หน่วย<input id="eU" list="units" value="'+esc(it.unit)+'"></label><label>หมวด<input id="eC" list="cats" value="'+esc(it.cat)+'"></label><label>ยอดคงเหลือตอนนี้ (เว้นว่างได้)<input id="eB" inputmode="decimal" value="'+(typeof it.bal==='number'?esc(fmt(it.bal)):'')+'"></label><p style="font-size:13px;margin:0">รับวัตถุดิบเข้าจากแอพสั่งซื้อ ระบบจะบวกยอดนี้ให้เอง</p><div class="acts"><button class="btn" id="eS">บันทึก</button><button class="btn ghost" data-x>ยกเลิก</button><button class="btn red" id="eD">ลบ</button></div>');
+  $('#eS').onclick=()=>{const n=$('#eN').value.trim();if(!n)return;const v={...it,name:n,unit:$('#eU').value.trim(),cat:$('#eC').value.trim()};const bs=$('#eB').value.trim();if(bs===''){delete v.bal}else if(isFinite(+bs)){v.bal=+bs;v.balAt=Date.now()}ings[id]=v;save(setDoc(ST(),{items:{[id]:{...v,bal:'bal' in v?v.bal:deleteField()}}},{merge:true}));refresh();closeM()};
   $('#eD').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='กดอีกครั้งเพื่อลบ';return}
     delete ings[id];save(setDoc(ST(),{items:{[id]:deleteField()}},{merge:true}));
     if(counts['i_'+id]){delete counts['i_'+id];save(setDoc(CT(),{c:{['i_'+id]:deleteField()}},{merge:true}))}
@@ -464,7 +464,7 @@ function summary(){
     L.push('','== '+title+' ==');
     for(const it of arr){const q=cq(it.key);if(q===null)continue;by.add(counts[it.key].by);
       let line='- '+it.name+': '+fmt(q)+(it.unit?' '+it.unit:'');
-      if(it.cur!=null&&q!==it.cur)line+=' (ในระบบ '+fmt(it.cur)+', '+(q>it.cur?'เกิน ':'ขาด ')+fmt(Math.abs(q-it.cur))+')';
+      if(it.cur!=null&&q!==it.cur)line+=' ('+(s==='ing'?'ควรเหลือ ':'ในระบบ ')+fmt(it.cur)+', '+(q>it.cur?'เกิน ':'ขาด ')+fmt(Math.abs(q-it.cur))+')';
       L.push(line)}
     const todo=arr.filter(i=>cq(i.key)===null);
     if(todo.length)L.push('ยังไม่นับ ('+todo.length+'): '+todo.map(i=>i.name).join(', '));
@@ -476,12 +476,20 @@ function summary(){
 $('#sumB').onclick=()=>{
   const txt=summary();
   const pend=itemsOf('pos').filter(i=>{const q=cq(i.key);return q!==null&&q!==i.cur});
-  openM('<h3>สรุปผลการนับ</h3><pre id="sumT"></pre><div class="acts"><button class="btn" id="cpB">คัดลอกข้อความ</button>'+(isMgr()?'<button class="btn ghost" id="posB"'+(pend.length?'':' disabled')+'>อัปเดตสต็อก POS ('+pend.length+')</button>':'')+'<button class="btn ghost" data-x>ปิด</button></div><p id="cpM" style="font-size:14px"></p>');
+  const ipend=itemsOf('ing').filter(i=>{const q=cq(i.key);return q!==null&&q!==i.cur});
+  openM('<h3>สรุปผลการนับ</h3><pre id="sumT"></pre><div class="acts"><button class="btn" id="cpB">คัดลอกข้อความ</button>'+(isMgr()?'<button class="btn ghost" id="posB"'+(pend.length?'':' disabled')+'>อัปเดตสต็อก POS ('+pend.length+')</button>':'')+(isMgr()?'<button class="btn ghost" id="ingB"'+(ipend.length?'':' disabled')+'>อัปเดตยอดวัตถุดิบ ('+ipend.length+')</button>':'')+'<button class="btn ghost" data-x>ปิด</button></div><p id="cpM" style="font-size:14px"></p>');
   $('#sumT').textContent=txt;
   $('#cpB').onclick=()=>{
     const ok=()=>{$('#cpM').textContent='คัดลอกแล้ว วางใน LINE หรือโน้ตได้เลย'};
     const fb=()=>{const r=document.createRange();r.selectNodeContents($('#sumT'));const s=getSelection();s.removeAllRanges();s.addRange(r);$('#cpM').textContent='เลือกข้อความให้แล้ว กดค้างเพื่อคัดลอก'};
     try{navigator.clipboard.writeText(txt).then(ok,fb)}catch(e){fb()}
+  };
+  const ib=$('#ingB');
+  if(ib)ib.onclick=()=>{
+    openM('<h3>อัปเดตยอดคงเหลือวัตถุดิบ?</h3><p>ยอดของวัตถุดิบ '+ipend.length+' รายการจะเปลี่ยนเป็นจำนวนที่นับได้ แล้วเริ่มบวกยอดรับเข้าจากตรงนี้</p><pre id="il"></pre><div class="acts"><button class="btn" id="iY">อัปเดตเลย</button><button class="btn ghost" data-x>ยกเลิก</button></div>');
+    $('#il').textContent=ipend.map(i=>i.name+': '+(i.cur==null?'–':fmt(i.cur))+' → '+fmt(cq(i.key))+(i.unit?' '+i.unit:'')).join('\n');
+    $('#iY').onclick=()=>{const t=Date.now(),u={};for(const i of ipend)u[i.id]={bal:cq(i.key),balAt:t};
+      save(setDoc(ST(),{items:u},{merge:true}).then(()=>toast('อัปเดตยอดวัตถุดิบแล้ว '+ipend.length+' รายการ')));closeM()};
   };
   const pb=$('#posB');
   if(pb)pb.onclick=()=>{
@@ -553,7 +561,7 @@ if(PREVIEW){
   const {D}=window.__mock,t=Date.now();
   [['ขนมปังเนยสด','ขนมปัง',12],['ขนมปังลูกเกด','ขนมปัง',8],['ทองม้วนกรอบ','ขนมแห้ง',15],['คุกกี้เนยสด','ขนมแห้ง',10],['ชาเย็น','เครื่องดื่ม',null],['น้ำดื่ม 600 ml','เครื่องดื่ม',24]]
     .forEach(([n,c,s],i)=>D.set('users/owner/products/p'+i,{name:n,cat:c,stock:s,price:20,order:t+i}));
-  const ing={};[['แป้งขนมปัง','ถุง','แป้ง'],['เนยสด','ก้อน','เนยนม'],['นมข้นจืด','กระป๋อง','เนยนม'],['แก้วพลาสติก 16 oz','แถว','บรรจุภัณฑ์']].forEach(([n,u,c],i)=>ing['g'+i]={name:n,unit:u,cat:c,order:t+i});
+  const ing={};[['แป้งขนมปัง','ถุง','แป้ง'],['เนยสด','ก้อน','เนยนม'],['นมข้นจืด','กระป๋อง','เนยนม'],['แก้วพลาสติก 16 oz','แถว','บรรจุภัณฑ์']].forEach(([n,u,c],i)=>ing['g'+i]={name:n,unit:u,cat:c,order:t+i,...(i<2?{bal:[5,2][i]}:{})});
   D.set('users/owner/settings/stock',{items:ing,managers:['partner@example.com']});
   D.set('users/owner/settings/members',{emails:['partner@example.com','staff@example.com']});
   D.set('users/owner/settings/stockcount',{c:{p_p0:{qty:10,at:t-9e5,by:'staff@example.com'},p_p2:{qty:15,at:t-6e5,by:'staff@example.com'},i_g0:{qty:3,at:t-3e5,by:'staff@example.com'}}});
