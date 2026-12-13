@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>เช็คสต็อก</title>
-<meta name="claude:search" content="แอพเช็คสต็อกของร้าน เชื่อมกับระบบ POS บน Firebase นับได้ทั้งสินค้าหน้าร้านจาก POS และวัตถุดิบหลังร้านที่เจ้าของร้านใส่ชื่อไว้ พนักงานเดินนับและกรอกจำนวนจริง เจ้าของร้านยืนยันเพื่ออัปเดตสต็อกใน POS โทนสีน้ำเงินอ่อน โหมดสว่าง คล้ายใบนับสต็อกหรือ stock count checklist มีโหมดนับเร็วทีละรายการด้วยปุ่มตัวเลขใหญ่ และตั้ง safety stock จำนวนขั้นต่ำเพื่อเตือนของใกล้หมด">
+<meta name="claude:search" content="แอพเช็คสต็อกของร้าน เชื่อมกับระบบ POS บน Firebase นับได้ทั้งสินค้าหน้าร้านจาก POS และวัตถุดิบหลังร้านที่เจ้าของร้านใส่ชื่อไว้ พนักงานเดินนับและกรอกจำนวนจริง เจ้าของร้านยืนยันเพื่ออัปเดตสต็อกใน POS โทนสีน้ำเงินอ่อน โหมดสว่าง คล้ายใบนับสต็อกหรือ stock count checklist เจ้าของร้านส่งเครื่องให้พนักงานแล้วล็อกด้วย PIN ได้ มีโหมดนับเร็วทีละรายการด้วยปุ่มตัวเลขใหญ่ และตั้ง safety stock จำนวนขั้นต่ำเพื่อเตือนของใกล้หมด">
 <meta name="theme-color" content="#cfe5ff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="เช็คสต็อก">
@@ -51,7 +51,24 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .top{background:var(--band);padding:18px 0 18px;padding-top:max(18px,env(safe-area-inset-top))}
 .top h1{margin:0;font-size:clamp(32px,8vw,44px);line-height:1.05;font-weight:700}
 .top .sub{display:flex;flex-wrap:wrap;gap:2px 14px;color:var(--mut);font-size:14px;margin-top:6px}
-.role{font-weight:600;color:var(--pri-d)}
+.hrow{display:flex;align-items:center;gap:12px;justify-content:space-between}
+.rbtn{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:12px;border:0;background:rgba(255,255,255,.7);color:var(--pri-d);font-weight:600;font-size:15px;flex:none}
+.m .qbtns{display:grid;gap:8px}
+.btn.green{background:#1f9d6b}
+#pinOv{position:fixed;inset:0;z-index:35;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px 16px;overflow:auto}
+.pcard{background:#fff;border:1.5px solid var(--line);border-radius:28px;padding:28px 22px 22px;width:100%;max-width:420px;text-align:center}
+.pcard h3{font-size:22px;margin:14px 0 4px;line-height:1.3}
+.pcard .sub{color:var(--mut);font-size:15px;min-height:24px}
+.dots{display:flex;justify-content:center;gap:14px;margin:20px 0 22px}
+.dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--pri);transition:background .1s}
+.dots i.f{background:var(--pri)}
+.dots.err i{border-color:#b42318}.dots.err i.f{background:#b42318}
+.dots.shake{animation:sh .4s}
+@keyframes sh{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.pad button{min-height:62px;border-radius:16px;border:0;background:var(--soft);color:var(--pri-d);font-size:26px;font-weight:600}
+.pad button.fn{background:none;font-size:16px;font-weight:500}
+.forgot{background:none;border:0;color:var(--pri-d);text-decoration:underline;font-size:16px;margin-top:14px;min-height:44px}
 .top .sub button{border:0;background:none;color:var(--pri-d);text-decoration:underline;padding:0;font-size:14px}
 .prog{display:flex;align-items:flex-end;gap:14px;margin-top:16px}
 .big{font-size:clamp(40px,12vw,60px);font-weight:700;line-height:1}
@@ -65,8 +82,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 </style>
 <header class="top">
   <div class="wrap">
-    <h1>เช็คสต็อก</h1>
-    <div class="sub"><span id="today"></span><span id="role" class="role"></span><span id="who"></span><button id="out">ออกจากระบบ</button></div>
+    <div class="hrow"><h1>เช็คสต็อก</h1><button class="rbtn" id="roleBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span id="role"></span></button></div>
+    <div class="sub"><span id="today"></span><span id="who"></span></div>
     <div class="prog"><div class="big" id="cnt">0<small>/0</small></div><div class="lbl" id="cntLbl">รายการที่นับแล้ว</div></div>
     <div class="bar"><i id="barI"></i></div>
     <nav class="tabs" id="tabs" role="tablist" hidden>
@@ -253,6 +270,14 @@ textarea{padding:10px 12px;min-height:120px;resize:vertical;line-height:1.5}
   </div>
   <div class="qdone" id="qDone" hidden><h2>นับเสร็จแล้ว</h2><p id="qDoneT" style="margin:0;color:var(--mut)"></p><button class="btn" id="qDoneB">กลับหน้ารายการ</button></div>
 </div></div>
+<div id="pinOv" hidden><div class="pcard">
+ <svg width="60" height="60" viewBox="0 0 64 64" aria-hidden="true"><rect x="12" y="28" width="40" height="30" rx="7" fill="#2f83e8"/><path d="M20 28v-7a12 12 0 0 1 24 0v7" fill="none" stroke="#9cc7f2" stroke-width="6" stroke-linecap="round"/><circle cx="32" cy="41" r="4.5" fill="#fff"/><rect x="30" y="43" width="4" height="8" rx="2" fill="#fff"/></svg>
+ <h3 id="pTitle">กรอกรหัส PIN 6 หลัก</h3>
+ <div class="sub" id="pSub">เพื่อเข้าโหมดเจ้าของร้าน</div>
+ <div class="dots" id="pDots"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+ <div class="pad" id="pPad"><button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button class="fn" data-k="back">← กลับ</button><button data-k="0">0</button><button class="fn" data-k="del">⌫ ลบ</button></div>
+ <button class="forgot" id="pForgot">ลืม PIN?</button>
+</div></div>
 <div class="toast" id="toast" hidden></div>
 
 <script type="module">
@@ -318,8 +343,17 @@ const ST=()=>doc(fs,'users',shop_id,'settings','stock');
 const CT=()=>doc(fs,'users',shop_id,'settings','stockcount');
 const MB=()=>doc(fs,'users',shop_id,'settings','members');
 const INV=e=>doc(fs,'invites',e);
-const isOwner=()=>!!me&&shop_id===me;
-const isMgr=()=>isOwner()||managers.includes(myEmail);
+/* บทบาทแบบเดียวกับแอพสั่งซื้อและรับวัตถุดิบ:
+   บัญชีเจ้าของร้าน/ผู้จัดการ = โหมดเจ้าของร้าน กด "ส่งเครื่องให้พนักงาน" แล้วเครื่องนี้จะเป็นโหมดนับอย่างเดียว
+   กลับเป็นเจ้าของร้านต้องใส่ PIN 6 หลัก (PIN เดียวกับแอพสั่งซื้อ ใช้ร่วมกันทุกเครื่อง) */
+const PSET=()=>doc(fs,'users',shop_id,'settings','purchase');
+const SL='kka_stock_staffLock';
+const ownerAcct=()=>!!me&&(shop_id===me||managers.includes(myEmail));
+const staffLock=()=>{try{return localStorage.getItem(SL)===(shop_id||'')}catch(e){return false}};
+const setLock=on=>{try{on?localStorage.setItem(SL,shop_id):localStorage.removeItem(SL)}catch(e){}};
+let pinHash='';
+const isOwner=()=>!!me&&shop_id===me&&!staffLock();
+const isMgr=()=>ownerAcct()&&!staffLock();
 
 function fail(e){
   console.error(e);
@@ -366,7 +400,7 @@ function setQty(k,v,now){
 function refresh(){
   if(!shop_id)return;
   const mgr=isMgr();
-  $('#role').textContent=mgr?(isOwner()?'เจ้าของร้าน':'ผู้จัดการรายการ'):'พนักงานนับ';
+  $('#role').textContent=mgr?'เจ้าของร้าน':'พนักงานนับ';$('#who').hidden=!mgr;
   $('#tabs').hidden=!mgr;$('#resetB').hidden=!mgr;$('#mgCard').hidden=!isOwner();
   if(!mgr&&!$('#vSetup').hidden)showTab('count');
   const [dp,tp]=tally('pos'),[di,ti]=tally('ing');
@@ -653,6 +687,46 @@ $('#resetB').onclick=()=>{
   $('#rY').onclick=()=>{for(const k in timers){clearTimeout(timers[k]);delete timers[k]}counts={};save(setDoc(CT(),{c:{},resetAt:Date.now()}));refresh();closeM()};
 };
 
+/* ---------- PIN + สลับโหมด ---------- */
+async function hash(x){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('kka:'+x));return[...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,'0')).join('')}catch(e){return'p:'+x}}
+const putPin=v=>{pinHash=v||'';save(setDoc(PSET(),{pin:v||deleteField()},{merge:true}))};
+let pin={buf:'',mode:'enter',first:'',ok:null,busy:false};
+const PT={enter:['กรอกรหัส PIN 6 หลัก','เพื่อเข้าโหมดเจ้าของร้าน'],set:['ตั้งรหัส PIN 6 หลัก','ใช้สลับกลับเป็นโหมดเจ้าของร้าน (ใช้ร่วมกับแอพสั่งซื้อ)'],again:['กรอก PIN อีกครั้ง','เพื่อยืนยัน']};
+function pinShow(t){$('#pTitle').textContent=PT[t][0];$('#pSub').textContent=PT[t][1];$('#pSub').style.color=''}
+function pinDots(){$('#pDots').querySelectorAll('i').forEach((d,i)=>d.classList.toggle('f',i<pin.buf.length))}
+function pinErr(msg){const d=$('#pDots');d.classList.add('err','shake');$('#pSub').textContent=msg;$('#pSub').style.color='#b42318';
+  pin.busy=true;setTimeout(()=>{d.classList.remove('err','shake');pin.buf='';pin.busy=false;pinDots()},500)}
+function pinSheet(onOk,forceSet){pin={buf:'',mode:(forceSet||!pinHash)?'set':'enter',first:'',ok:onOk,busy:false};
+  closeM();if(!$('#qc').hidden)qcClose();pinShow(pin.mode);pinDots();$('#pForgot').hidden=pin.mode!=='enter';$('#pinOv').hidden=false}
+function pinClose(){$('#pinOv').hidden=true;pin.buf=''}
+async function pinFull(){const a=pin.buf;pin.busy=true;
+  if(pin.mode==='enter'){if(await hash(a)!==pinHash){pin.busy=false;pinErr('รหัสไม่ถูกต้อง ลองใหม่');return}}
+  else if(!pin.first){pin.first=a;pin.buf='';pin.busy=false;pinShow('again');pinDots();return}
+  else if(a!==pin.first){pin.first='';pin.busy=false;pinErr('รหัสไม่ตรงกัน เริ่มตั้งใหม่');setTimeout(()=>pinShow('set'),500);return}
+  else putPin(await hash(a));
+  pin.busy=false;const f=pin.ok;pinClose();f&&f()}
+function pinKey(k){if(pin.busy)return;
+  if(k==='back'){if(pin.mode==='set'&&pin.first){pin.first='';pin.buf='';pinShow('set');pinDots()}else pinClose();return}
+  if(k==='del'){pin.buf=pin.buf.slice(0,-1);pinDots();return}
+  if(/^\d$/.test(k)&&pin.buf.length<6){pin.buf+=k;pinDots();if(pin.buf.length===6)setTimeout(pinFull,120)}}
+$('#pPad').onclick=e=>{const b=e.target.closest('button');if(b)pinKey(b.dataset.k)};
+document.addEventListener('keydown',e=>{if($('#pinOv').hidden)return;
+  if(/^\d$/.test(e.key))pinKey(e.key);else if(e.key==='Backspace')pinKey('del');else if(e.key==='Escape')pinKey('back');else return;e.preventDefault()});
+$('#pForgot').onclick=()=>{pinClose();
+  openM('<h3>ลืม PIN?</h3><p>PIN ใช้ร่วมกันทุกเครื่องของร้าน และใช้ตัวเดียวกับแอพสั่งซื้อและรับวัตถุดิบ ให้เจ้าของร้านอีกคนเปิดแอพในเครื่องของตัวเอง กด "เจ้าของร้าน" มุมขวาบน แล้วกด "เปลี่ยนรหัส PIN"</p><div class="acts"><button class="btn" data-x>เข้าใจแล้ว</button></div>')};
+function toOwner(){setLock(false);showTab('count');refresh();toast('กลับเป็นโหมดเจ้าของร้านแล้ว')}
+function toStaff(){setLock(true);showTab('count');refresh();toast('เปลี่ยนเป็นโหมดพนักงานแล้ว')}
+$('#roleBtn').onclick=()=>{
+  if(!shop_id)return;
+  if(!isMgr()&&ownerAcct()){pinSheet(toOwner);return}
+  if(!isMgr()){openM('<h3>พนักงานนับสต็อก</h3><p>เข้าระบบด้วย '+esc(myEmail)+'<br>บัญชีนี้นับสต็อกได้อย่างเดียว</p><div class="acts"><button class="btn ghost" id="rOut">ออกจากระบบ</button><button class="btn" data-x>ปิด</button></div>');
+    $('#rOut').onclick=()=>{closeM();signOut(auth)};return}
+  openM('<h3>โหมดเจ้าของร้าน</h3><p>'+esc(myEmail)+'</p><div class="qbtns"><button class="btn green" id="rStaff">ส่งเครื่องให้พนักงาน (โหมดนับอย่างเดียว)</button><button class="btn ghost" id="rPin">'+(pinHash?'เปลี่ยนรหัส PIN':'ตั้งรหัส PIN')+'</button><button class="btn ghost" id="rOut">ออกจากระบบ</button><button class="btn ghost" data-x>ปิด</button></div>');
+  $('#rStaff').onclick=()=>{closeM();if(pinHash)toStaff();else pinSheet(toStaff,true)};
+  $('#rPin').onclick=()=>pinHash?pinSheet(()=>pinSheet(()=>toast('เปลี่ยน PIN แล้ว'),true)):pinSheet(()=>toast('ตั้ง PIN แล้ว'),true);
+  $('#rOut').onclick=()=>{closeM();setLock(false);signOut(auth)};
+};
+
 /* ---------- data ---------- */
 function stopAll(){stops.forEach(f=>{try{f()}catch(e){}});stops=[]}
 function listen(){
@@ -662,6 +736,7 @@ function listen(){
     ready.p=true;refresh()},e=>{ready.p=true;fail(e);refresh()}));
   stops.push(onSnapshot(ST(),sn=>{const d=sn.data()||{};ings=d.items||{};safety=d.safety||{};managers=d.managers||[];ready.s=true;refresh()},e=>{ready.s=true;fail(e);refresh()}));
   stops.push(onSnapshot(CT(),sn=>{const n={...((sn.data()||{}).c||{})};for(const k in timers)if(counts[k])n[k]=counts[k];counts=n;ready.c=true;refresh()},e=>{ready.c=true;fail(e);refresh()}));
+  stops.push(onSnapshot(PSET(),sn=>{pinHash=(sn.data()||{}).pin||''},()=>{}));
   stops.push(onSnapshot(MB(),sn=>{members=(sn.data()?.emails||[]).slice().sort();refresh()},()=>{}));
 }
 async function resolveShop(){
@@ -688,9 +763,8 @@ function start(base){
       else if(/unauthorized-domain/.test(c))gate('ยังไม่ได้อนุญาตโดเมนนี้ใน Firebase: เพิ่ม '+location.hostname+' ที่ Authentication → Settings → Authorized domains',true);
       else gate('เข้าสู่ระบบไม่สำเร็จ: '+c,true)}
   };
-  $('#out').onclick=()=>signOut(auth);
   onAuthStateChanged(auth,u=>{
-    stopAll();prods=[];ings={};safety={};counts={};managers=[];members=[];shop_id=null;$('#list').innerHTML='';
+    stopAll();prods=[];ings={};safety={};counts={};managers=[];members=[];shop_id=null;pinHash='';pinClose();$('#list').innerHTML='';
     if(!u){me=null;gate('เข้าสู่ระบบด้วยบัญชี Google เดียวกับที่ใช้ในระบบ POS',true);return}
     me=u.uid;myEmail=(u.email||'').toLowerCase();$('#who').textContent=u.email||'';
     $('#gate').hidden=true;$('#app').hidden=false;
@@ -708,9 +782,7 @@ if(PREVIEW){
   D.set('users/owner/settings/members',{emails:['partner@example.com','staff@example.com']});
   D.set('users/owner/settings/stockcount',{c:{p_p0:{qty:10,at:t-9e5,by:'staff@example.com'},p_p2:{qty:15,at:t-6e5,by:'staff@example.com'},i_g0:{qty:3,at:t-3e5,by:'staff@example.com'}}});
   D.set('invites/staff@example.com',{owner:'owner'});D.set('invites/partner@example.com',{owner:'owner'});
-  document.body.insertAdjacentHTML('afterbegin','<div class="pvbar" id="pv">หน้าตัวอย่าง ข้อมูลจำลอง · ดูแบบ <button data-r="owner" aria-pressed="true">เจ้าของร้าน</button><button data-r="staff" aria-pressed="false">พนักงาน</button></div>');
-  $('#pv').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;for(const x of $('#pv').querySelectorAll('button'))x.setAttribute('aria-pressed',x===b);
-    window.__mock.setUser(b.dataset.r==='owner'?{uid:'owner',email:'owner@example.com'}:{uid:'staff1',email:'staff@example.com'})};
+  document.body.insertAdjacentHTML('afterbegin','<div class="pvbar">หน้าตัวอย่าง ข้อมูลจำลอง ไม่บันทึกจริง · กด "เจ้าของร้าน" มุมขวาบนเพื่อลองส่งเครื่องให้พนักงาน</div>');
 }
 
 try{start(EMBED)}catch(e){console.error(e);gate('เปิดระบบไม่สำเร็จ: '+(e.code||e.message),false)}
