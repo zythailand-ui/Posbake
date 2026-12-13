@@ -414,24 +414,25 @@ function crop(im,b,max=240){const[x,y,w,h]=b.map(v=>Math.max(0,Math.min(1000,+v|
 /* ---------- AI analysis ---------- */
 let sample=null;
 if(window.claude&&claude.use)claude.use('sample').then(s=>{sample=s}).catch(()=>{});
-/* API key ของเจ้าของร้าน เก็บในเครื่องนี้เท่านั้น (ไม่ส่งขึ้น Firebase) · AIza… = Gemini, sk-ant-… = Claude */
+/* API key ของเจ้าของร้าน เก็บในเครื่องนี้เท่านั้น (ไม่ส่งขึ้น Firebase) · AQ.… / AIza… = Gemini, sk-ant-… = Claude */
 const AK=KEY+'_aikey';
 const getKey=()=>{try{return localStorage.getItem(AK)||''}catch(e){return''}};
 const setKey=v=>{try{v?localStorage.setItem(AK,v):localStorage.removeItem(AK)}catch(e){}};
-const provOf=k=>/^sk-ant-/.test(k)?'claude':/^AIza/.test(k)?'gemini':'';
+const provOf=k=>/^sk-ant-/.test(k)?'claude':/^(AIza|AQ\.)/.test(k)?'gemini':'';
 const PNAME={gemini:'Gemini (Google)',claude:'Claude (Anthropic)'};
 function keyState(){const k=getKey(),p=provOf(k);$('#aiKeyTxt').textContent=sample&&!k?'':p?'เชื่อม '+PNAME[p]+' แล้ว':'ยังไม่ได้ใส่ API key'}
 const b64=bl=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(',')[1]);fr.readAsDataURL(bl)});
 const parseJSON=t=>{t=String(t||'').trim().replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,'');const i=t.indexOf('{'),j=t.lastIndexOf('}');return JSON.parse(i>=0?t.slice(i,j+1):t)};
 async function httpErr(r,p){let m='';try{const j=await r.json();m=(j.error&&(j.error.message||j.error.type))||''}catch(e){}
- if(r.status===400&&/API key|api_key/i.test(m)||r.status===401||r.status===403)return{message:'API key ไม่ถูกต้องหรือไม่มีสิทธิ์ — ตรวจ key อีกครั้ง'};
+ if(r.status===400&&/API key|api_key/i.test(m)||r.status===401||r.status===403)return{message:'Google/Anthropic ไม่รับ key นี้ ('+r.status+') — ตรวจว่าคัดลอก key มาครบ'+(r.status===401&&p==='gemini'?' ถ้ายังไม่ผ่าน ลองสร้าง key ใหม่ใน AI Studio':'')+(m?' · '+m.slice(0,100):'')};
  if(r.status===429)return{message:'ใช้งานถี่เกินหรือโควตาหมด รอสักครู่แล้วลองใหม่'};
  return{message:PNAME[p]+' ตอบกลับผิดพลาด ('+r.status+') '+m.slice(0,120)}}
 async function askGemini(key,prompt,blobs){
  const parts=[{text:prompt}];for(const bl of blobs)parts.push({inline_data:{mime_type:'image/jpeg',data:await b64(bl)}});
  let last;for(const m of ['gemini-flash-latest','gemini-3.5-flash-lite']){
-  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
-   body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{responseMimeType:'application/json'}})});
+  const U='https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',B=JSON.stringify({contents:[{role:'user',parts}],generationConfig:{responseMimeType:'application/json'}});
+  let r=await fetch(U,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:B});
+  if(r.status===401)r=await fetch(U+'?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:B});
   if(r.status===404){last=await httpErr(r,'gemini');continue}
   if(!r.ok)throw await httpErr(r,'gemini');
   const j=await r.json();return parseJSON(((j.candidates||[])[0]?.content?.parts||[]).map(x=>x.text||'').join(''))}
@@ -450,11 +451,11 @@ async function askAI0(prompt,blobs){const k=getKey(),p=provOf(k);
  if(sample){const opts={modelTier:'default'};if(blobs.length){let ok=false;try{ok=(await sample.limits()).images}catch(_){}if(!ok)throw{message:'อ่านรูปภาพไม่ได้ในขณะนี้'};opts.images=blobs}return sample.json(prompt,opts)}
  throw{message:'ยังไม่ได้ใส่ API key'}}
 function keySheet(){const k=getKey(),p=provOf(k);
- openSheet(`<h3>ตั้งค่าระบบอ่านบิล</h3><p class="mut" style="margin-top:-6px">ใส่ API key ของ Gemini (ขึ้นต้นด้วย AIza) หรือ Claude (ขึ้นต้นด้วย sk-ant-) แอพจะรู้เองว่าเป็นของเจ้าไหน</p>
+ openSheet(`<h3>ตั้งค่าระบบอ่านบิล</h3><p class="mut" style="margin-top:-6px">ใส่ API key ของ Gemini (ขึ้นต้นด้วย AQ. หรือ AIza) หรือ Claude (ขึ้นต้นด้วย sk-ant-) แอพจะรู้เองว่าเป็นของเจ้าไหน</p>
  <div class="form"><div><label for="kIn">API key</label><input id="kIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="วาง API key ที่นี่" value="${esc(k)}">
  <label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:14px"><input type="checkbox" id="kShow" style="width:20px;min-height:20px"> แสดง key</label>
  <div id="kSt" style="font-size:14px;margin-top:4px">${p?'<span style="color:var(--ok)">✓ '+PNAME[p]+'</span>':''}</div></div>
- <div class="card" style="font-size:14px;background:#f5faff"><b>ขอ key ฟรีของ Gemini</b><br>เปิด <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> → เข้าด้วย Gmail → Create API key → คัดลอกมาวาง</div>
+ <div class="card" style="font-size:14px;background:#f5faff"><b>ขอ key ฟรีของ Gemini</b><br>เปิด <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> → เข้าด้วย Gmail → Create API key → กดไอคอนคัดลอกข้าง API Key แล้วมาวาง (key แบบใหม่ขึ้นต้นด้วย AQ.)</div>
  <p class="mut" style="font-size:13px;margin:0">key เก็บไว้ในเครื่องนี้เท่านั้น ไม่ส่งขึ้นระบบร้าน พนักงานมองไม่เห็น ถ้าใช้อีกเครื่องต้องใส่อีกครั้ง</p>
  <div class="row2"><button class="b-ghost" id="kDel"${k?'':' disabled style="opacity:.4"'}>ลบ key</button><button class="b-pri" id="kSave">ทดสอบและบันทึก</button></div>
  <button class="b-ghost" id="kX" style="width:100%">ปิด</button></div>`);
