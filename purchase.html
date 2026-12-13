@@ -345,7 +345,7 @@ let draft=null;
 function newPO(){draft={id:uid(),no:nextNo(),src:'company',sup:'',ref:'',date:today(),note:'',status:'wait',items:[],isNew:true};fillForm();go('form')}
 function editPO(id){const p=pos.find(x=>x.id===id);draft=JSON.parse(JSON.stringify(p));draft.isNew=false;fillForm();go('form')}
 function fillForm(){$('#formTitle').textContent=(draft.isNew?'สร้างใบสั่งซื้อ ':'แก้ไข ')+draft.no;
- $('#fSup').value=draft.sup;$('#fRef').value=draft.ref;$('#fDate').value=draft.date;$('#fNote').value=draft.note;setSrc(draft.src);if(!draft.disc)draft.disc={type:'baht',val:0};$('#fDisc').value=draft.disc.val||'';renderItems();$('#aiState').classList.add('hide')}
+ $('#fSup').value=draft.sup;$('#fRef').value=draft.ref;$('#fDate').value=draft.date;$('#fNote').value=draft.note;setSrc(draft.src);keyState();if(!draft.disc)draft.disc={type:'baht',val:0};$('#fDisc').value=draft.disc.val||'';renderItems();$('#aiState').classList.add('hide')}
 function setSrc(v){draft.src=v;$('#srcSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
  $('#refWrap').classList.toggle('hide',v!=='company');$('#supLbl').textContent=v==='company'?'ชื่อบริษัท':'ชื่อร้าน';$('#fSup').placeholder=v==='company'?'เช่น บจก. แป้งไทย':'เช่น ร้านป้าแดง ตลาดเช้า'}
 $('#srcSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>setSrc(b.dataset.v));
@@ -429,13 +429,19 @@ async function httpErr(r,p){let m='';try{const j=await r.json();m=(j.error&&(j.e
  return{message:PNAME[p]+' ตอบกลับผิดพลาด ('+r.status+') '+m.slice(0,120)}}
 async function askGemini(key,prompt,blobs){
  const parts=[{text:prompt}];for(const bl of blobs)parts.push({inline_data:{mime_type:'image/jpeg',data:await b64(bl)}});
- let last;for(const m of ['gemini-flash-latest','gemini-3.5-flash-lite']){
+ /* Google คนใช้เยอะ (503/500/429) → สลับรุ่น แล้วรอแล้วลองใหม่อัตโนมัติ สูงสุด 3 รอบ */
+ const say=t=>{const e=document.getElementById('aiTxt');if(e)e.textContent=t};
+ let last;for(let round=0;round<3;round++){
+  if(round){const w=round*4;for(let i=w;i>0;i--){say('Google มีคนใช้เยอะ กำลังลองใหม่ใน '+i+' วินาที... (รอบ '+(round+1)+'/3)');await new Promise(r=>setTimeout(r,1000))}say('กำลังอ่านไฟล์...')}
+ for(const m of ['gemini-flash-latest','gemini-3.5-flash-lite']){
   const U='https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',B=JSON.stringify({contents:[{role:'user',parts}],generationConfig:{responseMimeType:'application/json'}});
   let r=await fetch(U,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:B});
   if(r.status===401)r=await fetch(U+'?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:B});
-  if(r.status===404){last=await httpErr(r,'gemini');continue}
+  if([404,429,500,502,503,504].includes(r.status)){last=await httpErr(r,'gemini');last.busy=r.status!==404;continue}
   if(!r.ok)throw await httpErr(r,'gemini');
   const j=await r.json();return parseJSON(((j.candidates||[])[0]?.content?.parts||[]).map(x=>x.text||'').join(''))}
+  if(!last||!last.busy)break}
+ if(last&&last.busy)throw{message:'ตอนนี้ระบบของ Google มีคนใช้เยอะมาก ลองใหม่อีกครั้งในอีก 2–3 นาที (ไม่ใช่ปัญหาที่ key)'};
  throw last}
 async function askClaude(key,prompt,blobs){
  const content=[];for(const bl of blobs)content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:await b64(bl)}});
