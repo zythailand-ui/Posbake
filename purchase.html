@@ -139,6 +139,7 @@ body.staff nav{display:none}body.staff{padding-bottom:16px}body.staff .savebar{b
    <p><b>แนบไฟล์ให้แอพอ่านให้</b>ถ่ายรูป/สกรีนช็อตใบสั่งซื้อหรือบิล แอพจะดึงชื่อร้าน เลขคำสั่งซื้อ รายการ จำนวน และตัดรูปสินค้าให้</p>
    <button class="b-pri" id="aiBtn">แนบไฟล์</button>
    <input type="file" id="aiFile" accept="image/*,.txt,.csv" multiple class="hide">
+   <div style="flex-basis:100%;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></svg><span id="aiKeyTxt" style="flex:1"></span><button class="b-soft" id="aiKey" style="min-height:36px;font-size:14px;padding:0 12px">ตั้งค่า API key</button></div>
    <div id="aiState" class="hide" style="flex-basis:100%"></div>
   </div>
   <div class="card form">
@@ -413,7 +414,61 @@ function crop(im,b,max=240){const[x,y,w,h]=b.map(v=>Math.max(0,Math.min(1000,+v|
 /* ---------- AI analysis ---------- */
 let sample=null;
 if(window.claude&&claude.use)claude.use('sample').then(s=>{sample=s}).catch(()=>{});
-$('#aiBtn').onclick=()=>{if(!sample){aiMsg('<span class="mut">เวอร์ชันออนไลน์ยังไม่ได้เปิดระบบอ่านบิลอัตโนมัติ — กด “+ เพิ่มรายการ” เพื่อคีย์เองได้ตามปกติ</span>');return}$('#aiFile').click()};
+/* API key ของเจ้าของร้าน เก็บในเครื่องนี้เท่านั้น (ไม่ส่งขึ้น Firebase) · AIza… = Gemini, sk-ant-… = Claude */
+const AK=KEY+'_aikey';
+const getKey=()=>{try{return localStorage.getItem(AK)||''}catch(e){return''}};
+const setKey=v=>{try{v?localStorage.setItem(AK,v):localStorage.removeItem(AK)}catch(e){}};
+const provOf=k=>/^sk-ant-/.test(k)?'claude':/^AIza/.test(k)?'gemini':'';
+const PNAME={gemini:'Gemini (Google)',claude:'Claude (Anthropic)'};
+function keyState(){const k=getKey(),p=provOf(k);$('#aiKeyTxt').textContent=sample&&!k?'':p?'เชื่อม '+PNAME[p]+' แล้ว':'ยังไม่ได้ใส่ API key'}
+const b64=bl=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(',')[1]);fr.readAsDataURL(bl)});
+const parseJSON=t=>{t=String(t||'').trim().replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,'');const i=t.indexOf('{'),j=t.lastIndexOf('}');return JSON.parse(i>=0?t.slice(i,j+1):t)};
+async function httpErr(r,p){let m='';try{const j=await r.json();m=(j.error&&(j.error.message||j.error.type))||''}catch(e){}
+ if(r.status===400&&/API key|api_key/i.test(m)||r.status===401||r.status===403)return{message:'API key ไม่ถูกต้องหรือไม่มีสิทธิ์ — ตรวจ key อีกครั้ง'};
+ if(r.status===429)return{message:'ใช้งานถี่เกินหรือโควตาหมด รอสักครู่แล้วลองใหม่'};
+ return{message:PNAME[p]+' ตอบกลับผิดพลาด ('+r.status+') '+m.slice(0,120)}}
+async function askGemini(key,prompt,blobs){
+ const parts=[{text:prompt}];for(const bl of blobs)parts.push({inline_data:{mime_type:'image/jpeg',data:await b64(bl)}});
+ let last;for(const m of ['gemini-flash-latest','gemini-3.5-flash-lite']){
+  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
+   body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{responseMimeType:'application/json'}})});
+  if(r.status===404){last=await httpErr(r,'gemini');continue}
+  if(!r.ok)throw await httpErr(r,'gemini');
+  const j=await r.json();return parseJSON(((j.candidates||[])[0]?.content?.parts||[]).map(x=>x.text||'').join(''))}
+ throw last}
+async function askClaude(key,prompt,blobs){
+ const content=[];for(const bl of blobs)content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:await b64(bl)}});
+ content.push({type:'text',text:prompt+'\nตอบเป็น JSON ล้วน ไม่ต้องมีคำอธิบาย'});
+ const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+  body:JSON.stringify({model:'claude-haiku-5-5',max_tokens:4000,messages:[{role:'user',content}]})});
+ if(!r.ok)throw await httpErr(r,'claude');
+ const j=await r.json();return parseJSON((j.content||[]).map(x=>x.text||'').join(''))}
+async function askAI(prompt,blobs){try{return await askAI0(prompt,blobs)}catch(e){if(e instanceof TypeError)throw{message:'เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่'};if(e instanceof SyntaxError)throw{message:'อ่านคำตอบไม่ได้ ลองใหม่อีกครั้ง'};throw e}}
+async function askAI0(prompt,blobs){const k=getKey(),p=provOf(k);
+ if(p==='gemini')return askGemini(k,prompt,blobs);
+ if(p==='claude')return askClaude(k,prompt,blobs);
+ if(sample){const opts={modelTier:'default'};if(blobs.length){let ok=false;try{ok=(await sample.limits()).images}catch(_){}if(!ok)throw{message:'อ่านรูปภาพไม่ได้ในขณะนี้'};opts.images=blobs}return sample.json(prompt,opts)}
+ throw{message:'ยังไม่ได้ใส่ API key'}}
+function keySheet(){const k=getKey(),p=provOf(k);
+ openSheet(`<h3>ตั้งค่าระบบอ่านบิล</h3><p class="mut" style="margin-top:-6px">ใส่ API key ของ Gemini (ขึ้นต้นด้วย AIza) หรือ Claude (ขึ้นต้นด้วย sk-ant-) แอพจะรู้เองว่าเป็นของเจ้าไหน</p>
+ <div class="form"><div><label for="kIn">API key</label><input id="kIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="วาง API key ที่นี่" value="${esc(k)}">
+ <label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:14px"><input type="checkbox" id="kShow" style="width:20px;min-height:20px"> แสดง key</label>
+ <div id="kSt" style="font-size:14px;margin-top:4px">${p?'<span style="color:var(--ok)">✓ '+PNAME[p]+'</span>':''}</div></div>
+ <div class="card" style="font-size:14px;background:#f5faff"><b>ขอ key ฟรีของ Gemini</b><br>เปิด <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> → เข้าด้วย Gmail → Create API key → คัดลอกมาวาง</div>
+ <p class="mut" style="font-size:13px;margin:0">key เก็บไว้ในเครื่องนี้เท่านั้น ไม่ส่งขึ้นระบบร้าน พนักงานมองไม่เห็น ถ้าใช้อีกเครื่องต้องใส่อีกครั้ง</p>
+ <div class="row2"><button class="b-ghost" id="kDel"${k?'':' disabled style="opacity:.4"'}>ลบ key</button><button class="b-pri" id="kSave">ทดสอบและบันทึก</button></div>
+ <button class="b-ghost" id="kX" style="width:100%">ปิด</button></div>`);
+ $('#kShow').onchange=e=>{$('#kIn').type=e.target.checked?'text':'password'};
+ $('#kIn').oninput=()=>{const q=provOf($('#kIn').value.trim());$('#kSt').innerHTML=q?'<span style="color:var(--ok)">✓ '+PNAME[q]+'</span>':($('#kIn').value.trim()?'<span style="color:var(--bad)">รูปแบบ key ไม่ถูกต้อง</span>':'')};
+ $('#kX').onclick=closeSheet;
+ $('#kDel').onclick=()=>{setKey('');keyState();closeSheet();toast('ลบ API key แล้ว')};
+ $('#kSave').onclick=async()=>{const v=$('#kIn').value.trim().replace(/\s/g,''),q=provOf(v);if(!q){toast('รูปแบบ key ไม่ถูกต้อง');return}
+  const b=$('#kSave');b.disabled=true;b.textContent='กำลังทดสอบ...';const old=getKey();setKey(v);
+  try{await askAI('ตอบ JSON {"ok":true}',[]);keyState();closeSheet();toast('เชื่อม '+PNAME[q]+' สำเร็จ')}
+  catch(err){setKey(old);b.disabled=false;b.textContent='ทดสอบและบันทึก';$('#kSt').innerHTML='<span style="color:var(--bad)">'+esc(err&&err.message||'ทดสอบไม่ผ่าน')+'</span>'}}}
+$('#aiKey').onclick=keySheet;
+$('#aiBtn').onclick=()=>{if(!getKey()&&!sample){keySheet();return}$('#aiFile').click()};
+setTimeout(keyState,0);setTimeout(keyState,3000);
 function aiMsg(h){const s=$('#aiState');s.innerHTML=h;s.classList.remove('hide')}
 $('#aiFile').onchange=async e=>{const files=[...e.target.files];e.target.value='';if(!files.length)return;
  aiMsg('<div class="busy"><div class="spin"></div><span id="aiTxt">กำลังอ่านไฟล์...</span></div>');
@@ -426,8 +481,7 @@ $('#aiFile').onchange=async e=>{const files=[...e.target.files];e.target.value='
 ตอบเป็น JSON เท่านั้น รูปแบบ:
 {"type":"company หรือ local","supplier":"ชื่อบริษัทหรือร้านผู้ขาย","poNumber":"เลขคำสั่งซื้อ/เลขที่เอกสารของผู้ขาย ถ้าไม่มีให้เป็น \"\"","date":"YYYY-MM-DD หรือ \"\" (แปลง พ.ศ. เป็น ค.ศ.)","discount":{"type":"baht หรือ pct","value":ตัวเลข} ส่วนลดท้ายบิลรวมทั้งใบ (เช่น ส่วนลด, ลด, Discount, ส่วนลดการค้า) ถ้าบิลเขียนทั้งเปอร์เซ็นต์และจำนวนเงิน ให้ใช้จำนวนเงินเป็น baht ถ้าไม่มีให้เป็น null,"items":[{"name":"ชื่อวัตถุดิบภาษาไทยสั้นๆ","qty":ตัวเลข,"unit":"หน่วย เช่น ถุง กก. แผง","price":ราคาต่อหน่วยเป็นบาท (ถ้ามีแต่ยอดรวมของบรรทัด ให้หารด้วยจำนวน ถ้ามีส่วนลดเฉพาะบรรทัดให้ใช้ราคาหลังหักส่วนลดของบรรทัดนั้น) หรือ null,"image":เลขรูปที่มีภาพสินค้าชิ้นนี้ หรือ null,"box":[x,y,w,h] ตำแหน่งภาพสินค้าจริงในรูปนั้น สเกล 0-1000 หรือ null}]}
 type เป็น company ถ้าเป็นเอกสารบริษัท/นิติบุคคล มิฉะนั้น local. box ใส่เฉพาะเมื่อในรูปมีภาพตัวสินค้า/รูปสินค้าจริง (ไม่ใช่บรรทัดตัวหนังสือ) ไม่แน่ใจให้เป็น null. อย่าใส่บรรทัดยอดรวม ภาษี ค่าส่ง.${Object.keys(ings).length?'\nรายชื่อวัตถุดิบที่ร้านมีอยู่แล้ว ถ้ารายการในบิลเป็นของชนิดเดียวกัน ให้ใช้ name ตามรายชื่อนี้ทุกตัวอักษร: '+Object.values(ings).map(v=>v.name).join(' | '):''}${text?'\n\nข้อความไฟล์:'+text:''}`;
-  const opts={modelTier:'default'};if(blobs.length){let ok=false;try{ok=(await sample.limits()).images}catch(_){}if(!ok)throw{message:'อ่านรูปภาพไม่ได้ในขณะนี้'};opts.images=blobs}
-  const r=await sample.json(prompt,opts);
+  const r=await askAI(prompt,blobs);
   if(!r||!Array.isArray(r.items)||!r.items.length)throw{message:'ไม่พบรายการวัตถุดิบในไฟล์'};
   readDraft();
   if(r.type==='company'||r.type==='local')setSrc(r.type);
