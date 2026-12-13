@@ -136,7 +136,7 @@ body.staff nav{display:none}body.staff{padding-bottom:16px}body.staff .savebar{b
  <div class="form">
   <div class="ai" id="aiBox">
    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#3d8bdb" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>
-   <p><b>แนบไฟล์ให้แอพอ่านให้</b>ถ่ายรูป/สกรีนช็อตใบสั่งซื้อหรือบิล แอพจะดึงชื่อร้าน เลขคำสั่งซื้อ รายการ จำนวน และตัดรูปสินค้าให้</p>
+   <p><b>แนบไฟล์ให้แอพอ่านให้</b>ถ่ายรูป/สกรีนช็อตใบสั่งซื้อหรือบิล แอพจะดึงชื่อร้าน เลขคำสั่งซื้อ รายการ จำนวน ราคา และส่วนลดให้ (รูปสินค้าแนบเองได้ในแต่ละรายการ)</p>
    <button class="b-pri" id="aiBtn">แนบไฟล์</button>
    <input type="file" id="aiFile" accept="image/*,.txt,.csv" multiple class="hide">
    <div style="flex-basis:100%;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></svg><span id="aiKeyTxt" style="flex:1"></span><button class="b-soft" id="aiKey" style="min-height:36px;font-size:14px;padding:0 12px">ตั้งค่า API key</button></div>
@@ -486,8 +486,8 @@ $('#aiFile').onchange=async e=>{const files=[...e.target.files];e.target.value='
    blobs.push(await new Promise(r=>c.toBlob(r,'image/jpeg',.85)))}
   const prompt=`คุณช่วยอ่านใบสั่งซื้อ/บิล/ใบส่งของวัตถุดิบของร้านเบเกอรี่ไทย จากรูปภาพ ${blobs.length} รูป (ลำดับ 0..${blobs.length-1})${text?' และข้อความไฟล์ด้านล่าง':''}
 ตอบเป็น JSON เท่านั้น รูปแบบ:
-{"type":"company หรือ local","supplier":"ชื่อบริษัทหรือร้านผู้ขาย","poNumber":"เลขคำสั่งซื้อ/เลขที่เอกสารของผู้ขาย ถ้าไม่มีให้เป็น \"\"","date":"YYYY-MM-DD หรือ \"\" (แปลง พ.ศ. เป็น ค.ศ.)","discount":{"type":"baht หรือ pct","value":ตัวเลข} ส่วนลดท้ายบิลรวมทั้งใบ (เช่น ส่วนลด, ลด, Discount, ส่วนลดการค้า) ถ้าบิลเขียนทั้งเปอร์เซ็นต์และจำนวนเงิน ให้ใช้จำนวนเงินเป็น baht ถ้าไม่มีให้เป็น null,"items":[{"name":"ชื่อวัตถุดิบภาษาไทยสั้นๆ","qty":ตัวเลข,"unit":"หน่วย เช่น ถุง กก. แผง","price":ราคาต่อหน่วยเป็นบาท (ถ้ามีแต่ยอดรวมของบรรทัด ให้หารด้วยจำนวน ถ้ามีส่วนลดเฉพาะบรรทัดให้ใช้ราคาหลังหักส่วนลดของบรรทัดนั้น) หรือ null,"image":เลขรูปที่มีภาพสินค้าชิ้นนี้ หรือ null,"box":[x,y,w,h] ตำแหน่งภาพสินค้าจริงในรูปนั้น สเกล 0-1000 หรือ null}]}
-type เป็น company ถ้าเป็นเอกสารบริษัท/นิติบุคคล มิฉะนั้น local. box ใส่เฉพาะเมื่อในรูปมีภาพตัวสินค้า/รูปสินค้าจริง (ไม่ใช่บรรทัดตัวหนังสือ) ไม่แน่ใจให้เป็น null. อย่าใส่บรรทัดยอดรวม ภาษี ค่าส่ง.${Object.keys(ings).length?'\nรายชื่อวัตถุดิบที่ร้านมีอยู่แล้ว ถ้ารายการในบิลเป็นของชนิดเดียวกัน ให้ใช้ name ตามรายชื่อนี้ทุกตัวอักษร: '+Object.values(ings).map(v=>v.name).join(' | '):''}${text?'\n\nข้อความไฟล์:'+text:''}`;
+{"type":"company หรือ local","supplier":"ชื่อบริษัทหรือร้านผู้ขาย","poNumber":"เลขคำสั่งซื้อ/เลขที่เอกสารของผู้ขาย ถ้าไม่มีให้เป็น \"\"","date":"YYYY-MM-DD หรือ \"\" (แปลง พ.ศ. เป็น ค.ศ.)","discount":{"type":"baht หรือ pct","value":ตัวเลข} ส่วนลดท้ายบิลรวมทั้งใบ (เช่น ส่วนลด, ลด, Discount, ส่วนลดการค้า) ถ้าบิลเขียนทั้งเปอร์เซ็นต์และจำนวนเงิน ให้ใช้จำนวนเงินเป็น baht ถ้าไม่มีให้เป็น null,"items":[{"name":"ชื่อวัตถุดิบภาษาไทยสั้นๆ","qty":ตัวเลข,"unit":"หน่วย เช่น ถุง กก. แผง","price":ราคาต่อหน่วยเป็นบาท (ถ้ามีแต่ยอดรวมของบรรทัด ให้หารด้วยจำนวน ถ้ามีส่วนลดเฉพาะบรรทัดให้ใช้ราคาหลังหักส่วนลดของบรรทัดนั้น) หรือ null}]}
+type เป็น company ถ้าเป็นเอกสารบริษัท/นิติบุคคล มิฉะนั้น local. อย่าใส่บรรทัดยอดรวม ภาษี ค่าส่ง.${Object.keys(ings).length?'\nรายชื่อวัตถุดิบที่ร้านมีอยู่แล้ว ถ้ารายการในบิลเป็นของชนิดเดียวกัน ให้ใช้ name ตามรายชื่อนี้ทุกตัวอักษร: '+Object.values(ings).map(v=>v.name).join(' | '):''}${text?'\n\nข้อความไฟล์:'+text:''}`;
   const r=await askAI(prompt,blobs);
   if(!r||!Array.isArray(r.items)||!r.items.length)throw{message:'ไม่พบรายการวัตถุดิบในไฟล์'};
   readDraft();
@@ -495,12 +495,11 @@ type เป็น company ถ้าเป็นเอกสารบริษั
   if(r.supplier&&!draft.sup){draft.sup=String(r.supplier);$('#fSup').value=draft.sup}
   if(r.poNumber&&!draft.ref){draft.ref=String(r.poNumber);$('#fRef').value=draft.ref}
   if(/^\d{4}-\d{2}-\d{2}$/.test(r.date||'')){draft.date=r.date;$('#fDate').value=r.date}
-  let pics=0;for(const x of r.items){const q=parseFloat(x.qty);let img='';
-   if(Number.isInteger(x.image)&&ims[x.image]&&Array.isArray(x.box)&&x.box.length===4){img=crop(ims[x.image],x.box);if(img)pics++}
+  for(const x of r.items){const q=parseFloat(x.qty);const img='';
    const pr=parseFloat(x.price);draft.items.push({id:uid(),name:String(x.name||'ไม่ทราบชื่อ'),qty:q>0?q:1,unit:String(x.unit||''),price:pr>0?Math.round(pr*100)/100:0,img,ing:findIng(x.name)})}
   const dv=parseFloat(r.discount&&r.discount.value);let dTxt='';
   if(dv>0){draft.disc={type:r.discount.type==='pct'?'pct':'baht',val:Math.round(dv*100)/100};$('#fDisc').value=draft.disc.val;dTxt=` · ส่วนลดท้ายบิล ${draft.disc.type==='pct'?draft.disc.val+'%':baht(draft.disc.val)}`}
-  renderItems();aiMsg(`<span style="color:var(--ok);font-weight:600">✓ เพิ่ม ${r.items.length} รายการ${pics?` พร้อมรูป ${pics} รายการ`:''}${esc(dTxt)}</span> <span class="mut">— ตรวจและแก้ไขก่อนบันทึก</span>`);
+  renderItems();aiMsg(`<span style="color:var(--ok);font-weight:600">✓ เพิ่ม ${r.items.length} รายการ${esc(dTxt)}</span> <span class="mut">— ตรวจและแก้ไขก่อนบันทึก</span>`);
  }catch(err){aiMsg(`<span style="color:var(--bad);font-weight:600">อ่านไฟล์ไม่สำเร็จ</span> <span class="mut">${esc(err&&err.code==='not_granted'?'ยังไม่ได้อนุญาตให้อ่านไฟล์':err&&err.code==='rate_limited'?'ใช้งานถี่เกินไป รอสักครู่แล้วลองใหม่':(err&&err.message)||'ลองถ่ายรูปให้ชัดขึ้นแล้วลองใหม่')}</span>`)}};
 
 /* ---------- receiving ---------- */
