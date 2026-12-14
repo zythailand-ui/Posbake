@@ -580,6 +580,7 @@ const gate=(msg,btn)=>{$('#gmsg').textContent=msg;$('#login').hidden=!btn};
 /* ---------- STATE ---------- */
 let fs=null,auth=null,me=null,shop_id=null,myEmail='',members=[];
 let products=[],todaySales=[],shop={...DEF},loadedP=false,pendP=false,pendS=false;
+let cdHad=false;
 let cart=[],cat='ทั้งหมด',method='cash',shown=null,curDay=dayKey(Date.now()),hist=null;
 let stops=[],stopToday=null;
 const P=()=>collection(fs,'users',shop_id,'products');
@@ -632,6 +633,9 @@ const subTotal=()=>cart.reduce((a,l)=>a+l.price*l.qty,0);
 const discount=()=>0;
 const total=()=>Math.round((subTotal()-discount())*100)/100;
 function renderCart(){
+  /* จอลูกค้า: ติด (หน้าลูกศรวางเงิน) ตั้งแต่สินค้าชิ้นแรกเข้าตะกร้า ดับเมื่อตะกร้าว่าง หรือหลังชำระเสร็จ */
+  const has=cart.length>0;
+  if(has!==cdHad){cdHad=has;if(has){cdPaid=false;cdSend({t:'clear'},0)}else if(!cdPaid)cdSend({t:'off'},0)}
   $('#rdate').textContent=new Date().toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'});
   $('#lines').innerHTML=cart.length?cart.map(l=>`<div class="line"><span><b class="lname">${esc(l.name)}</b></span>
     <span class="amt">${baht(l.price*l.qty)}</span>
@@ -732,10 +736,10 @@ $('#scrim').onclick=()=>document.body.classList.remove('cartopen');
 /* ---------- จอลูกค้า (display.html) ส่งผ่าน Firestore: users/{ร้าน}/settings/display ---------- */
 let cdOn=true;try{cdOn=localStorage.getItem('pos.cd')!=='off'}catch(e){}
 function renderCdBtn(){$('#cd_on').checked=cdOn}
-/* จอลูกค้าติดเฉพาะตอนหน้าต่างยอดชำระเปิดอยู่ นอกนั้นจอดำ  ช่องติ๊กในตั้งค่า = เปิด/ปิดการใช้จอลูกค้า */
+/* จอลูกค้าติดเมื่อมีสินค้าในตะกร้า ดับเมื่อตะกร้าว่างหรือชำระเสร็จ  ช่องติ๊กในตั้งค่า = เปิด/ปิดการใช้จอลูกค้า */
 function setCd(on){cdOn=on;try{localStorage.setItem('pos.cd',on?'on':'off')}catch(x){}renderCdBtn();
   if(PREVIEW||!fs||!shop_id){toast(on?'เปิดจอลูกค้าแล้ว':'ปิดจอลูกค้าแล้ว');return}
-  setDoc(doc(fs,'users',shop_id,'settings','display'),{t:'off',ts:Date.now()}).then(()=>toast(on?'เปิดใช้จอลูกค้าแล้ว (จอจะติดตอนกดชำระเงิน)':'ปิดใช้จอลูกค้าแล้ว'),e=>toast('สั่งจอลูกค้าไม่สำเร็จ: '+(e.code||e.message)))}
+  setDoc(doc(fs,'users',shop_id,'settings','display'),{t:on&&cart.length?'clear':'off',ts:Date.now()}).then(()=>toast(on?'เปิดใช้จอลูกค้าแล้ว (จอจะติดเมื่อมีสินค้าในตะกร้า)':'ปิดใช้จอลูกค้าแล้ว'),e=>toast('สั่งจอลูกค้าไม่สำเร็จ: '+(e.code||e.message)))}
 renderCdBtn();
 $('#cd_on').onchange=e=>setCd(e.target.checked);
 let cdT=0,cdPaid=false;
@@ -789,7 +793,7 @@ $('#checkout').onclick=openPay;$('#mpay').onclick=openPay;
 $('#pclr').onclick=()=>{entry='';showEntry();cdCash(900)};
 $('#keys').onclick=e=>{const b=e.target.closest('button');if(b){keyPress(b.dataset.k);cdCash(900)}};
 $('#quick').onclick=e=>{const b=e.target.closest('button');if(b){entry=String(b.dataset.v);showEntry();cdCash(900)}};
-$('#dpay').addEventListener('close',()=>{if(!cdPaid)cdSend({t:'off'},0)});
+$('#dpay').addEventListener('close',()=>{if(!cdPaid)cdSend(cart.length?{t:'clear'}:{t:'off'},0)});
 $('#dpay').addEventListener('click',e=>{if(e.target===$('#dpay'))$('#dpay').close()});
 $('#dpay').addEventListener('keydown',e=>{
   if(qrMode)return;
