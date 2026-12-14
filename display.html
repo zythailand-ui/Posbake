@@ -27,26 +27,39 @@ h1,.num{font-family:Prompt,Sarabun,sans-serif}
 <div id="hint">แตะจอ 1 ครั้งเพื่อแสดงเต็มจอ</div>
 
 <style>
-#idle{background:var(--brand);color:#fff;gap:1.5vmin}
-#idle .shop{font:700 clamp(30px,9vmin,80px) Prompt,sans-serif;line-height:1.1}
-#idle .sub{font-size:clamp(18px,4.5vmin,36px);opacity:.9}
-#idle .bread{font-size:0;width:min(40vmin,260px);aspect-ratio:1;margin-bottom:2vmin}
+#idle{background:var(--brand);color:#fff;justify-content:flex-start;padding:4vmin 4vmin 3vmin}
+#idle .itop{display:flex;flex-direction:column;align-items:center;gap:1vmin}
+#idle .shop{font:700 clamp(36px,11vmin,110px) Prompt,sans-serif;line-height:1.1}
+#idle .sub{font-size:clamp(22px,5.5vmin,48px);opacity:.9}
+#idle .bread{font-size:0;width:min(22vmin,180px);aspect-ratio:1;flex:none}
+#idle .tray{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vmin;width:100%}
+#idle .arrow{width:min(34vmin,300px);height:auto;animation:bob 1.2s ease-in-out infinite;filter:drop-shadow(0 1vmin 0 #0003)}
+#idle .tlab{background:var(--gold);color:#2a170a;font:700 clamp(28px,8vmin,80px) Prompt,sans-serif;padding:1.2vmin 5vmin;border-radius:999px;box-shadow:0 1vmin 0 #0003}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(3vmin)}}
+@media (orientation:landscape){#idle .itop{flex-direction:row;gap:3vmin;text-align:left}#idle .bread{width:min(20vmin,160px)}#idle .arrow{width:min(40vmin,300px)}}
+#idle .shop{font-size:min(11vmin,8.4vw)}#idle .tlab{white-space:nowrap;font-size:min(8vmin,6.6vw)}
+@media (orientation:portrait){#idle .arrow{width:min(60vw,320px)}}
 </style>
 <section class="scr" id="idle">
-  <svg class="bread" viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="70" rx="50" ry="34" fill="#f2a516"/><path d="M14 66c0-22 20-38 46-38s46 16 46 38c0 6-6 8-12 6-10-3-22-4-34-4s-24 1-34 4c-6 2-12 0-12-6z" fill="#e08a12"/><path d="M38 44l-6 16M60 40v18M82 44l6 16" stroke="#fff3d6" stroke-width="5" stroke-linecap="round"/></svg>
-  <div class="shop">ร้านขนมปังครัวคำอุ่น</div>
-  <div class="sub">ขอบคุณที่อุดหนุนครับ/ค่ะ</div>
+  <div class="itop">
+    <svg class="bread" viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="70" rx="50" ry="34" fill="#f2a516"/><path d="M14 66c0-22 20-38 46-38s46 16 46 38c0 6-6 8-12 6-10-3-22-4-34-4s-24 1-34 4c-6 2-12 0-12-6z" fill="#e08a12"/><path d="M38 44l-6 16M60 40v18M82 44l6 16" stroke="#fff3d6" stroke-width="5" stroke-linecap="round"/></svg>
+    <div><div class="shop">ร้านขนมปังครัวคำอุ่น</div><div class="sub">ขอบคุณที่อุดหนุนครับ/ค่ะ</div></div>
+  </div>
+  <div class="tray">
+    <div class="tlab">ช่องวางธนบัตรและเหรียญ</div>
+    <svg class="arrow" viewBox="0 0 100 100" aria-hidden="true"><path d="M35 6h30v44h24L50 94 11 50h24z" fill="#fff"/></svg>
+  </div>
 </section>
 
 <style>
 #pay{background:#fff;gap:1.2vmin}
-#pay .top{font:700 clamp(20px,5vmin,40px) Prompt,sans-serif;color:var(--brand)}
-#pay .hint{font-size:clamp(15px,3.2vmin,26px);color:var(--mut)}
+#pay .top{font:700 clamp(42px,10.5vmin,84px) Prompt,sans-serif;color:#111}
+#pay .hint{font:700 clamp(31px,6.7vmin,55px) Sarabun,sans-serif;color:#111}
 #qc{width:min(70vmin,92vw);height:auto;image-rendering:pixelated}
-#pamt{font:700 clamp(36px,11vmin,96px) Prompt,sans-serif;line-height:1.05;color:var(--brand)}
-#pacc{font-size:clamp(14px,3vmin,24px);color:var(--mut)}
-#pay.online .top,#pay.online #pamt{color:var(--on)}
-@media (orientation:landscape){#pay{flex-direction:row;gap:5vmin}#pay .txt{display:flex;flex-direction:column;gap:1.5vmin;text-align:left}#qc{width:min(86vh,52vw)}}
+#pamt{font:700 clamp(54px,min(23vmin,8vw),200px) Prompt,sans-serif;line-height:1.05;color:#111}
+#pacc{font:700 clamp(29px,6.3vmin,50px) Sarabun,sans-serif;color:#111;white-space:pre-line;line-height:1.3}
+
+@media (orientation:landscape){#pay{flex-direction:row;gap:5vmin}#pay .txt{display:flex;flex-direction:column;gap:1.5vmin;text-align:left}#qc{width:min(84vh,44vw)}#pamt{white-space:nowrap}}
 </style>
 <section class="scr hide" id="pay">
   <canvas id="qc"></canvas>
@@ -60,14 +73,15 @@ h1,.num{font-family:Prompt,Sarabun,sans-serif}
 
 <style>
 #cash{background:#fff;gap:1vmin}
-#cash .top{font:700 clamp(22px,5.5vmin,44px) Prompt,sans-serif;color:var(--brand)}
-#cash .lab{font-size:clamp(16px,3.6vmin,30px);color:var(--mut);margin-top:1.5vmin}
-#cash .big{font:700 clamp(44px,14vmin,130px) Prompt,sans-serif;line-height:1.05;color:var(--brand)}
-#cash .mid{font:700 clamp(28px,8vmin,72px) Prompt,sans-serif;line-height:1.1;color:var(--ink)}
+#cash .top{font:700 clamp(33px,8.2vmin,66px) Prompt,sans-serif;color:var(--brand)}
+#cash .lab{font-size:clamp(24px,5.4vmin,45px);color:var(--mut);margin-top:1.5vmin}
+#cash .big{font:700 clamp(66px,21vmin,195px) Prompt,sans-serif;line-height:1.05;color:var(--brand)}
+#cash .mid{font:700 clamp(42px,12vmin,108px) Prompt,sans-serif;line-height:1.1;color:var(--ink)}
 #cash .chg{background:#2f8a3e;color:#fff;border-radius:3vmin;padding:1.5vmin 5vmin;margin-top:1.5vmin}
 #cash .chg .lab{color:#fff;opacity:.9;margin:0}
 #cash .chg.short{background:#c0392b}
-@media (orientation:landscape){#cash .grid{display:grid;grid-template-columns:1fr 1fr;gap:4vmin;align-items:center}}
+#cash .big,#cash .mid{white-space:nowrap}
+@media (orientation:landscape){#cash .grid{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:1vmin 7vmin}}
 </style>
 <section class="scr hide" id="cash">
   <div class="top" id="cTop">ชำระด้วยเงินสด</div>
@@ -106,7 +120,7 @@ let idleT=0;
 function show(id){['idle','pay','cash'].forEach(s=>$(s).classList.toggle('hide',s!==id))}
 function idle(){clearTimeout(idleT);show('idle')}
 function pay(acc,amt){const A=ACC[acc],v=parseFloat(amt);if(!A||!(v>0)||v>9999999)return;const a=v.toFixed(2);
-  drawQR($('qc'),withAmount(A.p,a),1000);$('pamt').textContent=money(a);$('pacc').textContent='บัญชี'+A.label+': '+A.holder;
+  drawQR($('qc'),withAmount(A.p,a),1000);$('pamt').textContent=money(a);$('pacc').textContent='บัญชี'+A.label+'\n'+A.holder;
   $('pay').classList.toggle('online',acc==='online');show('pay');clearTimeout(idleT);idleT=setTimeout(idle,IDLE_AFTER)}
 
 function cash(amt,got,done){const v=parseFloat(amt);if(!(v>0)||v>9999999)return;
