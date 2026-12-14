@@ -56,7 +56,7 @@ h1,.num{font-family:Prompt,Sarabun,sans-serif}
 #pay .top{font:700 clamp(42px,10.5vmin,84px) Prompt,sans-serif;color:#111}
 #pay .hint{font:700 clamp(31px,6.7vmin,55px) Sarabun,sans-serif;color:#111}
 #qc{width:min(70vmin,92vw);height:auto;image-rendering:pixelated}
-#pamt{font:700 clamp(54px,min(23vmin,8vw),200px) Prompt,sans-serif;line-height:1.05;color:#111}
+#pamt{font:700 clamp(54px,min(23vmin,8vw),200px) Prompt,sans-serif;line-height:1.05;color:#1677d2}
 #pacc{font:700 clamp(29px,6.3vmin,50px) Sarabun,sans-serif;color:#111;white-space:pre-line;line-height:1.3}
 
 @media (orientation:landscape){#pay{flex-direction:row;gap:5vmin}#pay .txt{display:flex;flex-direction:column;gap:1.5vmin;text-align:left}#qc{width:min(84vh,44vw)}#pamt{white-space:nowrap}}
@@ -73,14 +73,16 @@ h1,.num{font-family:Prompt,Sarabun,sans-serif}
 
 <style>
 #cash{background:#fff;gap:1vmin}
-#cash .top{font:700 clamp(33px,8.2vmin,66px) Prompt,sans-serif;color:var(--brand)}
-#cash .lab{font-size:clamp(24px,5.4vmin,45px);color:var(--mut);margin-top:1.5vmin}
-#cash .big{font:700 clamp(66px,21vmin,195px) Prompt,sans-serif;line-height:1.05;color:var(--brand)}
-#cash .mid{font:700 clamp(42px,12vmin,108px) Prompt,sans-serif;line-height:1.1;color:var(--ink)}
+#cash .top{font:700 clamp(40px,12.3vmin,99px) Prompt,sans-serif;color:var(--brand)}
+#cash .lab{font-size:clamp(28px,8.1vmin,68px);color:var(--mut);margin-top:1.5vmin}
+#cash .big{font:700 clamp(48px,min(31.5vmin,15vw),290px) Prompt,sans-serif;line-height:1.05;color:var(--brand)}
+#cash .mid{font:700 clamp(36px,min(18vmin,13vw),160px) Prompt,sans-serif;line-height:1.1;color:var(--ink)}
 #cash .chg{background:#2f8a3e;color:#fff;border-radius:3vmin;padding:1.5vmin 5vmin;margin-top:1.5vmin}
 #cash .chg .lab{color:#fff;opacity:.9;margin:0}
 #cash .chg.short{background:#c0392b}
 #cash .big,#cash .mid{white-space:nowrap}
+#cash .lab{line-height:1.2}
+@media (orientation:landscape){#cash.got .top{font-size:9vmin}#cash.got .lab{font-size:6.5vmin}#cash.got .big{font-size:min(28vmin,9vw)}#cash.got .mid{font-size:min(16vmin,6vw)}}
 @media (orientation:landscape){#cash .grid{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:1vmin 7vmin}}
 </style>
 <section class="scr hide" id="cash">
@@ -94,6 +96,7 @@ h1,.num{font-family:Prompt,Sarabun,sans-serif}
   </div>
 </section>
 
+<section class="scr hide" id="off" style="background:#000"></section>
 <style>
 #dot{position:fixed;right:10px;bottom:10px;width:12px;height:12px;border-radius:50%;background:#c0392b;opacity:.8;z-index:5}
 #dot.ok{background:#2f8a3e}
@@ -117,7 +120,7 @@ function drawQR(canvas,text,px){const q=qrcode(0,'M');q.addData(text);q.make();c
 const money=a=>'฿ '+Number(a).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
 
 let idleT=0;
-function show(id){['idle','pay','cash'].forEach(s=>$(s).classList.toggle('hide',s!==id))}
+function show(id){$('dot').style.opacity=id==='off'?'.15':'';$('hint').style.display=id==='off'?'none':'';['idle','pay','cash','off'].forEach(s=>$(s).classList.toggle('hide',s!==id))}
 function idle(){clearTimeout(idleT);show('idle')}
 function pay(acc,amt){const A=ACC[acc],v=parseFloat(amt);if(!A||!(v>0)||v>9999999)return;const a=v.toFixed(2);
   drawQR($('qc'),withAmount(A.p,a),1000);$('pamt').textContent=money(a);$('pacc').textContent='บัญชี'+A.label+'\n'+A.holder;
@@ -128,10 +131,11 @@ function cash(amt,got,done){const v=parseFloat(amt);if(!(v>0)||v>9999999)return;
   if(g>0){$('cGotBox').classList.remove('hide');$('cGot').textContent=money(g);const d=Math.round((g-v)*100)/100;
     $('cChgBox').classList.toggle('short',d<0);$('cChgLab').textContent=d<0?'ยังขาดอีก':'เงินทอน';$('cChg').textContent=money(Math.abs(d))}
   else $('cGotBox').classList.add('hide');
+  $('cash').classList.toggle('got',g>0);
   $('cTop').textContent=done?'ชำระเรียบร้อย ขอบคุณครับ/ค่ะ':'ชำระด้วยเงินสด';
   show('cash');clearTimeout(idleT);idleT=setTimeout(idle,done?20000:IDLE_AFTER)}
 // รับคำสั่งจาก module ด้านล่าง (Firestore)
-window.__cdHandle=d=>{if(d.t==='show')pay(d.acc,d.amt);else if(d.t==='cash')cash(d.amt,d.got,d.done);else if(d.t==='clear')idle()};
+window.__cdHandle=d=>{if(d.t==='show')pay(d.acc,d.amt);else if(d.t==='cash')cash(d.amt,d.got,d.done);else if(d.t==='clear')idle();else if(d.t==='off'){clearTimeout(idleT);show('off')}};
 window.__cdDot=ok=>$('dot').classList.toggle('ok',ok);
 window.__cdNoShop=()=>{$('idle').querySelector('.sub').textContent='ยังไม่ได้ตั้งค่า: เปิดลิงก์จอลูกค้าจาก POS (ตั้งค่าใบเสร็จ → จอลูกค้า)'};
 let lock=null;
@@ -162,7 +166,7 @@ if(!shop){window.__cdNoShop()}else{
   onSnapshot(doc(db,'users',shop,'settings','display'),{includeMetadataChanges:true},sn=>{
     window.__cdDot(!sn.metadata.fromCache);
     const d=sn.data();if(!d||!d.ts||d.ts===last)return;last=d.ts;
-    if(first){first=false;if(Date.now()-d.ts>120000)return}
+    if(first){first=false;if(Date.now()-d.ts>120000&&d.t!=='off')return}
     window.__cdHandle(d)},e=>{console.warn(e);window.__cdDot(false)});
 }
 </script>
