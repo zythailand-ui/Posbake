@@ -353,6 +353,14 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.sca
         <p class="note" id="d_note"></p>
       </div>
       <div class="panel">
+        <h2>จอลูกค้า</h2>
+        <label class="chk"><input type="checkbox" id="cd_on" checked> ส่งยอดชำระ เงินที่รับ และเงินทอน ขึ้นจอลูกค้า</label>
+        <p class="note" style="margin:0 0 6px">ลิงก์จอลูกค้า (เปิดบนเครื่องที่หันหน้าหาลูกค้า)</p>
+        <input id="cd_link" readonly aria-label="ลิงก์จอลูกค้า" style="font-size:14px">
+        <div class="acct" style="margin-top:8px"><button id="cd_copy">คัดลอกลิงก์</button></div>
+        <p class="note">รหัสร้าน: <b id="cd_id"></b></p>
+      </div>
+      <div class="panel">
         <h2>ใช้งานออฟไลน์ (ไม่มีเน็ต)</h2>
         <div class="dstat" id="off_stat"></div>
         <div class="acct"><button class="pri" id="off_save">บันทึกไว้ใช้ออฟไลน์</button></div>
@@ -710,6 +718,15 @@ $('#cats').onclick=e=>{const b=e.target.closest('button');if(b){cat=b.dataset.c;
 $('#opencart').onclick=()=>document.body.classList.add('cartopen');
 $('#scrim').onclick=()=>document.body.classList.remove('cartopen');
 
+/* ---------- จอลูกค้า (display.html) ส่งผ่าน Firestore: users/{ร้าน}/settings/display ---------- */
+let cdOn=true;try{cdOn=localStorage.getItem('pos.cd')!=='off'}catch(e){}
+$('#cd_on').checked=cdOn;$('#cd_on').onchange=e=>{cdOn=e.target.checked;try{localStorage.setItem('pos.cd',cdOn?'on':'off')}catch(x){}};
+let cdT=0,cdPaid=false;
+function cdSend(d,delay){clearTimeout(cdT);if(!cdOn||PREVIEW||!fs||!shop_id)return;cdT=setTimeout(()=>{setDoc(doc(fs,'users',shop_id,'settings','display'),{...d,ts:Date.now()}).catch(e=>console.warn('customer display',e))},delay||0)}
+const cdLink=()=>location.href.split('#')[0].split('?')[0].replace(/[^/]*$/,'')+'display.html#'+(shop_id||'');
+function renderCd(){$('#cd_link').value=shop_id?cdLink():'';$('#cd_id').textContent=shop_id||'-'}
+$('#cd_copy').onclick=()=>navigator.clipboard.writeText(cdLink()).then(()=>toast('คัดลอกลิงก์จอลูกค้าแล้ว'),()=>toast('คัดลอกไม่ได้ กดค้างที่ช่องลิงก์แล้วคัดลอกเอง'));
+function cdCash(delay){const t=total(),d={t:'cash',amt:t.toFixed(2)};if(entry&&recvVal()>0)d.got=recvVal().toFixed(2);cdSend(d,delay)}
 /* ---------- PAY (เครื่องคิดเลข) ---------- */
 let entry='';
 const recvVal=()=>+entry||0;
@@ -735,16 +752,18 @@ function openPay(){
   /* ล่างสุด = พอดี, ถัดขึ้นไปเรียงจากใกล้ยอดที่สุด ไป ห่างที่สุด (บนสุด) */
   const pad=Array(Math.max(0,3-up.length)).fill('<span></span>').join('');
   $('#quick').innerHTML=pad+up.slice().reverse().map(v=>`<button data-v="${v}">${baht(v)}</button>`).join('')+`<button data-v="${t}">พอดี<br>${baht(t)}</button>`;
+  cdPaid=false;cdCash(0);
   showEntry();$('#dpay').showModal();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
 }
 $('#checkout').onclick=openPay;$('#mpay').onclick=openPay;
-$('#pclr').onclick=()=>{entry='';showEntry()};
-$('#keys').onclick=e=>{const b=e.target.closest('button');if(b)keyPress(b.dataset.k)};
-$('#quick').onclick=e=>{const b=e.target.closest('button');if(b){entry=String(b.dataset.v);showEntry()}};
+$('#pclr').onclick=()=>{entry='';showEntry();cdCash(900)};
+$('#keys').onclick=e=>{const b=e.target.closest('button');if(b){keyPress(b.dataset.k);cdCash(900)}};
+$('#quick').onclick=e=>{const b=e.target.closest('button');if(b){entry=String(b.dataset.v);showEntry();cdCash(900)}};
+$('#dpay').addEventListener('close',()=>{if(!cdPaid)cdSend({t:'clear'},0)});
 $('#dpay').addEventListener('click',e=>{if(e.target===$('#dpay'))$('#dpay').close()});
 $('#dpay').addEventListener('keydown',e=>{
-  if(/^[0-9.]$/.test(e.key)){e.preventDefault();keyPress(e.key)}
-  else if(e.key==='Backspace'){e.preventDefault();keyPress('del')}
+  if(/^[0-9.]$/.test(e.key)){e.preventDefault();keyPress(e.key);cdCash(900)}
+  else if(e.key==='Backspace'){e.preventDefault();keyPress('del');cdCash(900)}
   else if(e.key==='Enter'){e.preventDefault();if(!$('#confirm').disabled)$('#confirm').click()}
 });
 $('#confirm').onclick=()=>{try{doConfirm()}catch(err){console.error(err);toast('ชำระเงินไม่สำเร็จ: '+(err&&err.message||err))}};
@@ -754,6 +773,7 @@ function doConfirm(){
   method='cash';
   const now=Date.now(),dk=dayKey(now),n=todaySales.filter(s=>dayKey(s.ts)===dk).length+1;
   const s={id:uid(),no:dk.slice(2).replace(/-/g,'')+'-'+String(n).padStart(4,'0'),ts:now,items:cart.map(l=>({...l})),sub:subTotal(),discount:discount(),total:t,method,received:r,change:Math.round((r-t)*100)/100,void:false};
+  cdPaid=true;cdSend({t:'cash',amt:t.toFixed(2),got:r.toFixed(2),done:1},0);
   const b=writeBatch(fs);b.set(doc(S(),s.id),s);
   cart.forEach(l=>{const p=products.find(x=>x.id===l.id);if(p&&p.stock!=null)b.update(doc(P(),p.id),{stock:increment(-l.qty)})});
   save(b.commit());
@@ -1131,7 +1151,7 @@ function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.sl
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
   document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v===v));
   document.body.classList.remove('cartopen');
-  if(v==='history'){hist=null;renderHistory()}if(v==='shop'){renderShop();renderOffline()}return v}
+  if(v==='history'){hist=null;renderHistory()}if(v==='shop'){renderShop();renderOffline();renderCd()}return v}
 addEventListener('hashchange',route);
 
 /* ---------- FIREBASE ---------- */
@@ -1189,7 +1209,7 @@ function start(base){
     me=u.uid;myEmail=(u.email||'').toLowerCase();$('#who').textContent=u.email||u.displayName||'';
     document.body.classList.remove('out');
     route();renderProducts();renderCart();updSync();
-    resolveShop().then(id=>{if(me!==u.uid)return;shop_id=id;renderMembers();listen()});
+    resolveShop().then(id=>{if(me!==u.uid)return;shop_id=id;renderMembers();renderCd();listen()});
   });
 }
 // ค่าเชื่อมต่อ: ใช้ที่ฝังไว้ในไฟล์ ถ้าไม่มี ใช้ที่วางไว้ในเครื่องนี้ ถ้ายังไม่มี ให้วางในหน้าแอป

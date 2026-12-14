@@ -76,7 +76,9 @@ body.online #display{background:var(--on)}
   <div id="display"><div class="lab" id="lab">ยอดที่ต้องจ่าย (บาท)</div><div id="amt" class="num">0</div></div>
   <div class="quick" id="quick"></div>
   <div class="pad" id="pad"></div>
-  <button class="go" id="make">สร้าง QR</button>
+  <div class="btns" id="btns"><button class="go" id="make">สร้าง QR</button><button class="go cashb" id="cashBtn">รับเงินสด</button></div>
+  <label class="cd" id="cdRow"><input type="checkbox" id="cdOn" checked> ส่งขึ้นจอลูกค้าอัตโนมัติ</label>
+  <div class="cdlog hide" id="cdLogin">ส่งขึ้นจอลูกค้าต้องเข้าสู่ระบบบัญชีร้าน (บัญชีเดียวกับ POS)<button class="ghost" id="cdLoginBtn">เข้าสู่ระบบด้วย Google</button></div>
 </main>
 
 <style>
@@ -87,16 +89,43 @@ body.online #display{background:var(--on)}
 body.online .acts .p{background:var(--on)}
 .acts .s{background:var(--gold);color:#2a170a;font-weight:600;font-size:18px;min-height:56px}
 .ghost{background:transparent;border:1px solid var(--line);width:100%}
+.btns{display:grid;grid-template-columns:3fr 2fr;gap:10px}
+.cashb{background:#2f8a3e!important;color:#fff!important}
+.cd{display:flex;align-items:center;justify-content:center;gap:10px;min-height:48px;margin-top:6px;color:var(--mut);font-size:16px}
+.cdlog{text-align:center;color:var(--mut);font-size:15px;display:grid;gap:8px;margin-top:4px}
+.cd input{width:22px;height:22px;accent-color:var(--brand)}
+.cdst{margin-top:10px;font-size:15px;color:var(--mut)}.cdst.ok{color:#2f8a3e}.cdst.bad{color:#c0392b}
 .tip{background:#fff1d6;border-radius:14px;padding:10px 12px;margin-top:10px;font-size:15px;text-align:left}
 </style>
 <section class="hide" id="result">
   <img id="img" alt="QR รับเงินพร้อมยอด">
+  <div class="cdst" id="cdSt"></div>
   <div class="tip" id="tip">ส่งให้ลูกค้า: กดปุ่มสีเหลือง หรือกดค้างที่รูปแล้วเลือก "บันทึกรูป" / "แชร์" ส่งทาง LINE</div>
   <div class="acts">
     <button class="p" id="full">แสดงเต็มจอให้ลูกค้าสแกน</button>
     <button class="s" id="share">บันทึก / ส่งรูป QR</button>
-    <button class="ghost" id="again">ยอดใหม่</button>
+    <button class="ghost" id="cdSend">ส่งขึ้นจอลูกค้าอีกครั้ง</button>
+    <button class="ghost" id="again">ยอดใหม่ (ล้างจอลูกค้า)</button>
   </div>
+</section>
+<style>
+#cashSec .tot{background:#2f8a3e;color:#fff;border-radius:22px;padding:14px 20px;margin-top:16px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+#cashSec .tot b{font:700 34px Prompt,sans-serif}
+#cashSec .got{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 18px;margin-top:10px;text-align:right}
+#cashSec .got .l{float:left;color:var(--mut);font-size:15px;margin-top:10px}
+#cGot{font:700 40px Prompt,sans-serif}
+#cChg{margin-top:10px;border-radius:16px;padding:12px 18px;font:600 20px Prompt,sans-serif;display:flex;justify-content:space-between;background:#e8f5ea;color:#2f6b38}
+#cChg.short{background:#fdecea;color:#c0392b}
+#cashSec .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+</style>
+<section class="hide" id="cashSec">
+  <div class="tot"><span>ยอดชำระเงินสด</span><b id="cTot"></b></div>
+  <div class="got"><span class="l">รับเงินมา</span><span id="cGot" class="num">0</span></div>
+  <div id="cChg"><span id="cChgL">เงินทอน</span><span id="cChgV">-</span></div>
+  <div class="quick" id="cQuick"></div>
+  <div class="pad" id="cPad"></div>
+  <div class="cdst" id="cSt"></div>
+  <div class="row2"><button class="ghost" id="cBack">แก้ยอด</button><button class="go" style="margin:0;font-size:18px" id="cDone">เสร็จ / ยอดใหม่</button></div>
 </section>
 <p class="mut" style="font-size:13px;margin-top:18px">ใช้ครั้งแรก: ลองสแกนจ่าย 1 บาท ทั้งบัญชีหน้าร้านและออนไลน์ เพื่อเช็คว่าเงินเข้าถูกบัญชี</p>
 </div>
@@ -134,7 +163,7 @@ function parse(p){const out=[];let i=0;while(i+4<=p.length){const n=parseInt(p.s
 function tlv(id,v){return id+String(v.length).padStart(2,'0')+v}
 function withAmount(p,a){const f=parse(p).filter(x=>x[0]!=='54'&&x[0]!=='63').map(x=>x[0]==='01'?['01','12']:x);f.push(['54',a]);f.sort((x,y)=>+x[0]-+y[0]);const body=f.map(x=>tlv(x[0],x[1])).join('')+'6304';return body+crc16(body)}
 
-function showSetup(on){$('setup').classList.toggle('hide',!on);['display','quick','pad','make'].forEach(id=>$(id).classList.toggle('hide',on));$('cancelSet').classList.toggle('hide',!ACC.me);$('setMsg').textContent='';if(on&&ACC.me)$('meName').value=ACC.me.holder}
+function showSetup(on){$('setup').classList.toggle('hide',!on);['display','quick','pad','btns','cdRow'].forEach(id=>$(id).classList.toggle('hide',on));$('cancelSet').classList.toggle('hide',!ACC.me);$('setMsg').textContent='';if(on&&ACC.me)$('meName').value=ACC.me.holder}
 function setAcc(k){cur=k;try{localStorage.setItem('kk_qr_acc',k)}catch(e){}
   const b=document.body.classList;b.toggle('online',k==='online');b.toggle('me',k==='me');
   $('bShop').setAttribute('aria-pressed',k==='shop');$('bOn').setAttribute('aria-pressed',k==='online');$('bMe').setAttribute('aria-pressed',k==='me');
@@ -192,8 +221,10 @@ $('make').onclick=async()=>{const v=parseFloat(amount);if(!(v>0)){$('amt').anima
   const A=ACC[cur];lastAmt=v.toFixed(2);lastPayload=withAmount(A.p,lastAmt);
   try{await document.fonts.ready}catch(e){}
   const c=card(lastPayload,lastAmt,A);$('img').src=c.toDataURL('image/png');blob=null;c.toBlob(b=>{blob=b},'image/png');
-  $('main').classList.add('hide');$('result').classList.remove('hide');window.scrollTo(0,0)};
-$('again').onclick=()=>{amount='0';render();$('result').classList.add('hide');$('main').classList.remove('hide')};
+  $('main').classList.add('hide');$('result').classList.remove('hide');window.scrollTo(0,0);
+  $('cdSend').classList.toggle('hide',cur==='me');$('cdSt').textContent='';$('cdSt').className='cdst';
+  if(cur==='me')$('cdSt').textContent='QR ส่วนตัวไม่ส่งขึ้นจอลูกค้า';else if($('cdOn').checked)cdShow()};
+$('again').onclick=()=>{if(cur!=='me'&&$('cdOn').checked)cdPost({t:'clear'});amount='0';render();$('result').classList.add('hide');$('main').classList.remove('hide')};
 $('full').onclick=()=>{drawQR($('oc'),lastPayload,900);$('ob').textContent=money(lastAmt);$('osub').textContent=ACC[cur].holder?'บัญชี: '+ACC[cur].holder:'';$('ob').style.color=ACC[cur].color;$('over').classList.remove('hide');try{document.documentElement.requestFullscreen?.().catch(()=>{})}catch(e){}};
 $('ox').onclick=()=>{$('over').classList.add('hide');try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}};
 
@@ -209,8 +240,62 @@ $('share').onclick=async()=>{const name='QR-ครัวคำอุ่น-'+las
 document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault()},{passive:false});
 let lastTouch=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastTouch<350&&!e.target.closest('input,textarea')){e.preventDefault();e.target.click?.()}lastTouch=n},{passive:false});
 document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+// จอลูกค้า (ส่งผ่าน Firestore ของร้าน ดู module ท้ายไฟล์)
+try{const v=localStorage.getItem('kk_cd_on');if(v!==null)$('cdOn').checked=v==='1'}catch(e){}
+$('cdOn').onchange=()=>{try{localStorage.setItem('kk_cd_on',$('cdOn').checked?'1':'0')}catch(e){}};
+async function cdPost(d){if(!window.__cdWrite)return 'nofb';return window.__cdWrite(d)}
+const cdMsg=r=>({login:'ส่งขึ้นจอลูกค้าไม่ได้: ยังไม่ได้เข้าสู่ระบบบัญชีร้าน (ปุ่มด้านล่าง)',perm:'ส่งขึ้นจอลูกค้าไม่ได้: ไม่มีสิทธิ์ (บัญชีนี้ไม่ใช่เจ้าของร้าน/เจ้าของร่วม)',nofb:'ส่งขึ้นจอลูกค้าไม่ได้: ยังโหลดระบบไม่เสร็จ ลองอีกครั้ง'}[r]||'ส่งขึ้นจอลูกค้าไม่ได้ (เช็คอินเทอร์เน็ต) กดส่งอีกครั้ง');
+async function cdShow(){const st=$('cdSt');st.className='cdst';st.textContent='กำลังส่งขึ้นจอลูกค้า...';
+  const r=await cdPost({t:'show',acc:cur,amt:lastAmt});
+  if(r==='ok'){st.className='cdst ok';st.textContent='✓ ขึ้นจอลูกค้าแล้ว'}
+  else{st.className='cdst bad';st.textContent=cdMsg(r)}}
+$('cdSend').onclick=cdShow;
+// ---- รับเงินสด ----
+let cTot='',got='0',cTimer=0;
+$('cPad').innerHTML=$('pad').innerHTML;
+$('cQuick').innerHTML='<button data-x="1">พอดี</button>'+[20,50,100,500,1000].map(v=>`<button data-q="${v}">+${v}</button>`).join('')+'<button data-c="1" style="color:#c0392b">ล้าง</button>';
+function cRender(){$('cGot').textContent=fmt(got);const g=parseFloat(got),t=parseFloat(cTot);
+  if(!(g>0)){$('cChgL').textContent='เงินทอน';$('cChgV').textContent='-';$('cChg').className='';return}
+  const d=Math.round((g-t)*100)/100;$('cChg').className=d<0?'short':'';$('cChgL').textContent=d<0?'ยังขาดอีก':'เงินทอน';$('cChgV').textContent=money(Math.abs(d))}
+async function cSend(){if(!$('cdOn').checked)return;const st=$('cSt');st.className='cdst';st.textContent='กำลังส่งขึ้นจอลูกค้า...';
+  const g=parseFloat(got);const r=await cdPost(g>0?{t:'cash',amt:cTot,got:g.toFixed(2)}:{t:'cash',amt:cTot});
+  if(r==='ok'){st.className='cdst ok';st.textContent='✓ ขึ้นจอลูกค้าแล้ว'}else{st.className='cdst bad';st.textContent=cdMsg(r)}}
+function cChanged(){cRender();clearTimeout(cTimer);if($('cdOn').checked){$('cSt').className='cdst';$('cSt').textContent='...';cTimer=setTimeout(cSend,1200)}}
+$('cashBtn').onclick=()=>{const v=parseFloat(amount);if(!(v>0)){$('amt').animate?.([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'none'}],{duration:250});return}
+  cTot=v.toFixed(2);got='0';$('cTot').textContent=money(cTot);cRender();$('cSt').textContent='';
+  $('main').classList.add('hide');$('cashSec').classList.remove('hide');window.scrollTo(0,0);cSend()};
+$('cPad').onclick=e=>{const k=e.target.dataset.k;if(!k)return;
+  if(k==='⌫')got=got.length>1?got.slice(0,-1):'0';
+  else if(k==='.'){if(!got.includes('.'))got+='.'}
+  else{if(got.includes('.')&&got.split('.')[1].length>=2)return;if(!got.includes('.')&&got.length>=7)return;got=got==='0'?k:got+k}
+  cChanged()};
+$('cQuick').onclick=e=>{const b=e.target;if(b.dataset.c)got='0';else if(b.dataset.x)got=cTot;else if(b.dataset.q)got=String(Math.round((parseFloat(got)+ +b.dataset.q)*100)/100);else return;cChanged()};
+$('cBack').onclick=()=>{clearTimeout(cTimer);if($('cdOn').checked)cdPost({t:'clear'});$('cashSec').classList.add('hide');$('main').classList.remove('hide')};
+$('cDone').onclick=()=>{clearTimeout(cTimer);if($('cdOn').checked){const g=parseFloat(got);cdPost(g>=parseFloat(cTot)?{t:'cash',amt:cTot,got:g.toFixed(2),done:1}:{t:'clear'})}amount='0';render();$('cashSec').classList.add('hide');$('main').classList.remove('hide')};
 setAcc(cur);render();
 }
+</script>
+<script type="module">
+// ส่งขึ้นจอลูกค้าผ่าน Firestore ของร้าน (ล็อกอินร่วมกับ POS บนเว็บเดียวกัน)
+const CFG={apiKey:"AIzaSyCzFtR7i3fMCom60MfMLyod52qEv8F5fGQ",authDomain:"posbake-32344.firebaseapp.com",projectId:"posbake-32344",storageBucket:"posbake-32344.firebasestorage.app",messagingSenderId:"1001081342609",appId:"1:1001081342609:web:62b7a6b551088323480d30"};
+const V='https://www.gstatic.com/firebasejs/10.14.1/';
+const [{initializeApp},{getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup},{getFirestore,doc,getDoc,setDoc}]=await Promise.all([import(V+'firebase-app.js'),import(V+'firebase-auth.js'),import(V+'firebase-firestore.js')]);
+const app=initializeApp(CFG),auth=getAuth(app),db=getFirestore(app);
+const $=id=>document.getElementById(id);
+let shop=null;
+const showLogin=()=>$('cdLogin').classList.toggle('hide',!!shop);
+onAuthStateChanged(auth,async u=>{
+  if(!u){shop=null;showLogin();return}
+  let id=null;try{id=localStorage.getItem('pos.shop.'+u.uid)}catch(e){}
+  try{const em=(u.email||'').toLowerCase();const inv=em?await getDoc(doc(db,'invites',em)):null;
+    id=inv&&inv.exists()&&inv.data().owner?inv.data().owner:u.uid;try{localStorage.setItem('pos.shop.'+u.uid,id)}catch(e){}}
+  catch(e){if(!id)id=u.uid}
+  shop=id;showLogin()});
+$('cdLoginBtn').onclick=()=>{const p=new GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});signInWithPopup(auth,p).catch(()=>{})};
+window.__cdWrite=async d=>{
+  if(!shop)return 'login';
+  try{await Promise.race([setDoc(doc(db,'users',shop,'settings','display'),{...d,ts:Date.now()}),new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),8000))]);return 'ok'}
+  catch(e){return e&&e.code==='permission-denied'?'perm':'err'}};
 </script>
 </body>
 </html>
