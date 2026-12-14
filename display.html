@@ -133,7 +133,7 @@ function cash(amt,got,done,then){const v=parseFloat(amt);if(!(v>0)||v>9999999)re
   else $('cGotBox').classList.add('hide');
   $('cash').classList.toggle('got',g>0);
   $('cTop').textContent=done?'ชำระเรียบร้อย ขอบคุณครับ/ค่ะ':'ชำระด้วยเงินสด';
-  show('cash');clearTimeout(idleT);idleT=setTimeout(then==='off'?()=>show('off'):idle,then==='off'?5000:done?20000:IDLE_AFTER)}
+  show('cash');clearTimeout(idleT);idleT=setTimeout(then==='off'?()=>show('off'):idle,then==='off'?7000:done?20000:IDLE_AFTER)}
 // รับคำสั่งจาก module ด้านล่าง (Firestore)
 window.__cdHandle=d=>{if(d.t==='show')pay(d.acc,d.amt);else if(d.t==='cash')cash(d.amt,d.got,d.done,d.then);else if(d.t==='clear')idle();else if(d.t==='off'){clearTimeout(idleT);show('off')}};
 window.__cdDot=ok=>$('dot').classList.toggle('ok',ok);
