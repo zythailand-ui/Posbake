@@ -152,6 +152,13 @@ dialog::backdrop{background:#0008}
 .quick{display:flex;flex-direction:column;gap:8px}
 .quick button{flex:1;min-height:56px;padding:0 4px;font-size:clamp(17px,5.4vw,23px);font-weight:700;line-height:1.15;font-family:Prompt,"IBM Plex Sans Thai",sans-serif;border-color:var(--acc);color:var(--acc);white-space:nowrap}
 .pok{border-radius:0;min-height:74px;font-size:22px;width:100%}
+.pmode{padding:0 12px 12px}.pmode button{width:100%;min-height:56px;font-size:20px;font-weight:700;border:2px solid var(--acc);color:var(--acc);background:var(--card);font-family:Prompt,"IBM Plex Sans Thai",sans-serif}
+.pqr,#qrok{display:none}
+.pdlg.qr .pqr{display:block;text-align:center;padding:12px 16px 8px}.pdlg.qr #qrok{display:block}
+.pdlg.qr .pdisp,.pdlg.qr .pbody,.pdlg.qr .pmode,.pdlg.qr #confirm{display:none}
+#pqc{width:min(260px,70vw);height:auto;image-rendering:pixelated;background:#fff;border-radius:8px}
+.pqhint{font-size:14px;color:var(--mute);margin:6px 0 10px}
+#pback{min-height:44px}
 .pok:disabled{background:#b3c09d;border-color:#b3c09d;color:#fff;opacity:1}
 .change{background:var(--acc2);border-radius:12px;padding:12px 14px;margin:12px 0}
 .change .num{color:var(--warn)}.change.ok .num{color:var(--acc)}
@@ -227,6 +234,7 @@ label{font-size:13px;color:var(--mute)}
 @media(max-width:600px){.shopf{grid-template-columns:1fr}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:14px;border-bottom:1px solid var(--line)}.stack tbody tr:last-child{border-bottom:0}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute)}.stack td:empty{display:none}}
 </style>
 <style id="pagecss"></style>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script>/* ปิดการถ่างจอซูม (iPhone/iPad ไม่ทำตาม user-scalable=no จึงต้องกันเอง) */
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault()},{passive:false});</script>
@@ -398,7 +406,10 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.sca
     </div>
     <div class="quick" id="quick"></div>
   </div>
+  <div class="pmode"><button id="pqrbtn">จ่ายด้วย QR (โอน)</button></div>
+  <div class="pqr"><canvas id="pqc" aria-label="QR ชำระเงิน"></canvas><div class="pqhint">ลูกค้าสแกนที่จอลูกค้า หรือจากจอนี้ · เช็คเงินเข้าใน K SHOP ก่อนกดยืนยัน</div><button id="pback">กลับไปรับเงินสด</button></div>
   <button class="pri pok" id="confirm">ตกลง</button>
+  <button class="pri pok" id="qrok">ได้รับเงินโอนแล้ว</button>
 </div></dialog>
 
 <dialog id="dqty" aria-label="แก้จำนวน"><div class="pdlg">
@@ -727,6 +738,19 @@ const cdLink=()=>location.href.split('#')[0].split('?')[0].replace(/[^/]*$/,'')+
 function renderCd(){$('#cd_link').value=shop_id?cdLink():'';$('#cd_id').textContent=shop_id||'-'}
 $('#cd_copy').onclick=()=>navigator.clipboard.writeText(cdLink()).then(()=>toast('คัดลอกลิงก์จอลูกค้าแล้ว'),()=>toast('คัดลอกไม่ได้ กดค้างที่ช่องลิงก์แล้วคัดลอกเอง'));
 function cdCash(delay){const t=total(),d={t:'cash',amt:t.toFixed(2)};if(entry&&recvVal()>0)d.got=recvVal().toFixed(2);cdSend(d,delay)}
+/* ---------- QR K SHOP บัญชีหน้าร้าน (ใส่ยอดเงินอัตโนมัติ) ---------- */
+const KSHOP='00020101021130810016A00000067701011201150107536000315080214KB0000019806740320KPS004KB00000198067431690016A00000067701011301030040214KB0000019806740420KPS004KB00000198067453037645802TH6304B0A3';
+function crc16(x){let c=0xFFFF;for(let i=0;i<x.length;i++){c^=x.charCodeAt(i)<<8;for(let j=0;j<8;j++)c=c&0x8000?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF}return c.toString(16).toUpperCase().padStart(4,'0')}
+function qrPayload(a){const f=[];let i=0;while(i+4<=KSHOP.length){const n=parseInt(KSHOP.substr(i+2,2),10);f.push([KSHOP.substr(i,2),KSHOP.substr(i+4,n)]);i+=4+n}
+  const g=f.filter(x=>x[0]!=='54'&&x[0]!=='63').map(x=>x[0]==='01'?['01','12']:x);g.push(['54',a]);g.sort((x,y)=>+x[0]-+y[0]);
+  const body=g.map(x=>x[0]+String(x[1].length).padStart(2,'0')+x[1]).join('')+'6304';return body+crc16(body)}
+function drawQR(cv,text,px){const x=cv.getContext('2d');if(!window.qrcode){cv.width=cv.height=0;return}
+  const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount(),m=3,s=Math.max(2,Math.floor(px/(n+m*2)));cv.width=cv.height=s*(n+m*2);
+  x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.fillStyle='#000';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))x.fillRect((c+m)*s,(r+m)*s,s,s)}
+let qrMode=false;
+function setQrMode(on){qrMode=on;$('#dpay .pdlg').classList.toggle('qr',on);
+  if(on){const a=total().toFixed(2);drawQR($('#pqc'),qrPayload(a),600);cdSend({t:'show',acc:'shop',amt:a},0);$('#qrok').focus()}
+  else cdCash(0)}
 /* ---------- PAY (เครื่องคิดเลข) ---------- */
 let entry='';
 const recvVal=()=>+entry||0;
@@ -752,7 +776,7 @@ function openPay(){
   /* ล่างสุด = พอดี, ถัดขึ้นไปเรียงจากใกล้ยอดที่สุด ไป ห่างที่สุด (บนสุด) */
   const pad=Array(Math.max(0,3-up.length)).fill('<span></span>').join('');
   $('#quick').innerHTML=pad+up.slice().reverse().map(v=>`<button data-v="${v}">${baht(v)}</button>`).join('')+`<button data-v="${t}">พอดี<br>${baht(t)}</button>`;
-  cdPaid=false;cdCash(0);
+  cdPaid=false;qrMode=false;$('#dpay .pdlg').classList.remove('qr');cdCash(0);
   showEntry();$('#dpay').showModal();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
 }
 $('#checkout').onclick=openPay;$('#mpay').onclick=openPay;
@@ -762,18 +786,23 @@ $('#quick').onclick=e=>{const b=e.target.closest('button');if(b){entry=String(b.
 $('#dpay').addEventListener('close',()=>{if(!cdPaid)cdSend({t:'clear'},0)});
 $('#dpay').addEventListener('click',e=>{if(e.target===$('#dpay'))$('#dpay').close()});
 $('#dpay').addEventListener('keydown',e=>{
+  if(qrMode)return;
   if(/^[0-9.]$/.test(e.key)){e.preventDefault();keyPress(e.key);cdCash(900)}
   else if(e.key==='Backspace'){e.preventDefault();keyPress('del');cdCash(900)}
   else if(e.key==='Enter'){e.preventDefault();if(!$('#confirm').disabled)$('#confirm').click()}
 });
-$('#confirm').onclick=()=>{try{doConfirm()}catch(err){console.error(err);toast('ชำระเงินไม่สำเร็จ: '+(err&&err.message||err))}};
-function doConfirm(){
-  const t=total(),r=recvVal();
-  if(!entry||!(r>=t))return;
-  method='cash';
+$('#confirm').onclick=()=>{try{doConfirm('cash')}catch(err){console.error(err);toast('ชำระเงินไม่สำเร็จ: '+(err&&err.message||err))}};
+$('#qrok').onclick=()=>{try{doConfirm('transfer')}catch(err){console.error(err);toast('ชำระเงินไม่สำเร็จ: '+(err&&err.message||err))}};
+$('#pqrbtn').onclick=()=>setQrMode(true);
+$('#pback').onclick=()=>setQrMode(false);
+function doConfirm(m){
+  const t=total(),qr=m==='transfer',r=qr?t:recvVal();
+  if(!cart.length)return;
+  if(!qr&&(!entry||!(r>=t)))return;
+  method=qr?'transfer':'cash';
   const now=Date.now(),dk=dayKey(now),n=todaySales.filter(s=>dayKey(s.ts)===dk).length+1;
   const s={id:uid(),no:dk.slice(2).replace(/-/g,'')+'-'+String(n).padStart(4,'0'),ts:now,items:cart.map(l=>({...l})),sub:subTotal(),discount:discount(),total:t,method,received:r,change:Math.round((r-t)*100)/100,void:false};
-  cdPaid=true;cdSend({t:'cash',amt:t.toFixed(2),got:r.toFixed(2),done:1},0);
+  cdPaid=true;cdSend(qr?{t:'cash',amt:t.toFixed(2),done:1}:{t:'cash',amt:t.toFixed(2),got:r.toFixed(2),done:1},0);
   const b=writeBatch(fs);b.set(doc(S(),s.id),s);
   cart.forEach(l=>{const p=products.find(x=>x.id===l.id);if(p&&p.stock!=null)b.update(doc(P(),p.id),{stock:increment(-l.qty)})});
   save(b.commit());
