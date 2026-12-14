@@ -323,7 +323,8 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.sca
         <p class="note">เลือกวิธีพิมพ์และเครื่องพิมพ์ได้ที่กล่อง “เครื่องพิมพ์และลิ้นชัก” ด้านล่าง</p>
       </div>
       <div class="panel">
-        <h2>เครื่องพิมพ์และลิ้นชัก (ตั้งแยกแต่ละเครื่อง)</h2>
+        <h2>เครื่องพิมพ์ ลิ้นชัก และเสียง</h2>
+        <p class="note" style="margin:-4px 0 12px">บันทึกไว้กับบัญชีร้าน ล็อกอินเครื่องใหม่ด้วยบัญชีเดิม ได้ค่าเหล่านี้อัตโนมัติ ไม่ต้องตั้งใหม่</p>
         <label class="chk"><input type="checkbox" id="snd_on" checked> เปิดเสียง (คลิกเวลากด และเสียงหลังชำระเงิน)</label>
         <label for="s_vol">ระดับเสียง <b id="s_volv"></b></label>
         <div style="display:flex;align-items:center;gap:10px"><span aria-hidden="true">🔈</span><input type="range" id="s_vol" min="0" max="300" step="10" style="flex:1;accent-color:var(--acc);height:36px"><span aria-hidden="true">🔊</span></div>
@@ -430,6 +431,7 @@ const PREVIEW=!/(^|\.)github\.io$|\.web\.app$|\.firebaseapp\.com$/.test(location
 const FBV='https://www.gstatic.com/firebasejs/10.14.1/';
 function mockFirebase(){
   const D=new Map(),L=new Set(),J=a=>a.join('/');let acb=null;const U={uid:'demo',email:'demo@example.com'};
+  window.__pvD=D;if(window.__pvInit)window.__pvInit(D);
   const snapOf=r=>{
     if(r.path){const d=D.get(r.path);return{exists:()=>!!d,data:()=>d&&structuredClone(d),metadata:{hasPendingWrites:false}}}
     const docs=[...D].filter(([k])=>k.startsWith(r.col+'/')&&!k.slice(r.col.length+1).includes('/')).map(([k,v])=>({id:k.split('/').pop(),data:()=>structuredClone(v)}))
@@ -565,6 +567,7 @@ const P=()=>collection(fs,'users',shop_id,'products');
 const S=()=>collection(fs,'users',shop_id,'sales');
 const SH=()=>doc(fs,'users',shop_id,'settings','shop');
 const MB=()=>doc(fs,'users',shop_id,'settings','members');
+const DV=()=>doc(fs,'users',shop_id,'settings','device');
 const INV=e=>doc(fs,'invites',e);
 const fail=e=>{console.error(e);toast(e?.code==='permission-denied'?'บันทึกไม่สำเร็จ: permission-denied (ยังไม่ได้ deploy กฎ)':'บันทึกไม่สำเร็จ: '+(e?.code||e?.message||e))};
 const save=pr=>{pr.catch(fail);updSync()};
@@ -999,7 +1002,20 @@ if(!CAN[dset.mode])dset.mode='none';
 /* ตั้ง "เปิดเฉพาะบิลเงินสด" เป็นค่าเริ่มต้นให้ทุกเครื่อง (ครั้งเดียว ภายหลังเปลี่ยนเองได้) */
 /* ค่าเริ่มต้น: ไม่ติ๊ก “เปิดเฉพาะบิลเงินสด” (ปรับให้ทุกเครื่องครั้งเดียว ถ้าติ๊กเองทีหลังจะจำไว้) */
 if((dset.cashV||0)<2){dset.cashOnly=false;dset.cashV=2;try{localStorage.setItem('pos.drawer',JSON.stringify(dset))}catch(e){}}
-const saveD=()=>{try{localStorage.setItem('pos.drawer',JSON.stringify(dset))}catch(e){}};
+const saveD=()=>{try{localStorage.setItem('pos.drawer',JSON.stringify(dset))}catch(e){}pushDev()};
+/* ---- ฝังการตั้งค่าไว้กับบัญชีร้าน (Firestore settings/device) ใช้ร่วมทุกเครื่อง ---- */
+let devLast='',devReady=false;
+function devData(){const {vid,pid,bid,...d}=dset;return {drawer:d,sound:sndOn,saleSnd,vol}}
+function pushDev(){if(!devReady||typeof fs==='undefined'||!fs||!shop_id)return;const d=devData(),j=JSON.stringify(d);if(j===devLast)return;devLast=j;save(setDoc(DV(),{...d,ts:Date.now()}))}
+function applyDev(x){
+  devReady=true;
+  if(!x){devLast='';pushDev();return}
+  const {vid,pid,bid}=dset;Object.assign(dset,x.drawer||{},{vid,pid,bid});if(!CAN[dset.mode])dset.mode='none';
+  sndOn=x.sound!==false;if(x.saleSnd)saleSnd=x.saleSnd;if(typeof x.vol==='number')vol=x.vol;if(master)master.gain.value=vol;
+  try{localStorage.setItem('pos.drawer',JSON.stringify(dset));localStorage.setItem('pos.sound',sndOn?'on':'off');localStorage.setItem('pos.saleSnd',saleSnd);localStorage.setItem('pos.vol',String(vol))}catch(e){}
+  devLast=JSON.stringify(devData());
+  renderDrawer();$('#snd_on').checked=sndOn;$('#s_vol').value=Math.round(vol*100);$('#s_volv').textContent=Math.round(vol*100)+'%';$('#s_sale').value=saleSnd;
+}
 let dev=null,bleRaw=null;
 const dstat=(t,s)=>{const el=$('#d_stat');el.hidden=!t;el.textContent=t||'';el.dataset.s=s||''};
 
@@ -1090,11 +1106,11 @@ $('#d_pr').onchange=e=>{dset.printer=e.target.value;if(dset.printer!=='passprnt'
 $('#d_back').onchange=e=>{dset.ppBack=e.target.checked;saveD()};
 $('#d_auto').onchange=e=>{dset.auto=e.target.checked;saveD()};
 $('#d_ptest').onclick=()=>passPrint(demo,dset.mode==='passprnt');
-$('#snd_on').checked=sndOn;$('#snd_on').onchange=e=>{sndOn=e.target.checked;try{localStorage.setItem('pos.sound',sndOn?'on':'off')}catch(x){}if(sndOn)saleDoneSnd()};
+$('#snd_on').checked=sndOn;$('#snd_on').onchange=e=>{sndOn=e.target.checked;try{localStorage.setItem('pos.sound',sndOn?'on':'off')}catch(x){}pushDev();if(sndOn)saleDoneSnd()};
 const showVol=()=>{$('#s_volv').textContent=Math.round(vol*100)+'%'};$('#s_vol').value=Math.round(vol*100);showVol();
 $('#s_vol').oninput=e=>{vol=e.target.value/100;showVol();if(master)master.gain.value=vol};
-$('#s_vol').onchange=()=>{try{localStorage.setItem('pos.vol',String(vol))}catch(x){}saleDoneSnd()};
-$('#s_sale').value=saleSnd;$('#s_sale').onchange=e=>{saleSnd=e.target.value;try{localStorage.setItem('pos.saleSnd',saleSnd)}catch(x){}saleDoneSnd()};
+$('#s_vol').onchange=()=>{try{localStorage.setItem('pos.vol',String(vol))}catch(x){}pushDev();saleDoneSnd()};
+$('#s_sale').value=saleSnd;$('#s_sale').onchange=e=>{saleSnd=e.target.value;try{localStorage.setItem('pos.saleSnd',saleSnd)}catch(x){}pushDev();saleDoneSnd()};
 $('#s_try').onclick=()=>{if(!sndOn){toast('เปิดเสียงก่อนนะครับ');return}saleDoneSnd()};
 $('#d_cash').onchange=e=>{dset.cashOnly=e.target.checked;saveD()};
 $('#d_conn').onclick=connectDrawer;
@@ -1136,6 +1152,7 @@ function listen(){
       if(e?.code==='permission-denied'&&shop_id!==me){try{localStorage.removeItem('pos.shop.'+me)}catch(x){}toast('คุณถูกเอาออกจากร้านร่วมแล้ว');setTimeout(()=>location.reload(),1500);return}
       fail(e)}));
   stops.push(onSnapshot(SH(),sn=>{shop={...DEF,...(sn.data()||{})};renderShop()},fail));
+  devReady=false;stops.push(onSnapshot(DV(),sn=>{if(sn.metadata&&sn.metadata.fromCache&&!sn.exists())return;applyDev(sn.exists()?sn.data():null)},e=>console.warn('device settings',e)));
   stops.push(onSnapshot(MB(),sn=>{members=(sn.data()?.emails||[]).slice().sort();renderMembers()},()=>{}));
   subToday();
 }
