@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="color-scheme" content="light only">
 <title>QR รับเงิน ครัวคำอุ่น</title>
 <meta name="claude:search" content="Mobile tool for a bakery shop to create a payment QR code with the amount filled in. The cashier picks the in-store or online account, types the amount on a big keypad, then shows the QR full screen for the customer to scan or saves the QR image to send in chat.">
@@ -11,6 +11,9 @@
 :root{color-scheme:light;--bg:#fff8ef;--ink:#2a170a;--brand:#7a3b12;--on:#1f6f8b;--gold:#f2a516;--card:#ffffff;--line:#ead8c4;--mut:#7d6450}
 :root,:root[data-theme=dark],:root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
+html,body,button,input,img,canvas{touch-action:manipulation}
+body{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+input,textarea{-webkit-user-select:text;user-select:text}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Sarabun,system-ui,sans-serif;overflow-x:clip}
 h1,.num{font-family:Prompt,Sarabun,sans-serif}
 button{font:inherit;border:0;border-radius:16px;min-height:48px;cursor:pointer;color:inherit}
@@ -172,15 +175,16 @@ $('quick').onclick=e=>{const b=e.target;if(b.dataset.c)amount='0';else if(b.data
 function drawQR(canvas,text,px){const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount(),m=4,s=Math.max(2,Math.floor(px/(n+m*2)));canvas.width=canvas.height=s*(n+m*2);const x=canvas.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,canvas.width,canvas.height);x.fillStyle='#000';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))x.fillRect((c+m)*s,(r+m)*s,s,s);return canvas}
 const money=a=>'฿ '+Number(a).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
 function card(text,a,A){const W=720,H=1080,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  const ct=(t,y,font)=>{let sz=parseInt(font.match(/(\d+)px/)[1]);x.font=font;while(x.measureText(t).width>W-48&&sz>14){sz-=2;x.font=font.replace(/\d+px/,sz+'px')}x.textAlign='left';x.fillText(t,Math.round((W-x.measureText(t).width)/2),y)};
   x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle=A.color;x.fillRect(0,0,W,150);
-  x.fillStyle='#fff';x.textAlign='center';x.font='700 46px Prompt, sans-serif';x.fillText('ร้านขนมปังครัวคำอุ่น',W/2,78);
-  x.font='400 26px Sarabun, sans-serif';x.fillText('สแกนจ่ายด้วยแอพธนาคารใดก็ได้',W/2,122);
+  x.fillStyle='#fff';ct('ร้านขนมปังครัวคำอุ่น',78,'700 46px Prompt, sans-serif');
+  ct('สแกนจ่ายด้วยแอพธนาคารใดก็ได้',122,'400 26px Sarabun, sans-serif');
   x.imageSmoothingEnabled=false;x.drawImage(drawQR(document.createElement('canvas'),text,560),(W-560)/2,180,560,560);
-  x.fillStyle=A.color;x.font='700 30px Prompt, sans-serif';x.fillText('ยอดชำระ',W/2,800);
-  x.font='700 84px Prompt, sans-serif';x.fillText(money(a),W/2,890);
-  x.fillStyle='#7d6450';x.font='400 24px Sarabun, sans-serif';if(A.holder)x.fillText('บัญชี: '+A.holder,W/2,950);
-  const d=new Date();x.fillText(d.toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'})+'  '+d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})+' น.',W/2,990);
-  x.fillStyle='#b9a594';x.font='400 20px Sarabun, sans-serif';if(A.ref)x.fillText('เลขอ้างอิง: '+A.ref,W/2,1026);
+  x.fillStyle=A.color;ct('ยอดชำระ',800,'700 30px Prompt, sans-serif');
+  ct(money(a),890,'700 84px Prompt, sans-serif');
+  x.fillStyle='#7d6450';if(A.holder)ct('บัญชี: '+A.holder,950,'400 24px Sarabun, sans-serif');
+  const d=new Date();ct(d.toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'})+'  '+d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})+' น.',990,'400 24px Sarabun, sans-serif');
+  x.fillStyle='#b9a594';if(A.ref)ct('เลขอ้างอิง: '+A.ref,1026,'400 20px Sarabun, sans-serif');
   x.fillStyle=A.color;x.fillRect(0,H-20,W,20);return c}
 
 let blob=null;
@@ -200,6 +204,11 @@ $('share').onclick=async()=>{const name='QR-ครัวคำอุ่น-'+las
   try{const a=document.createElement('a');a.href=$('img').src;a.download=name;document.body.appendChild(a);a.click();a.remove()}catch(e){}
   const t=$('tip');t.style.outline='3px solid #f2a516';t.textContent='ถ้าไม่มีหน้าต่างบันทึกขึ้นมา: กดค้างที่รูป QR ด้านบน แล้วเลือก "บันทึกรูป" หรือ "แชร์" ส่งทาง LINE';setTimeout(()=>t.style.outline='',2500)};
 
+// กันซูม (iOS ไม่สน user-scalable=no)
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault()},{passive:false});
+let lastTouch=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastTouch<350&&!e.target.closest('input,textarea')){e.preventDefault();e.target.click?.()}lastTouch=n},{passive:false});
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 setAcc(cur);render();
 }
 </script>
