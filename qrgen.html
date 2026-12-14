@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light only">
+<title>QR รับเงิน ครัวคำอุ่น</title>
+<meta name="claude:search" content="Mobile tool for a bakery shop to create a payment QR code with the amount filled in. The cashier picks the in-store or online account, types the amount on a big keypad, then shows the QR full screen for the customer to scan or saves the QR image to send in chat.">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;700&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff8ef;--ink:#2a170a;--brand:#7a3b12;--on:#1f6f8b;--gold:#f2a516;--card:#ffffff;--line:#ead8c4;--mut:#7d6450}
+:root,:root[data-theme=dark],:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Sarabun,system-ui,sans-serif;overflow-x:clip}
+h1,.num{font-family:Prompt,Sarabun,sans-serif}
+button{font:inherit;border:0;border-radius:16px;min-height:48px;cursor:pointer;color:inherit}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:520px;margin:0 auto;padding:0 16px 32px}
+.hide{display:none!important}
+.mut{color:var(--mut);font-size:15px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--brand);color:#fff;padding:18px 16px 20px;transition:background .2s}
+body.online header{background:var(--on)}
+header .in{max-width:520px;margin:0 auto}
+header h1{margin:0;font-size:24px;line-height:1.1}
+header p{margin:2px 0 0;font-size:14px;opacity:.85}
+</style>
+<header><div class="in"><h1>ครัวคำอุ่น</h1><p>สร้าง QR รับเงินพร้อมยอด</p></div></header>
+
+<style>
+body.me header,body.me #display,body.me .seg button[aria-pressed=true],body.me .acts .p{background:var(--me)!important}
+:root{--me:#3d5a3a}
+.lnk{background:none;min-height:44px;padding:0 4px;text-decoration:underline;color:var(--mut);font-size:15px}
+.setup{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:12px;display:grid;gap:10px}
+.setup input:not([type=file]),.setup textarea{width:100%;font:16px Sarabun,sans-serif;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg);color:var(--ink)}
+.setup textarea{font:14px monospace;margin-top:8px}
+.pick{display:block;background:var(--gold);color:#2a170a;text-align:center;border-radius:16px;padding:14px;font-weight:600;cursor:pointer}
+.pick input{display:none}
+.bad{color:#c0392b}.ok{color:#2f8a3e}
+.seg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:5px;margin-top:16px}
+.seg button{background:transparent;font:600 18px Prompt,sans-serif;min-height:52px}
+.seg button[aria-pressed=true]{background:var(--brand);color:#fff}
+body.online .seg button[aria-pressed=true]{background:var(--on)}
+#acct{text-align:center;margin-top:6px}
+#display{background:var(--brand);color:#fff;border-radius:22px;padding:16px 20px;margin-top:12px;text-align:right;transition:background .2s}
+body.online #display{background:var(--on)}
+#display .lab{font-size:15px;opacity:.85;text-align:left}
+#amt{font-size:52px;line-height:1.1;font-weight:700;word-break:break-all}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.pad button{background:var(--card);border:1px solid var(--line);font:700 26px Prompt,sans-serif;min-height:62px}
+.quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.quick button{flex:1 1 60px;background:transparent;border:1px solid var(--line);min-height:44px;font-size:16px}
+.go{width:100%;background:var(--gold);color:#2a170a;font:700 22px Prompt,sans-serif;min-height:62px;margin-top:14px}
+</style>
+<div class="wrap">
+<main id="main">
+  <div class="seg" role="group" aria-label="เลือกบัญชี"><button id="bShop" aria-pressed="true">หน้าร้าน</button><button id="bOn" aria-pressed="false">ออนไลน์</button><button id="bMe" aria-pressed="false">ส่วนตัว</button></div>
+  <div class="mut" id="acct"></div>
+  <div class="mut hide" id="meTools" style="text-align:center"><button class="lnk" id="meChange">เปลี่ยน QR ส่วนตัว</button> · <button class="lnk" id="meDel">ลบออกจากเครื่องนี้</button></div>
+  <section class="setup hide" id="setup">
+    <b>ตั้งค่า QR ส่วนตัว</b>
+    <div class="mut">เก็บไว้ในเครื่องนี้เท่านั้น ไม่ได้อยู่ในไฟล์บนเว็บ คนอื่นที่เปิดลิงก์จะไม่เห็น</div>
+    <input id="meName" placeholder="ชื่อที่จะแสดงบนรูป (ไม่ใส่ก็ได้)" maxlength="40">
+    <label class="pick">เลือกรูป QR จากอัลบั้ม<input type="file" id="file" accept="image/*"></label>
+    <details><summary class="mut">หรือวางรหัส QR (ข้อความ)</summary><textarea id="raw" rows="3" placeholder="000201..."></textarea><button class="ghost" id="useRaw">ใช้รหัสนี้</button></details>
+    <div id="setMsg" class="mut"></div>
+    <button class="ghost hide" id="cancelSet">ยกเลิก</button>
+  </section>
+  <div id="display"><div class="lab" id="lab">ยอดที่ต้องจ่าย (บาท)</div><div id="amt" class="num">0</div></div>
+  <div class="quick" id="quick"></div>
+  <div class="pad" id="pad"></div>
+  <button class="go" id="make">สร้าง QR</button>
+</main>
+
+<style>
+#result{text-align:center;margin-top:16px}
+#result img{width:100%;max-width:420px;border-radius:18px;border:1px solid var(--line);background:#fff;-webkit-touch-callout:default}
+.acts{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:12px}
+.acts .p{background:var(--brand);color:#fff;font-weight:600;font-size:18px;min-height:56px}
+body.online .acts .p{background:var(--on)}
+.acts .s{background:var(--gold);color:#2a170a;font-weight:600;font-size:18px;min-height:56px}
+.ghost{background:transparent;border:1px solid var(--line);width:100%}
+.tip{background:#fff1d6;border-radius:14px;padding:10px 12px;margin-top:10px;font-size:15px;text-align:left}
+</style>
+<section class="hide" id="result">
+  <img id="img" alt="QR รับเงินพร้อมยอด">
+  <div class="tip" id="tip">ส่งให้ลูกค้า: กดปุ่มสีเหลือง หรือกดค้างที่รูปแล้วเลือก "บันทึกรูป" / "แชร์" ส่งทาง LINE</div>
+  <div class="acts">
+    <button class="p" id="full">แสดงเต็มจอให้ลูกค้าสแกน</button>
+    <button class="s" id="share">บันทึก / ส่งรูป QR</button>
+    <button class="ghost" id="again">ยอดใหม่</button>
+  </div>
+</section>
+<p class="mut" style="font-size:13px;margin-top:18px">ใช้ครั้งแรก: ลองสแกนจ่าย 1 บาท ทั้งบัญชีหน้าร้านและออนไลน์ เพื่อเช็คว่าเงินเข้าถูกบัญชี</p>
+</div>
+
+<style>
+#over{position:fixed;inset:0;background:#fff;color:#2a170a;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;z-index:9;text-align:center}
+#over canvas{width:min(86vw,60vh);height:auto;image-rendering:pixelated}
+#over .big{font:700 clamp(40px,12vw,72px) Prompt,sans-serif;color:#7a3b12;line-height:1.1;margin-top:10px}
+#over .nm{font:600 22px Prompt,sans-serif}
+#over .x{margin-top:16px;background:#eee;padding:0 28px;color:#2a170a}
+</style>
+<div id="over" class="hide"><div class="nm">ร้านขนมปังครัวคำอุ่น</div><div style="color:#7d6450" id="osub"></div><canvas id="oc"></canvas><div class="big" id="ob"></div><button class="x" id="ox">ปิด</button></div>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+// QR K SHOP ของร้าน (ฝังไว้ ไม่ต้องตั้งค่า)
+const ACC={
+  shop:{label:'หน้าร้าน',holder:'นาย บุญฤทธิ์ เหล่าตั้งจิตตรง',ref:'KPS004KB000001980674',color:'#7a3b12',
+    p:'00020101021130810016A00000067701011201150107536000315080214KB0000019806740320KPS004KB00000198067431690016A00000067701011301030040214KB0000019806740420KPS004KB00000198067453037645802TH6304B0A3'},
+  online:{label:'ออนไลน์',holder:'นาย เพชรแสงบุญ เหล่าตั้งจิตตรง',ref:'KPS004KB000001758194',color:'#1f6f8b',
+    p:'00020101021130810016A00000067701011201150107536000315080214KB0000017581940320KPS004KB00000175819431690016A00000067701011301030040214KB0000017581940420KPS004KB00000175819453037645802TH6304A28B'}
+};
+// QR ส่วนตัว: เก็บในเครื่องนี้เท่านั้น
+const ME_KEY='kk_qr_me';
+function loadMe(){try{const v=JSON.parse(localStorage.getItem(ME_KEY)||'null');if(v&&v.p){ACC.me={label:'ส่วนตัว',holder:v.name||'',ref:'',color:'#3d5a3a',p:v.p};return true}}catch(e){}delete ACC.me;return false}
+loadMe();
+let cur='shop', amount='0', lastPayload='', lastAmt='';
+try{const s=localStorage.getItem('kk_qr_acc');if(ACC[s]||s==='me')cur=s}catch(e){}
+
+function crc16(s){let c=0xFFFF;for(let i=0;i<s.length;i++){c^=s.charCodeAt(i)<<8;for(let j=0;j<8;j++)c=c&0x8000?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF}return c.toString(16).toUpperCase().padStart(4,'0')}
+function parse(p){const out=[];let i=0;while(i+4<=p.length){const n=parseInt(p.substr(i+2,2),10);out.push([p.substr(i,2),p.substr(i+4,n)]);i+=4+n}return out}
+function tlv(id,v){return id+String(v.length).padStart(2,'0')+v}
+function withAmount(p,a){const f=parse(p).filter(x=>x[0]!=='54'&&x[0]!=='63').map(x=>x[0]==='01'?['01','12']:x);f.push(['54',a]);f.sort((x,y)=>+x[0]-+y[0]);const body=f.map(x=>tlv(x[0],x[1])).join('')+'6304';return body+crc16(body)}
+
+function showSetup(on){$('setup').classList.toggle('hide',!on);['display','quick','pad','make'].forEach(id=>$(id).classList.toggle('hide',on));$('cancelSet').classList.toggle('hide',!ACC.me);$('setMsg').textContent='';if(on&&ACC.me)$('meName').value=ACC.me.holder}
+function setAcc(k){cur=k;try{localStorage.setItem('kk_qr_acc',k)}catch(e){}
+  const b=document.body.classList;b.toggle('online',k==='online');b.toggle('me',k==='me');
+  $('bShop').setAttribute('aria-pressed',k==='shop');$('bOn').setAttribute('aria-pressed',k==='online');$('bMe').setAttribute('aria-pressed',k==='me');
+  $('meTools').classList.toggle('hide',!(k==='me'&&ACC.me));
+  if(k==='me'&&!ACC.me){$('acct').textContent='ยังไม่ได้ตั้งค่า QR ส่วนตัวในเครื่องนี้';$('lab').textContent='';showSetup(true);return}
+  showSetup(false);const A=ACC[k];
+  $('acct').textContent='เงินเข้าบัญชี'+A.label+(A.holder?': '+A.holder:'');$('lab').textContent='ยอดที่ต้องจ่าย (บาท) · บัญชี'+A.label}
+$('bShop').onclick=()=>setAcc('shop');$('bOn').onclick=()=>setAcc('online');$('bMe').onclick=()=>setAcc('me');
+$('meChange').onclick=()=>{showSetup(true);$('meTools').classList.add('hide')};
+$('cancelSet').onclick=()=>setAcc('me');
+let delArm=0;$('meDel').onclick=()=>{if(Date.now()-delArm>3000){delArm=Date.now();$('meDel').textContent='กดอีกครั้งเพื่อยืนยันลบ';setTimeout(()=>$('meDel').textContent='ลบออกจากเครื่องนี้',3000);return}
+  try{localStorage.removeItem(ME_KEY)}catch(e){}loadMe();$('meDel').textContent='ลบออกจากเครื่องนี้';setAcc('me')};
+function saveMe(p){p=(p||'').trim();const t=(()=>{try{return parse(p)}catch(e){return null}})();
+  if(!p.startsWith('000201')||!t||!t.length){$('setMsg').innerHTML='<span class="bad">ไม่ใช่ QR รับเงิน (Thai QR / พร้อมเพย์)</span>';return}
+  if(crc16(p.slice(0,-4))!==p.slice(-4).toUpperCase()){$('setMsg').innerHTML='<span class="bad">อ่านรหัสได้ไม่ครบ ลองรูปที่ชัดกว่านี้</span>';return}
+  const v={p,name:$('meName').value.trim()};try{localStorage.setItem(ME_KEY,JSON.stringify(v))}catch(e){$('setMsg').innerHTML='<span class="bad">เครื่องนี้บันทึกไม่ได้ (โหมดส่วนตัวของเบราว์เซอร์?)</span>';return}
+  loadMe();setAcc('me')}
+$('useRaw').onclick=()=>saveMe($('raw').value);
+$('file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;$('setMsg').textContent='กำลังอ่านรูป...';
+  const img=new Image();img.onload=()=>{let code=null;for(const s of [1,0.6,0.35,1.5]){const w=Math.round(img.width*s),h=Math.round(img.height*s);if(w<100||w>4000)continue;const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(img,0,0,w,h);code=window.jsQR&&jsQR(x.getImageData(0,0,w,h).data,w,h);if(code)break}
+    URL.revokeObjectURL(img.src);if(!code){$('setMsg').innerHTML='<span class="bad">หา QR ในรูปไม่เจอ ลองครอปให้เห็น QR ชัดๆ แล้วเลือกใหม่</span>';return}saveMe(code.data)};
+  img.onerror=()=>{$('setMsg').innerHTML='<span class="bad">เปิดรูปไม่ได้</span>'};img.src=URL.createObjectURL(f);e.target.value=''});
+
+// keypad
+const keys=['1','2','3','4','5','6','7','8','9','.','0','⌫'];
+$('pad').innerHTML=keys.map(k=>`<button data-k="${k}" ${k==='⌫'?'aria-label="ลบ"':''}>${k}</button>`).join('');
+$('quick').innerHTML=[20,50,100,500].map(v=>`<button data-q="${v}">+${v}</button>`).join('')+'<button data-c="1" style="color:#c0392b">ล้าง</button>';
+function fmt(a){const [i,d]=a.split('.');return Number(i).toLocaleString('th-TH')+(d!==undefined?'.'+d:'')}
+function render(){$('amt').textContent=fmt(amount)}
+$('pad').onclick=e=>{const k=e.target.dataset.k;if(!k)return;
+  if(k==='⌫')amount=amount.length>1?amount.slice(0,-1):'0';
+  else if(k==='.'){if(!amount.includes('.'))amount+='.'}
+  else{if(amount.includes('.')&&amount.split('.')[1].length>=2)return;if(!amount.includes('.')&&amount.length>=7)return;amount=amount==='0'?k:amount+k}
+  render()};
+$('quick').onclick=e=>{const b=e.target;if(b.dataset.c)amount='0';else if(b.dataset.q)amount=String(Math.round((parseFloat(amount)+ +b.dataset.q)*100)/100);render()};
+
+// QR drawing
+function drawQR(canvas,text,px){const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount(),m=4,s=Math.max(2,Math.floor(px/(n+m*2)));canvas.width=canvas.height=s*(n+m*2);const x=canvas.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,canvas.width,canvas.height);x.fillStyle='#000';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))x.fillRect((c+m)*s,(r+m)*s,s,s);return canvas}
+const money=a=>'฿ '+Number(a).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
+function card(text,a,A){const W=720,H=1080,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle=A.color;x.fillRect(0,0,W,150);
+  x.fillStyle='#fff';x.textAlign='center';x.font='700 46px Prompt, sans-serif';x.fillText('ร้านขนมปังครัวคำอุ่น',W/2,78);
+  x.font='400 26px Sarabun, sans-serif';x.fillText('สแกนจ่ายด้วยแอพธนาคารใดก็ได้',W/2,122);
+  x.imageSmoothingEnabled=false;x.drawImage(drawQR(document.createElement('canvas'),text,560),(W-560)/2,180,560,560);
+  x.fillStyle=A.color;x.font='700 30px Prompt, sans-serif';x.fillText('ยอดชำระ',W/2,800);
+  x.font='700 84px Prompt, sans-serif';x.fillText(money(a),W/2,890);
+  x.fillStyle='#7d6450';x.font='400 24px Sarabun, sans-serif';if(A.holder)x.fillText('บัญชี: '+A.holder,W/2,950);
+  const d=new Date();x.fillText(d.toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'})+'  '+d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})+' น.',W/2,990);
+  x.fillStyle='#b9a594';x.font='400 20px Sarabun, sans-serif';if(A.ref)x.fillText('เลขอ้างอิง: '+A.ref,W/2,1026);
+  x.fillStyle=A.color;x.fillRect(0,H-20,W,20);return c}
+
+let blob=null;
+$('make').onclick=async()=>{const v=parseFloat(amount);if(!(v>0)){$('amt').animate?.([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'none'}],{duration:250});return}
+  const A=ACC[cur];lastAmt=v.toFixed(2);lastPayload=withAmount(A.p,lastAmt);
+  try{await document.fonts.ready}catch(e){}
+  const c=card(lastPayload,lastAmt,A);$('img').src=c.toDataURL('image/png');blob=null;c.toBlob(b=>{blob=b},'image/png');
+  $('main').classList.add('hide');$('result').classList.remove('hide');window.scrollTo(0,0)};
+$('again').onclick=()=>{amount='0';render();$('result').classList.add('hide');$('main').classList.remove('hide')};
+$('full').onclick=()=>{drawQR($('oc'),lastPayload,900);$('ob').textContent=money(lastAmt);$('osub').textContent=ACC[cur].holder?'บัญชี: '+ACC[cur].holder:'';$('ob').style.color=ACC[cur].color;$('over').classList.remove('hide');try{document.documentElement.requestFullscreen?.().catch(()=>{})}catch(e){}};
+$('ox').onclick=()=>{$('over').classList.add('hide');try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}};
+
+let dl=null;try{window.claude?.use?.('downloads').then(d=>{dl=d}).catch(()=>{})}catch(e){}
+$('share').onclick=async()=>{const name='QR-ครัวคำอุ่น-'+lastAmt+'.png';
+  if(dl&&blob){try{await dl.save({filename:name,data:blob});return}catch(e){if(e&&(e.code==='declined'||e.code==='rate_limited'))return}}
+  try{if(blob&&navigator.canShare){const f=new File([blob],name,{type:'image/png'});if(navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'QR ชำระเงิน ครัวคำอุ่น'});return}}}catch(e){if(e&&e.name==='AbortError')return}
+  try{const a=document.createElement('a');a.href=$('img').src;a.download=name;document.body.appendChild(a);a.click();a.remove()}catch(e){}
+  const t=$('tip');t.style.outline='3px solid #f2a516';t.textContent='ถ้าไม่มีหน้าต่างบันทึกขึ้นมา: กดค้างที่รูป QR ด้านบน แล้วเลือก "บันทึกรูป" หรือ "แชร์" ส่งทาง LINE';setTimeout(()=>t.style.outline='',2500)};
+
+setAcc(cur);render();
+}
+</script>
+</body>
+</html>
