@@ -126,16 +126,16 @@ function pay(acc,amt){const A=ACC[acc],v=parseFloat(amt);if(!A||!(v>0)||v>999999
   drawQR($('qc'),withAmount(A.p,a),1000);$('pamt').textContent=money(a);$('pacc').textContent='บัญชี'+A.label+'\n'+A.holder;
   $('pay').classList.toggle('online',acc==='online');show('pay');clearTimeout(idleT);idleT=setTimeout(idle,IDLE_AFTER)}
 
-function cash(amt,got,done){const v=parseFloat(amt);if(!(v>0)||v>9999999)return;
+function cash(amt,got,done,then){const v=parseFloat(amt);if(!(v>0)||v>9999999)return;
   $('cTot').textContent=money(v);const g=parseFloat(got);
   if(g>0){$('cGotBox').classList.remove('hide');$('cGot').textContent=money(g);const d=Math.round((g-v)*100)/100;
     $('cChgBox').classList.toggle('short',d<0);$('cChgLab').textContent=d<0?'ยังขาดอีก':'เงินทอน';$('cChg').textContent=money(Math.abs(d))}
   else $('cGotBox').classList.add('hide');
   $('cash').classList.toggle('got',g>0);
   $('cTop').textContent=done?'ชำระเรียบร้อย ขอบคุณครับ/ค่ะ':'ชำระด้วยเงินสด';
-  show('cash');clearTimeout(idleT);idleT=setTimeout(idle,done?20000:IDLE_AFTER)}
+  show('cash');clearTimeout(idleT);idleT=setTimeout(then==='off'?()=>show('off'):idle,then==='off'?5000:done?20000:IDLE_AFTER)}
 // รับคำสั่งจาก module ด้านล่าง (Firestore)
-window.__cdHandle=d=>{if(d.t==='show')pay(d.acc,d.amt);else if(d.t==='cash')cash(d.amt,d.got,d.done);else if(d.t==='clear')idle();else if(d.t==='off'){clearTimeout(idleT);show('off')}};
+window.__cdHandle=d=>{if(d.t==='show')pay(d.acc,d.amt);else if(d.t==='cash')cash(d.amt,d.got,d.done,d.then);else if(d.t==='clear')idle();else if(d.t==='off'){clearTimeout(idleT);show('off')}};
 window.__cdDot=ok=>$('dot').classList.toggle('ok',ok);
 window.__cdNoShop=()=>{$('idle').querySelector('.sub').textContent='ยังไม่ได้ตั้งค่า: เปิดลิงก์จอลูกค้าจาก POS (ตั้งค่าใบเสร็จ → จอลูกค้า)'};
 let lock=null;

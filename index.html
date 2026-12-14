@@ -39,8 +39,6 @@ nav{display:flex;gap:4px;flex-wrap:wrap}
 nav a{color:inherit;text-decoration:none;padding:6px 14px;border-radius:999px;min-height:40px;display:flex;align-items:center}
 nav a[aria-current]{background:var(--acc2);color:var(--acc);font-weight:600}
 .hr{margin-left:auto;display:flex;align-items:center;gap:10px}
-.cdtg{min-height:40px;border-radius:999px;padding:0 14px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px}.cdtg::before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor}
-.cdtg[aria-pressed=true]{background:var(--acc2);color:var(--acc);border-color:var(--acc)}.cdtg[aria-pressed=false]{color:var(--mute);border-color:var(--mute)}
 #sync{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px}#sync::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--acc);flex:none}#sync[data-s=wait]::before{background:#c99a2e}#sync[data-s=off]::before{background:var(--warn)}#sync[data-s=off]{color:var(--warn);font-weight:600}
 main{padding:14px max(3vw,14px) 110px;max-width:1500px;margin:auto}
 .view{display:none}.view.on{display:block}
@@ -264,7 +262,7 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.sca
     <a href="#products" data-v="products">สินค้า</a>
     <a href="#shop" data-v="shop">ตั้งค่าใบเสร็จ</a>
   </nav>
-  <div class="hr"><button id="cdtg" class="cdtg" aria-pressed="true">จอลูกค้า: เปิด</button><span id="sync">กำลังเชื่อมต่อ…</span></div>
+  <div class="hr"><span id="sync">กำลังเชื่อมต่อ…</span></div>
 </header>
 <main>
 <section class="view" id="v-sell">
@@ -733,14 +731,13 @@ $('#scrim').onclick=()=>document.body.classList.remove('cartopen');
 
 /* ---------- จอลูกค้า (display.html) ส่งผ่าน Firestore: users/{ร้าน}/settings/display ---------- */
 let cdOn=true;try{cdOn=localStorage.getItem('pos.cd')!=='off'}catch(e){}
-function renderCdBtn(){const b=$('#cdtg');b.setAttribute('aria-pressed',cdOn);b.textContent='จอลูกค้า: '+(cdOn?'เปิด':'ปิด');$('#cd_on').checked=cdOn}
-/* เปิด/ปิดจอลูกค้า: ปิด = จอดำ และไม่ส่งยอดขึ้นจอ */
+function renderCdBtn(){$('#cd_on').checked=cdOn}
+/* จอลูกค้าติดเฉพาะตอนหน้าต่างยอดชำระเปิดอยู่ นอกนั้นจอดำ  ช่องติ๊กในตั้งค่า = เปิด/ปิดการใช้จอลูกค้า */
 function setCd(on){cdOn=on;try{localStorage.setItem('pos.cd',on?'on':'off')}catch(x){}renderCdBtn();
   if(PREVIEW||!fs||!shop_id){toast(on?'เปิดจอลูกค้าแล้ว':'ปิดจอลูกค้าแล้ว');return}
-  setDoc(doc(fs,'users',shop_id,'settings','display'),{t:on?'clear':'off',ts:Date.now()}).then(()=>toast(on?'เปิดจอลูกค้าแล้ว':'ปิดจอลูกค้าแล้ว (จอดำ)'),e=>toast('สั่งจอลูกค้าไม่สำเร็จ: '+(e.code||e.message)))}
+  setDoc(doc(fs,'users',shop_id,'settings','display'),{t:'off',ts:Date.now()}).then(()=>toast(on?'เปิดใช้จอลูกค้าแล้ว (จอจะติดตอนกดชำระเงิน)':'ปิดใช้จอลูกค้าแล้ว'),e=>toast('สั่งจอลูกค้าไม่สำเร็จ: '+(e.code||e.message)))}
 renderCdBtn();
 $('#cd_on').onchange=e=>setCd(e.target.checked);
-$('#cdtg').onclick=()=>setCd(!cdOn);
 let cdT=0,cdPaid=false;
 function cdSend(d,delay){clearTimeout(cdT);if(!cdOn||PREVIEW||!fs||!shop_id)return;cdT=setTimeout(()=>{setDoc(doc(fs,'users',shop_id,'settings','display'),{...d,ts:Date.now()}).catch(e=>console.warn('customer display',e))},delay||0)}
 const cdLink=()=>location.href.split('#')[0].split('?')[0].replace(/[^/]*$/,'')+'display.html#'+(shop_id||'');
@@ -792,7 +789,7 @@ $('#checkout').onclick=openPay;$('#mpay').onclick=openPay;
 $('#pclr').onclick=()=>{entry='';showEntry();cdCash(900)};
 $('#keys').onclick=e=>{const b=e.target.closest('button');if(b){keyPress(b.dataset.k);cdCash(900)}};
 $('#quick').onclick=e=>{const b=e.target.closest('button');if(b){entry=String(b.dataset.v);showEntry();cdCash(900)}};
-$('#dpay').addEventListener('close',()=>{if(!cdPaid)cdSend({t:'clear'},0)});
+$('#dpay').addEventListener('close',()=>{if(!cdPaid)cdSend({t:'off'},0)});
 $('#dpay').addEventListener('click',e=>{if(e.target===$('#dpay'))$('#dpay').close()});
 $('#dpay').addEventListener('keydown',e=>{
   if(qrMode)return;
@@ -811,7 +808,7 @@ function doConfirm(m){
   method=qr?'transfer':'cash';
   const now=Date.now(),dk=dayKey(now),n=todaySales.filter(s=>dayKey(s.ts)===dk).length+1;
   const s={id:uid(),no:dk.slice(2).replace(/-/g,'')+'-'+String(n).padStart(4,'0'),ts:now,items:cart.map(l=>({...l})),sub:subTotal(),discount:discount(),total:t,method,received:r,change:Math.round((r-t)*100)/100,void:false};
-  cdPaid=true;cdSend(qr?{t:'cash',amt:t.toFixed(2),done:1}:{t:'cash',amt:t.toFixed(2),got:r.toFixed(2),done:1},0);
+  cdPaid=true;cdSend(qr?{t:'cash',amt:t.toFixed(2),done:1,then:'off'}:{t:'cash',amt:t.toFixed(2),got:r.toFixed(2),done:1,then:'off'},0);
   const b=writeBatch(fs);b.set(doc(S(),s.id),s);
   cart.forEach(l=>{const p=products.find(x=>x.id===l.id);if(p&&p.stock!=null)b.update(doc(P(),p.id),{stock:increment(-l.qty)})});
   save(b.commit());
