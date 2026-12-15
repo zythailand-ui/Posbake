@@ -155,10 +155,15 @@ dialog::backdrop{background:#0008}
 .pmode{padding:0 12px 12px}.pmode button{width:100%;min-height:56px;font-size:20px;font-weight:700;border:2px solid var(--acc);color:var(--acc);background:var(--card);font-family:Prompt,"IBM Plex Sans Thai",sans-serif}
 .pqr,#qrok{display:none}
 .pdlg.qr .pqr{display:block;text-align:center;padding:12px 16px 8px}.pdlg.qr #qrok{display:block}
-.pdlg.qr .pdisp,.pdlg.qr .pbody,.pdlg.qr .pmode,.pdlg.qr #confirm{display:none}
+.pdlg.qr .pdisp,.pdlg.qr .pbody,.pdlg.qr .pfoot{display:none}
 #pqc{width:min(260px,70vw);height:auto;image-rendering:pixelated;background:#fff;border-radius:8px}
 .pqhint{font-size:14px;color:var(--mute);margin:6px 0 10px}
 #pback{min-height:44px}
+.pfoot{display:grid;grid-template-columns:1fr 1fr;border-top:2px solid var(--line)}
+.pfoot>button{border-radius:0;min-height:74px;margin:0;width:100%}
+#pqrbtn{background:#1677d2;color:#fff;border:0;border-right:2px solid var(--line);font-family:Prompt,"IBM Plex Sans Thai",sans-serif;font-size:22px;font-weight:700;line-height:1.15}
+#pqrbtn small{font-size:15px;font-weight:600}
+#pqrbtn:active{background:#0f5fae}
 .pok:disabled{background:#b3c09d;border-color:#b3c09d;color:#fff;opacity:1}
 .change{background:var(--acc2);border-radius:12px;padding:12px 14px;margin:12px 0}
 .change .num{color:var(--warn)}.change.ok .num{color:var(--acc)}
@@ -406,9 +411,8 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.sca
     </div>
     <div class="quick" id="quick"></div>
   </div>
-  <div class="pmode"><button id="pqrbtn">จ่ายด้วย QR (โอน)</button></div>
   <div class="pqr"><canvas id="pqc" aria-label="QR ชำระเงิน"></canvas><div class="pqhint">ลูกค้าสแกนที่จอลูกค้า หรือจากจอนี้ · เช็คเงินเข้าใน K SHOP ก่อนกดยืนยัน</div><button id="pback">กลับไปรับเงินสด</button></div>
-  <button class="pri pok" id="confirm">ตกลง</button>
+  <div class="pfoot"><button id="pqrbtn">จ่ายด้วย QR<br><small>(โอน)</small></button><button class="pri pok" id="confirm">ตกลง</button></div>
   <button class="pri pok" id="qrok">ได้รับเงินโอนแล้ว</button>
 </div></dialog>
 
