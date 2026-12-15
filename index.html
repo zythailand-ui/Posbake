@@ -164,6 +164,7 @@ dialog::backdrop{background:#0008}
 #pqrbtn{background:#1677d2;color:#fff;border:0;border-right:2px solid var(--line);font-family:Prompt,"IBM Plex Sans Thai",sans-serif;font-size:22px;font-weight:700;line-height:1.15}
 #pqrbtn small{font-size:15px;font-weight:600}
 #pqrbtn:active{background:#0f5fae}
+#pqrbtn:disabled{background:#a9c8ea;color:#fff;opacity:1}
 .pok:disabled{background:#b3c09d;border-color:#b3c09d;color:#fff;opacity:1}
 .change{background:var(--acc2);border-radius:12px;padding:12px 14px;margin:12px 0}
 .change .num{color:var(--warn)}.change.ok .num{color:var(--acc)}
@@ -769,14 +770,17 @@ function setQrMode(on){qrMode=on;$('#dpay .pdlg').classList.toggle('qr',on);
 let entry='';
 const recvVal=()=>+entry||0;
 function showEntry(){$('#pclr').hidden=!entry;const[i,d]=entry.split('.');$('#recvd').textContent=entry?(+i||0).toLocaleString('th-TH')+(d!==undefined?'.'+d:''):'0';updChange()}
+let pdExact=false; /* จ่ายด้วย QR ได้เฉพาะหลังแตะปุ่ม “พอดี” */
 function updChange(){
   const t=total(),r=recvVal(),c=$('#chg'),hd=$('.phead');c.className='pchg';
+  $('#pqrbtn').disabled=!(pdExact&&entry);
   hd.classList.toggle('ok',!!entry&&r>=t);hd.classList.toggle('bad',!!entry&&r<t);
   if(!entry){c.textContent='กรอกยอดรับเงิน หรือแตะยอดด้านขวา';$('#confirm').disabled=true;return}
   if(r>=t){c.textContent='เงินทอน '+baht(r-t);c.classList.add('ok');$('#confirm').disabled=false}
   else{c.textContent='ขาดอีก '+baht(t-r);c.classList.add('bad');$('#confirm').disabled=true}
 }
 function keyPress(k){
+  pdExact=false;
   if(k==='del')entry=entry.slice(0,-1);
   else if(k==='.'){if(!entry.includes('.'))entry=(entry||'0')+'.'}
   else{const d=entry.split('.')[1];if(d!==undefined&&d.length>=2)return;if(entry.replace('.','').length>=8)return;entry=entry==='0'?k:entry+k}
@@ -789,14 +793,14 @@ function openPay(){
   const up=[...new Set([20,50,100,500,1000].map(n=>Math.ceil(t/n)*n))].filter(v=>v>t).sort((a,b)=>a-b).slice(0,3);
   /* ล่างสุด = พอดี, ถัดขึ้นไปเรียงจากใกล้ยอดที่สุด ไป ห่างที่สุด (บนสุด) */
   const pad=Array(Math.max(0,3-up.length)).fill('<span></span>').join('');
-  $('#quick').innerHTML=pad+up.slice().reverse().map(v=>`<button data-v="${v}">${baht(v)}</button>`).join('')+`<button data-v="${t}">พอดี<br>${baht(t)}</button>`;
+  $('#quick').innerHTML=pad+up.slice().reverse().map(v=>`<button data-v="${v}">${baht(v)}</button>`).join('')+`<button data-v="${t}" data-ex="1">พอดี<br>${baht(t)}</button>`;
   cdPaid=false;qrMode=false;$('#dpay .pdlg').classList.remove('qr');cdCash(0);
-  showEntry();$('#dpay').showModal();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+  pdExact=false;showEntry();$('#dpay').showModal();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
 }
 $('#checkout').onclick=openPay;$('#mpay').onclick=openPay;
-$('#pclr').onclick=()=>{entry='';showEntry();cdCash(900)};
+$('#pclr').onclick=()=>{entry='';pdExact=false;showEntry();cdCash(900)};
 $('#keys').onclick=e=>{const b=e.target.closest('button');if(b){keyPress(b.dataset.k);cdCash(900)}};
-$('#quick').onclick=e=>{const b=e.target.closest('button');if(b){entry=String(b.dataset.v);showEntry();cdCash(900)}};
+$('#quick').onclick=e=>{const b=e.target.closest('button');if(b){entry=String(b.dataset.v);pdExact=!!b.dataset.ex;showEntry();cdCash(900)}};
 $('#dpay').addEventListener('close',()=>{if(!cdPaid)cdSend(cart.length?{t:'clear'}:{t:'off'},0)});
 $('#dpay').addEventListener('click',e=>{if(e.target===$('#dpay'))$('#dpay').close()});
 $('#dpay').addEventListener('keydown',e=>{
@@ -807,7 +811,7 @@ $('#dpay').addEventListener('keydown',e=>{
 });
 $('#confirm').onclick=()=>{try{doConfirm('cash')}catch(err){console.error(err);toast('ชำระเงินไม่สำเร็จ: '+(err&&err.message||err))}};
 $('#qrok').onclick=()=>{try{doConfirm('transfer')}catch(err){console.error(err);toast('ชำระเงินไม่สำเร็จ: '+(err&&err.message||err))}};
-$('#pqrbtn').onclick=()=>setQrMode(true);
+$('#pqrbtn').onclick=()=>{if(!$('#pqrbtn').disabled)setQrMode(true)};
 $('#pback').onclick=()=>setQrMode(false);
 function doConfirm(m){
   const t=total(),qr=m==='transfer',r=qr?t:recvVal();
