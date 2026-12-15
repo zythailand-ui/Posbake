@@ -135,7 +135,7 @@ try{const s=localStorage.getItem('kk_qr_acc');if(ACC[s]||s==='me')cur=s}catch(e)
 function crc16(s){let c=0xFFFF;for(let i=0;i<s.length;i++){c^=s.charCodeAt(i)<<8;for(let j=0;j<8;j++)c=c&0x8000?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF}return c.toString(16).toUpperCase().padStart(4,'0')}
 function parse(p){const out=[];let i=0;while(i+4<=p.length){const n=parseInt(p.substr(i+2,2),10);out.push([p.substr(i,2),p.substr(i+4,n)]);i+=4+n}return out}
 function tlv(id,v){return id+String(v.length).padStart(2,'0')+v}
-function withAmount(p,a){const f=parse(p).filter(x=>x[0]!=='54'&&x[0]!=='63'&&x[0]!=='31').map(x=>x[0]==='01'?['01','12']:x);f.push(['54',a]);f.sort((x,y)=>+x[0]-+y[0]);const body=f.map(x=>tlv(x[0],x[1])).join('')+'6304';return body+crc16(body)}
+function withAmount(p,a){const f=parse(p).filter(x=>x[0]!=='54'&&x[0]!=='63');f.push(['54',a]);f.sort((x,y)=>+x[0]-+y[0]);const body=f.map(x=>tlv(x[0],x[1])).join('')+'6304';return body+crc16(body)}
 
 function showSetup(on){$('setup').classList.toggle('hide',!on);['display','quick','pad','btns'].forEach(id=>$(id).classList.toggle('hide',on));$('cancelSet').classList.toggle('hide',!ACC.me);$('setMsg').textContent='';if(on&&ACC.me)$('meName').value=ACC.me.holder}
 function setAcc(k){cur=k;try{localStorage.setItem('kk_qr_acc',k)}catch(e){}

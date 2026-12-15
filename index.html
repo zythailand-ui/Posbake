@@ -757,7 +757,8 @@ function cdCash(delay){const t=total(),d={t:'cash',amt:t.toFixed(2)};if(entry&&r
 const KSHOP='00020101021130810016A00000067701011201150107536000315080214KB0000019806740320KPS004KB00000198067431690016A00000067701011301030040214KB0000019806740420KPS004KB00000198067453037645802TH6304B0A3';
 function crc16(x){let c=0xFFFF;for(let i=0;i<x.length;i++){c^=x.charCodeAt(i)<<8;for(let j=0;j<8;j++)c=c&0x8000?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF}return c.toString(16).toUpperCase().padStart(4,'0')}
 function qrPayload(a){const f=[];let i=0;while(i+4<=KSHOP.length){const n=parseInt(KSHOP.substr(i+2,2),10);f.push([KSHOP.substr(i,2),KSHOP.substr(i+4,n)]);i+=4+n}
-  const g=f.filter(x=>x[0]!=='54'&&x[0]!=='63'&&x[0]!=='31').map(x=>x[0]==='01'?['01','12']:x);g.push(['54',a]);g.sort((x,y)=>+x[0]-+y[0]);
+  /* ทำ QR ให้เหมือนที่แอป K SHOP สร้างเอง: เก็บรหัสเดิมทุกส่วน (01=11, ชุด 31) แล้วเพิ่มแค่ยอดเงิน (54) */
+  const g=f.filter(x=>x[0]!=='54'&&x[0]!=='63');g.push(['54',a]);g.sort((x,y)=>+x[0]-+y[0]);
   const body=g.map(x=>x[0]+String(x[1].length).padStart(2,'0')+x[1]).join('')+'6304';return body+crc16(body)}
 function drawQR(cv,text,px){const x=cv.getContext('2d');if(!window.qrcode){cv.width=cv.height=0;return}
   const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount(),m=3,s=Math.max(2,Math.floor(px/(n+m*2)));cv.width=cv.height=s*(n+m*2);

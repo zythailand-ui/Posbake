@@ -115,7 +115,7 @@ const ACC={
 function crc16(s){let c=0xFFFF;for(let i=0;i<s.length;i++){c^=s.charCodeAt(i)<<8;for(let j=0;j<8;j++)c=c&0x8000?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF}return c.toString(16).toUpperCase().padStart(4,'0')}
 function parse(p){const out=[];let i=0;while(i+4<=p.length){const n=parseInt(p.substr(i+2,2),10);out.push([p.substr(i,2),p.substr(i+4,n)]);i+=4+n}return out}
 function tlv(id,v){return id+String(v.length).padStart(2,'0')+v}
-function withAmount(p,a){const f=parse(p).filter(x=>x[0]!=='54'&&x[0]!=='63'&&x[0]!=='31').map(x=>x[0]==='01'?['01','12']:x);f.push(['54',a]);f.sort((x,y)=>+x[0]-+y[0]);const body=f.map(x=>tlv(x[0],x[1])).join('')+'6304';return body+crc16(body)}
+function withAmount(p,a){const f=parse(p).filter(x=>x[0]!=='54'&&x[0]!=='63');f.push(['54',a]);f.sort((x,y)=>+x[0]-+y[0]);const body=f.map(x=>tlv(x[0],x[1])).join('')+'6304';return body+crc16(body)}
 function drawQR(canvas,text,px){const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount(),m=3,s=Math.max(2,Math.floor(px/(n+m*2)));canvas.width=canvas.height=s*(n+m*2);const x=canvas.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,canvas.width,canvas.height);x.fillStyle='#000';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))x.fillRect((c+m)*s,(r+m)*s,s,s)}
 const money=a=>'฿ '+Number(a).toLocaleString('th-TH',{minimumFractionDigits:0,maximumFractionDigits:2});
 
