@@ -533,7 +533,7 @@ const tlv=(id,v)=>id+String(v.length).padStart(2,'0')+v;
 function parseTLV(p){const o=[];let i=0;while(i<p.length){const id=p.slice(i,i+2),n=+p.slice(i+2,i+4);if(!/^\d\d$/.test(id)||isNaN(n)||i+4+n>p.length)return null;o.push([id,p.slice(i+4,i+4+n)]);i+=4+n}return o}
 function rawValid(p){p=String(p||'').trim();if(!/^000201/.test(p)||p.length<30)return false;const t=parseTLV(p);if(!t)return false;const c=t.find(x=>x[0]==='63');return !!c&&crc16(p.slice(0,-4))===c[1].toUpperCase()}
 function rawPayload(p,amt){const t=parseTLV(String(p).trim()).filter(([id])=>id!=='63'&&id!=='54');
-  const out=[];for(const[id,v]of t){out.push([id,id==='01'?(amt?'12':'11'):v]);if(id==='53'&&amt)out.push(['54',(+amt).toFixed(2)])}
+  const out=[];for(const[id,v]of t){out.push([id,v]);/* ไม่เปลี่ยนชนิด QR (01) ให้เหมือนที่แอป K SHOP สร้างเอง ไม่งั้น K PLUS บางเครื่องสแกนไม่ผ่าน */if(id==='53'&&amt)out.push(['54',(+amt).toFixed(2)])}
   if(amt&&!out.some(x=>x[0]==='54')){const k=out.findIndex(x=>x[0]==='58');out.splice(k<0?out.length:k,0,['54',(+amt).toFixed(2)])}
   const s=out.map(([id,v])=>tlv(id,v)).join('')+'6304';return s+crc16(s)}
 function ppPayload(target,type,amt){
