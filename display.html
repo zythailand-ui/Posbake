@@ -117,7 +117,7 @@ function parse(p){const out=[];let i=0;while(i+4<=p.length){const n=parseInt(p.s
 function tlv(id,v){return id+String(v.length).padStart(2,'0')+v}
 function withAmount(p,a){const f=parse(p).filter(x=>x[0]!=='54'&&x[0]!=='63'&&x[0]!=='31').map(x=>x[0]==='01'?['01','12']:x);f.push(['54',a]);f.sort((x,y)=>+x[0]-+y[0]);const body=f.map(x=>tlv(x[0],x[1])).join('')+'6304';return body+crc16(body)}
 function drawQR(canvas,text,px){const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount(),m=3,s=Math.max(2,Math.floor(px/(n+m*2)));canvas.width=canvas.height=s*(n+m*2);const x=canvas.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,canvas.width,canvas.height);x.fillStyle='#000';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))x.fillRect((c+m)*s,(r+m)*s,s,s)}
-const money=a=>'฿ '+Number(a).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
+const money=a=>'฿ '+Number(a).toLocaleString('th-TH',{minimumFractionDigits:0,maximumFractionDigits:2});
 
 let idleT=0;
 function show(id){$('dot').style.opacity=id==='off'?'.15':'';$('hint').style.display=id==='off'?'none':'';['idle','pay','cash','off'].forEach(s=>$(s).classList.toggle('hide',s!==id))}
