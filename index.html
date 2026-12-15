@@ -155,16 +155,10 @@ dialog::backdrop{background:#0008}
 .pmode{padding:0 12px 12px}.pmode button{width:100%;min-height:56px;font-size:20px;font-weight:700;border:2px solid var(--acc);color:var(--acc);background:var(--card);font-family:Prompt,"IBM Plex Sans Thai",sans-serif}
 .pqr,#qrok{display:none}
 .pdlg.qr .pqr{display:block;text-align:center;padding:12px 16px 8px}.pdlg.qr #qrok{display:block}
-.pdlg.qr .pdisp,.pdlg.qr .pbody,.pdlg.qr .pfoot{display:none}
+.pdlg.qr .pdisp,.pdlg.qr .pbody,.pdlg.qr .pmode,.pdlg.qr #confirm{display:none}
 #pqc{width:min(260px,70vw);height:auto;image-rendering:pixelated;background:#fff;border-radius:8px}
 .pqhint{font-size:14px;color:var(--mute);margin:6px 0 10px}
 #pback{min-height:44px}
-.pfoot{display:grid;grid-template-columns:1fr 1fr;border-top:2px solid var(--line)}
-.pfoot>button{border-radius:0;min-height:74px;margin:0;width:100%}
-#pqrbtn{background:#1677d2;color:#fff;border:0;border-right:2px solid var(--line);font-family:Prompt,"IBM Plex Sans Thai",sans-serif;font-size:22px;font-weight:700;line-height:1.15}
-#pqrbtn small{font-size:15px;font-weight:600}
-#pqrbtn:active{background:#0f5fae}
-#pqrbtn:disabled{background:#a9c8ea;color:#fff;opacity:1}
 .pok:disabled{background:#b3c09d;border-color:#b3c09d;color:#fff;opacity:1}
 .change{background:var(--acc2);border-radius:12px;padding:12px 14px;margin:12px 0}
 .change .num{color:var(--warn)}.change.ok .num{color:var(--acc)}
@@ -412,8 +406,9 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.sca
     </div>
     <div class="quick" id="quick"></div>
   </div>
+  <div class="pmode"><button id="pqrbtn">จ่ายด้วย QR (โอน)</button></div>
   <div class="pqr"><canvas id="pqc" aria-label="QR ชำระเงิน"></canvas><div class="pqhint">ลูกค้าสแกนที่จอลูกค้า หรือจากจอนี้ · เช็คเงินเข้าใน K SHOP ก่อนกดยืนยัน</div><button id="pback">กลับไปรับเงินสด</button></div>
-  <div class="pfoot"><button id="pqrbtn">จ่ายด้วย QR<br><small>(โอน)</small></button><button class="pri pok" id="confirm">ตกลง</button></div>
+  <button class="pri pok" id="confirm">ตกลง</button>
   <button class="pri pok" id="qrok">ได้รับเงินโอนแล้ว</button>
 </div></dialog>
 
@@ -757,7 +752,7 @@ function cdCash(delay){const t=total(),d={t:'cash',amt:t.toFixed(2)};if(entry&&r
 const KSHOP='00020101021130810016A00000067701011201150107536000315080214KB0000019806740320KPS004KB00000198067431690016A00000067701011301030040214KB0000019806740420KPS004KB00000198067453037645802TH6304B0A3';
 function crc16(x){let c=0xFFFF;for(let i=0;i<x.length;i++){c^=x.charCodeAt(i)<<8;for(let j=0;j<8;j++)c=c&0x8000?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF}return c.toString(16).toUpperCase().padStart(4,'0')}
 function qrPayload(a){const f=[];let i=0;while(i+4<=KSHOP.length){const n=parseInt(KSHOP.substr(i+2,2),10);f.push([KSHOP.substr(i,2),KSHOP.substr(i+4,n)]);i+=4+n}
-  const g=f.filter(x=>x[0]!=='54'&&x[0]!=='63').map(x=>x[0]==='01'?['01','12']:x);g.push(['54',a]);g.sort((x,y)=>+x[0]-+y[0]);
+  const g=f.filter(x=>x[0]!=='54'&&x[0]!=='63'&&x[0]!=='31').map(x=>x[0]==='01'?['01','12']:x);g.push(['54',a]);g.sort((x,y)=>+x[0]-+y[0]);
   const body=g.map(x=>x[0]+String(x[1].length).padStart(2,'0')+x[1]).join('')+'6304';return body+crc16(body)}
 function drawQR(cv,text,px){const x=cv.getContext('2d');if(!window.qrcode){cv.width=cv.height=0;return}
   const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount(),m=3,s=Math.max(2,Math.floor(px/(n+m*2)));cv.width=cv.height=s*(n+m*2);
@@ -770,17 +765,14 @@ function setQrMode(on){qrMode=on;$('#dpay .pdlg').classList.toggle('qr',on);
 let entry='';
 const recvVal=()=>+entry||0;
 function showEntry(){$('#pclr').hidden=!entry;const[i,d]=entry.split('.');$('#recvd').textContent=entry?(+i||0).toLocaleString('th-TH')+(d!==undefined?'.'+d:''):'0';updChange()}
-let pdExact=false; /* จ่ายด้วย QR ได้เฉพาะหลังแตะปุ่ม “พอดี” */
 function updChange(){
   const t=total(),r=recvVal(),c=$('#chg'),hd=$('.phead');c.className='pchg';
-  $('#pqrbtn').disabled=!(pdExact&&entry);
   hd.classList.toggle('ok',!!entry&&r>=t);hd.classList.toggle('bad',!!entry&&r<t);
   if(!entry){c.textContent='กรอกยอดรับเงิน หรือแตะยอดด้านขวา';$('#confirm').disabled=true;return}
   if(r>=t){c.textContent='เงินทอน '+baht(r-t);c.classList.add('ok');$('#confirm').disabled=false}
   else{c.textContent='ขาดอีก '+baht(t-r);c.classList.add('bad');$('#confirm').disabled=true}
 }
 function keyPress(k){
-  pdExact=false;
   if(k==='del')entry=entry.slice(0,-1);
   else if(k==='.'){if(!entry.includes('.'))entry=(entry||'0')+'.'}
   else{const d=entry.split('.')[1];if(d!==undefined&&d.length>=2)return;if(entry.replace('.','').length>=8)return;entry=entry==='0'?k:entry+k}
@@ -793,14 +785,14 @@ function openPay(){
   const up=[...new Set([20,50,100,500,1000].map(n=>Math.ceil(t/n)*n))].filter(v=>v>t).sort((a,b)=>a-b).slice(0,3);
   /* ล่างสุด = พอดี, ถัดขึ้นไปเรียงจากใกล้ยอดที่สุด ไป ห่างที่สุด (บนสุด) */
   const pad=Array(Math.max(0,3-up.length)).fill('<span></span>').join('');
-  $('#quick').innerHTML=pad+up.slice().reverse().map(v=>`<button data-v="${v}">${baht(v)}</button>`).join('')+`<button data-v="${t}" data-ex="1">พอดี<br>${baht(t)}</button>`;
+  $('#quick').innerHTML=pad+up.slice().reverse().map(v=>`<button data-v="${v}">${baht(v)}</button>`).join('')+`<button data-v="${t}">พอดี<br>${baht(t)}</button>`;
   cdPaid=false;qrMode=false;$('#dpay .pdlg').classList.remove('qr');cdCash(0);
-  pdExact=false;showEntry();$('#dpay').showModal();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+  showEntry();$('#dpay').showModal();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
 }
 $('#checkout').onclick=openPay;$('#mpay').onclick=openPay;
-$('#pclr').onclick=()=>{entry='';pdExact=false;showEntry();cdCash(900)};
+$('#pclr').onclick=()=>{entry='';showEntry();cdCash(900)};
 $('#keys').onclick=e=>{const b=e.target.closest('button');if(b){keyPress(b.dataset.k);cdCash(900)}};
-$('#quick').onclick=e=>{const b=e.target.closest('button');if(b){entry=String(b.dataset.v);pdExact=!!b.dataset.ex;showEntry();cdCash(900)}};
+$('#quick').onclick=e=>{const b=e.target.closest('button');if(b){entry=String(b.dataset.v);showEntry();cdCash(900)}};
 $('#dpay').addEventListener('close',()=>{if(!cdPaid)cdSend(cart.length?{t:'clear'}:{t:'off'},0)});
 $('#dpay').addEventListener('click',e=>{if(e.target===$('#dpay'))$('#dpay').close()});
 $('#dpay').addEventListener('keydown',e=>{
@@ -811,7 +803,7 @@ $('#dpay').addEventListener('keydown',e=>{
 });
 $('#confirm').onclick=()=>{try{doConfirm('cash')}catch(err){console.error(err);toast('ชำระเงินไม่สำเร็จ: '+(err&&err.message||err))}};
 $('#qrok').onclick=()=>{try{doConfirm('transfer')}catch(err){console.error(err);toast('ชำระเงินไม่สำเร็จ: '+(err&&err.message||err))}};
-$('#pqrbtn').onclick=()=>{if(!$('#pqrbtn').disabled)setQrMode(true)};
+$('#pqrbtn').onclick=()=>setQrMode(true);
 $('#pback').onclick=()=>setQrMode(false);
 function doConfirm(m){
   const t=total(),qr=m==='transfer',r=qr?t:recvVal();
