@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>สั่งซื้อและรับวัตถุดิบ</title>
 <meta name="claude:search" content="แอพแบบหน้าจอ POS สำหรับบันทึกใบสั่งซื้อวัตถุดิบและตรวจรับของเข้าร้าน คีย์รายการเองหรือแนบรูปใบสั่งซื้อให้ช่วยอ่าน แล้วให้พนักงานตรวจรับทีละรายการว่าได้ครบ ไม่ครบ หรือไม่ได้รับ ธีมสีฟ้าอ่อน โหมดสว่าง">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -10,7 +10,7 @@
 <style>
 :root{color-scheme:light;--bg:#eef5fd;--card:#fff;--ink:#14263f;--mut:#5d708a;--line:#d6e4f4;--pri:#3d8bdb;--pri2:#2a6fb8;--soft:#dcebfb;--ok:#1f9d6a;--okbg:#e2f6ec;--warn:#c77a0a;--warnbg:#fdf1dc;--bad:#d2453b;--badbg:#fde6e4}
 *{box-sizing:border-box;min-width:0}
-html,body{background:var(--bg)}
+html,body{background:var(--bg);touch-action:manipulation;-webkit-text-size-adjust:100%}
 body{margin:0;color:var(--ink);font:16px/1.5 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;font-weight:600}
@@ -352,7 +352,10 @@ $('#srcSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>setSrc(b.datase
 function renderItems(){$('#itCount').textContent=draft.items.length?`(${draft.items.length})`:'';
  renderTotal();
  $('#fItems').innerHTML=draft.items.length?draft.items.map(it=>`<div class="it" data-id="${it.id}">${thumb(it)}<div><div class="nm">${esc(it.name)}</div><div class="mut">${it.qty} ${esc(it.unit)}${it.price?` × ${baht(it.price)}`:' · <span style="color:var(--warn)">ยังไม่ใส่ราคา</span>'}</div>${it.price?`<div style="font-weight:700;color:var(--pri2)">${baht(it.qty*it.price)}</div>`:''}${linkOf(it)?'':'<span class="tag t-short" style="margin-top:2px">ยังไม่อยู่ในสต็อก</span>'}</div><div class="acts"><button class="b-soft" data-a="e">แก้ไข</button><button class="b-bad" data-a="d" aria-label="ลบ">ลบ</button></div></div>`).join(''):'<div class="empty card">ยังไม่มีรายการ — กด “+ เพิ่มรายการ” หรือแนบไฟล์ด้านบน</div>';
- $('#fItems').querySelectorAll('.it').forEach(r=>{r.querySelector('[data-a=e]').onclick=()=>itemSheet(r.dataset.id);r.querySelector('[data-a=d]').onclick=()=>{draft.items=draft.items.filter(i=>i.id!==r.dataset.id);renderItems()}})}
+ $('#fItems').querySelectorAll('.it').forEach(r=>{r.querySelector('[data-a=e]').onclick=()=>itemSheet(r.dataset.id);r.querySelector('[data-a=d]').onclick=()=>{const it=draft.items.find(i=>i.id===r.dataset.id);if(!it)return;
+  openSheet(`<h3>ลบรายการนี้?</h3><div class="it" style="margin-bottom:6px">${thumb(it)}<div><div class="nm">${esc(it.name)}</div><div class="mut">${it.qty} ${esc(it.unit)}${it.price?' · '+baht(it.qty*it.price):''}</div></div><span></span></div>
+  <div class="row2"><button class="b-ghost" id="dN">ไม่ลบ</button><button class="b-bad" id="dY">ลบรายการ</button></div>`);
+  $('#dN').onclick=closeSheet;$('#dY').onclick=()=>{draft.items=draft.items.filter(i=>i.id!==it.id);closeSheet();renderItems();toast('ลบ '+it.name+' แล้ว')}}})}
 $('#addIt').onclick=()=>itemSheet(null);
 function renderTotal(){if(!draft.disc)draft.disc={type:'baht',val:0};const d=poDisc(draft);
  $('#fSubV').textContent=baht(poSub(draft));$('#fDiscV').textContent='−'+baht(d);$('#fDiscRow').classList.toggle('hide',!d);
@@ -651,6 +654,12 @@ if(PREVIEW){const {D}=window.__mock,t=Date.now(),d=today();
 
 try{start(EMBED)}catch(e){console.error(e);gate('เปิดระบบไม่สำเร็จ: '+(e.code||e.message),false)}
 }
+
+/* กันซูม: นิ้วถ่าง (iOS ไม่สน user-scalable=no) และแตะสองครั้ง */
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault()},{passive:false});
+{let last=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-last<350&&!e.target.closest('input,textarea,select,label')){e.preventDefault();const b=e.target.closest('button,a,[data-k]');if(b&&!b.disabled)b.click()}last=n},{passive:false})}
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 </script>
 </body>
 </html>
