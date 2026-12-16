@@ -202,6 +202,12 @@ td button{min-height:36px;font-size:14px;padding:0 10px}
 .bitems .row{white-space:normal;padding:2px 0}.bitems .row span:last-child{white-space:nowrap}
 .bsub{color:var(--mute);font-size:14px}
 .bacts{display:flex;flex-direction:column;gap:6px;justify-content:flex-start}.bacts button{min-height:40px;font-size:14px;padding:0 12px;white-space:nowrap}
+.pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:start}
+.pgrid .bill summary{padding:8px 12px;min-height:50px}
+.pgrid .bdet{grid-template-columns:1fr}.pgrid .bacts{flex-direction:row;flex-wrap:wrap}.pgrid .bacts button{flex:1}
+.pgrid>.empty{grid-column:1/-1}
+@media(max-width:700px){.pgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.pgrid{grid-template-columns:1fr}}
 .bar{height:8px;background:var(--acc);border-radius:4px;margin-top:3px}
 .sbox{position:relative;margin:0 0 12px;color:var(--mute)}
 .sbox svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);pointer-events:none}
@@ -305,7 +311,7 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.sca
 <section class="view" id="v-products">
   <div class="panel">
     <h2>สินค้าทั้งหมด</h2>
-    <div class="bills" id="plist"></div>
+    <div class="bills pgrid" id="plist"></div>
     <h2 style="margin-top:22px">ค้นหาสินค้า</h2>
     <div class="sbox"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><input id="psearch" type="search" placeholder="ค้นหาสินค้า (เช็กว่ามีซ้ำไหม)" autocomplete="off" aria-label="ค้นหาสินค้า"><button type="button" id="psclr" aria-label="ล้างคำค้น" hidden>✕</button></div>
     <p class="sres" id="psres" hidden></p>
