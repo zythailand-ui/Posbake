@@ -376,7 +376,7 @@ function setSrc(v){draft.src=v;$('#srcSeg').querySelectorAll('button').forEach(b
 $('#srcSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>setSrc(b.dataset.v));
 function renderItems(){$('#itCount').textContent=draft.items.length?`(${draft.items.length})`:'';
  renderTotal();
- $('#fItems').innerHTML=draft.items.length?draft.items.map(it=>`<div class="it" data-id="${it.id}">${thumb(it)}<div><div class="nm">${esc(it.name)}</div><div class="mut">${it.qty} ${esc(it.unit)}${it.price?` × ${baht(it.price)}`:' · <span style="color:var(--warn)">ยังไม่ใส่ราคา</span>'}</div>${it.price?`<div style="font-weight:700;color:var(--pri2)">${baht(it.qty*it.price)}</div>`:''}${linkOf(it)?'':'<span class="tag t-short" style="margin-top:2px">ยังไม่อยู่ในสต็อก</span>'}</div><div class="acts"><button class="b-soft" data-a="e">แก้ไข</button><button class="b-bad" data-a="d" aria-label="ลบ">ลบ</button></div></div>`).join(''):'<div class="empty card">ยังไม่มีรายการ — กด “+ เพิ่มรายการ” หรือแนบไฟล์ด้านบน</div>';
+ $('#fItems').innerHTML=draft.items.length?draft.items.map(it=>`<div class="it" data-id="${it.id}">${thumb(it)}<div><div class="nm">${esc(it.name)}</div><div class="mut">${it.qty} ${esc(it.unit)}${it.price?` × ${baht(it.price)}`:' · <span style="color:var(--warn)">ยังไม่ใส่ราคา</span>'}</div>${it.price?`<div style="font-weight:700;color:var(--pri2)">${baht(it.qty*it.price)}</div>`:''}${it.noName?'<span class="tag t-none" style="margin-top:2px">อ่านชื่อไม่ออก กดแก้ไข</span>':''}${it.filled?'<span class="tag t-wait" style="margin-top:2px">AI เติมชื่อเต็มให้ ตรวจอีกครั้ง</span> ':''}${it.noName?'':linkOf(it)?'':'<span class="tag t-short" style="margin-top:2px">ยังไม่อยู่ในสต็อก</span>'}</div><div class="acts"><button class="b-soft" data-a="e">แก้ไข</button><button class="b-bad" data-a="d" aria-label="ลบ">ลบ</button></div></div>`).join(''):'<div class="empty card">ยังไม่มีรายการ — กด “+ เพิ่มรายการ” หรือแนบไฟล์ด้านบน</div>';
  $('#fItems').querySelectorAll('.it').forEach(r=>{r.querySelector('[data-a=e]').onclick=()=>itemSheet(r.dataset.id);r.querySelector('[data-a=d]').onclick=()=>{const it=draft.items.find(i=>i.id===r.dataset.id);if(!it)return;
   openSheet(`<h3>ลบรายการนี้?</h3><div class="it" style="margin-bottom:6px">${thumb(it)}<div><div class="nm">${esc(it.name)}</div><div class="mut">${it.qty} ${esc(it.unit)}${it.price?' · '+baht(it.qty*it.price):''}</div></div><span></span></div>
   <div class="row2"><button class="b-ghost" id="dN">ไม่ลบ</button><button class="b-bad" id="dY">ลบรายการ</button></div>`);
@@ -390,7 +390,7 @@ $('#discSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{draft.disc.ty
 function itemSheet(id){const it=id?draft.items.find(i=>i.id===id):{id:uid(),name:'',qty:1,unit:'',img:''};let img=imgFor(it),imgCh=false;
  openSheet(`<h3>${id?'แก้ไขรายการ':'เพิ่มรายการวัตถุดิบ'}</h3><div class="form">
  <div style="display:flex;gap:12px;align-items:center"><div id="iPrev">${thumb({name:it.name,_img:img})}</div><button class="b-soft" id="iPic">แนบรูปภาพ</button><button class="b-ghost ${img?'':'hide'}" id="iNoPic">เอารูปออก</button><input type="file" accept="image/*" id="iFile" class="hide"></div>
- <div><label for="iName">ชื่อวัตถุดิบ <span style="font-weight:400">(พิมพ์แล้วเลือกจากรายชื่อสต็อก)</span></label><input id="iName" value="${esc(it.name)}" placeholder="เช่น แป้งขนมปัง" list="ingList" autocomplete="off"><div id="iLink" style="font-size:13px;margin-top:4px"></div></div>
+ <div><label for="iName">ชื่อวัตถุดิบ <span style="font-weight:400">(พิมพ์แล้วเลือกจากรายชื่อสต็อก)</span></label><input id="iName" value="${esc(it.noName?'':it.name)}" placeholder="เช่น แป้งขนมปัง" list="ingList" autocomplete="off"><div id="iLink" style="font-size:13px;margin-top:4px"></div></div>
  <datalist id="ingList">${Object.values(ings).map(v=>`<option value="${esc(v.name)}">${esc(v.unit||'')}</option>`).join('')}</datalist>
  <div class="g2"><div><label for="iQty">จำนวน</label><input id="iQty" type="number" inputmode="decimal" min="0" step="any" value="${esc(it.qty)}"></div>
  <div><label for="iUnit">หน่วย</label><input id="iUnit" value="${esc(it.unit)}" placeholder="เช่น ถุง, กก., แผง" list="units"></div></div>
@@ -413,15 +413,16 @@ function itemSheet(id){const it=id?draft.items.find(i=>i.id===id):{id:uid(),name
   if(!n){toast('กรอกชื่อวัตถุดิบ');return}if(!(q>0)){toast('กรอกจำนวนให้ถูกต้อง');return}
   const pr=parseFloat($('#iPrice').value);if($('#iPrice').value!==''&&!(pr>=0)){toast('ราคาไม่ถูกต้อง');return}
   const ing=findIng(n);let ii=it.img||'';if(imgCh){if(ing){putImg(ing,img);ii=''}else ii=img}
-  Object.assign(it,{name:n,qty:q,unit:$('#iUnit').value.trim(),price:pr>0?pr:0,img:ii,ing});if(!id)draft.items.push(it);closeSheet();renderItems()}}
+  Object.assign(it,{noName:false,filled:false,name:n,qty:q,unit:$('#iUnit').value.trim(),price:pr>0?pr:0,img:ii,ing});if(!id)draft.items.push(it);closeSheet();renderItems()}}
 function readDraft(){draft.sup=$('#fSup').value.trim();draft.ref=$('#fRef').value.trim();draft.date=$('#fDate').value||today();draft.note=$('#fNote').value.trim()}
 $('#saveForm').onclick=()=>{readDraft();
  if(!draft.sup){toast(draft.src==='company'?'กรอกชื่อบริษัท':'กรอกชื่อร้าน');return}
  if(!draft.items.length){toast('เพิ่มรายการวัตถุดิบอย่างน้อย 1 รายการ');return}
+ if(draft.items.some(i=>i.noName)){toast('มีรายการที่อ่านชื่อไม่ออก กดแก้ไขแล้วใส่ชื่อก่อน');return}
  if(draft.src!=='company')draft.ref='';
  draft.items.forEach(i=>{i.ing=linkOf(i)});
  const un=draft.items.filter(i=>!i.ing);
- const done=()=>{savePO(draft);closeSheet();toast('บันทึก '+draft.no+' แล้ว');go('list')};
+ const done=()=>{draft.items.forEach(i=>{delete i.filled;delete i.noName});savePO(draft);closeSheet();toast('บันทึก '+draft.no+' แล้ว');go('list')};
  if(!un.length){done();return}
  openSheet(`<h3>${un.length} รายการยังไม่อยู่ในรายชื่อสต็อก</h3><p class="mut" style="margin-top:-6px">เพิ่มเข้ารายชื่อวัตถุดิบหลังร้าน เพื่อให้รับเข้าแล้วบวกสต็อกให้อัตโนมัติ</p>
  ${un.map(i=>`<div class="sumr"><span>${esc(i.name)}</span><span class="mut">${esc(i.unit||'')}</span></div>`).join('')}
@@ -515,8 +516,9 @@ $('#aiFile').onchange=async e=>{const files=[...e.target.files];e.target.value='
    blobs.push(await new Promise(r=>c.toBlob(r,'image/jpeg',.85)))}
   const prompt=`คุณช่วยอ่านใบสั่งซื้อ/บิล/ใบส่งของวัตถุดิบของร้านเบเกอรี่ไทย จากรูปภาพ ${blobs.length} รูป (ลำดับ 0..${blobs.length-1})${text?' และข้อความไฟล์ด้านล่าง':''}
 ตอบเป็น JSON เท่านั้น รูปแบบ:
-{"type":"company หรือ local","supplier":"ชื่อบริษัทหรือร้านผู้ขาย","poNumber":"เลขคำสั่งซื้อ/เลขที่เอกสารของผู้ขาย ถ้าไม่มีให้เป็น \"\"","date":"YYYY-MM-DD หรือ \"\" (แปลง พ.ศ. เป็น ค.ศ.)","discount":{"type":"baht หรือ pct","value":ตัวเลข} ส่วนลดท้ายบิลรวมทั้งใบ (เช่น ส่วนลด, ลด, Discount, ส่วนลดการค้า) ถ้าบิลเขียนทั้งเปอร์เซ็นต์และจำนวนเงิน ให้ใช้จำนวนเงินเป็น baht ถ้าไม่มีให้เป็น null,"items":[{"name":"ชื่อวัตถุดิบภาษาไทยสั้นๆ","qty":ตัวเลข,"unit":"หน่วย เช่น ถุง กก. แผง","price":ราคาต่อหน่วยเป็นบาท (ถ้ามีแต่ยอดรวมของบรรทัด ให้หารด้วยจำนวน ถ้ามีส่วนลดเฉพาะบรรทัดให้ใช้ราคาหลังหักส่วนลดของบรรทัดนั้น) หรือ null}]}
-type เป็น company ถ้าเป็นเอกสารบริษัท/นิติบุคคล มิฉะนั้น local. อย่าใส่บรรทัดยอดรวม ภาษี ค่าส่ง.${Object.keys(ings).length?'\nรายชื่อวัตถุดิบที่ร้านมีอยู่แล้ว ถ้ารายการในบิลเป็นของชนิดเดียวกัน ให้ใช้ name ตามรายชื่อนี้ทุกตัวอักษร: '+Object.values(ings).map(v=>v.name).join(' | '):''}${text?'\n\nข้อความไฟล์:'+text:''}`;
+{"type":"company หรือ local","supplier":"ชื่อบริษัทหรือร้านผู้ขาย","poNumber":"เลขคำสั่งซื้อ/เลขที่เอกสารของผู้ขาย ถ้าไม่มีให้เป็น \"\"","date":"YYYY-MM-DD หรือ \"\" (แปลง พ.ศ. เป็น ค.ศ.)","discount":{"type":"baht หรือ pct","value":ตัวเลข} ส่วนลดท้ายบิลรวมทั้งใบ (เช่น ส่วนลด, ลด, Discount, ส่วนลดการค้า) ถ้าบิลเขียนทั้งเปอร์เซ็นต์และจำนวนเงิน ให้ใช้จำนวนเงินเป็น baht ถ้าไม่มีให้เป็น null,"items":[{"name":"ชื่อสินค้าตามที่เขียนในบิล (ห้ามเว้นว่าง ห้ามเป็น null ทุกรายการต้องมีชื่อ)","qty":ตัวเลข,"unit":"หน่วย เช่น ถุง กก. แผง","filled":true เฉพาะเมื่อเติมชื่อที่ถูกตัดเอง ไม่งั้นไม่ต้องใส่,"price":ราคาต่อหน่วยเป็นบาท (ถ้ามีแต่ยอดรวมของบรรทัด ให้หารด้วยจำนวน ถ้ามีส่วนลดเฉพาะบรรทัดให้ใช้ราคาหลังหักส่วนลดของบรรทัดนั้น) หรือ null}]}
+type เป็น company ถ้าเป็นเอกสารบริษัท/นิติบุคคล มิฉะนั้น local. อย่าใส่บรรทัดยอดรวม ภาษี ค่าส่ง.
+ชื่อสินค้า: คัดลอกตามที่เห็นในบิล รวมยี่ห้อและขนาด เช่น "คิง น้ำมันรำข้าว 5 ล." ถ้าชื่อถูกตัดท้ายด้วย ... หรือ … ให้เติมชื่อสินค้าเต็มจากความรู้ของคุณ (ยี่ห้อ + ชื่อสินค้า + ขนาด/น้ำหนัก ถ้าดูจากรูปสินค้า ราคา หรือข้อความที่เหลือได้) แล้วใส่ "filled":true ในรายการนั้น ถ้าไม่มั่นใจส่วนไหน อย่าเดา ให้ใช้เฉพาะส่วนที่อ่านได้โดยตัด ... ออก สินค้าทุกชนิดต้องใส่ แม้ไม่ใช่วัตถุดิบทำขนม (เช่น กาแฟ กระดาษ บรรจุภัณฑ์) ถ้าอ่านได้แค่บางส่วนก็ใส่เท่าที่อ่านได้${Object.keys(ings).length?'\nรายชื่อวัตถุดิบที่ร้านมีอยู่แล้ว ถ้ารายการในบิลเป็นของชิ้นเดียวกันแน่นอน ให้ใช้ name ตามรายชื่อนี้ทุกตัวอักษร ถ้าไม่ตรงกับรายชื่อนี้ ให้ใช้ชื่อตามบิลตามปกติ (ห้ามเว้นว่าง): '+Object.values(ings).map(v=>v.name).join(' | '):''}${text?'\n\nข้อความไฟล์:'+text:''}`;
   const r=await askAI(prompt,blobs);
   if(!r||!Array.isArray(r.items)||!r.items.length)throw{message:'ไม่พบรายการวัตถุดิบในไฟล์'};
   readDraft();
@@ -524,11 +526,12 @@ type เป็น company ถ้าเป็นเอกสารบริษั
   if(r.supplier&&!draft.sup){draft.sup=String(r.supplier);$('#fSup').value=draft.sup}
   if(r.poNumber&&!draft.ref){draft.ref=String(r.poNumber);$('#fRef').value=draft.ref}
   if(/^\d{4}-\d{2}-\d{2}$/.test(r.date||'')){draft.date=r.date;$('#fDate').value=r.date}
-  for(const x of r.items){const q=parseFloat(x.qty);const img='';
-   const pr=parseFloat(x.price);draft.items.push({id:uid(),name:String(x.name||'ไม่ทราบชื่อ'),qty:q>0?q:1,unit:String(x.unit||''),price:pr>0?Math.round(pr*100)/100:0,img,ing:findIng(x.name)})}
+  let noName=0;for(const x of r.items){const q=parseFloat(x.qty);const img='';
+   const nm=String(x.name||x.product||x.title||x.description||x.item||'').replace(/\s*(\.\.\.|…)\s*$/,'').trim();if(!nm)noName++;
+   const pr=parseFloat(x.price);draft.items.push({id:uid(),name:nm||('อ่านชื่อไม่ออก (รายการที่ '+(draft.items.length+1)+')'),noName:!nm,filled:!!(nm&&x.filled),qty:q>0?q:1,unit:String(x.unit||''),price:pr>0?Math.round(pr*100)/100:0,img,ing:findIng(x.name)})}
   const dv=parseFloat(r.discount&&r.discount.value);let dTxt='';
   if(dv>0){draft.disc={type:r.discount.type==='pct'?'pct':'baht',val:Math.round(dv*100)/100};$('#fDisc').value=draft.disc.val;dTxt=` · ส่วนลดท้ายบิล ${draft.disc.type==='pct'?draft.disc.val+'%':baht(draft.disc.val)}`}
-  renderItems();aiMsg(`<span style="color:var(--ok);font-weight:600">✓ เพิ่ม ${r.items.length} รายการ${esc(dTxt)}</span> <span class="mut">— ตรวจและแก้ไขก่อนบันทึก</span>`);
+  renderItems();aiMsg(`<span style="color:var(--ok);font-weight:600">✓ เพิ่ม ${r.items.length} รายการ${esc(dTxt)}</span> <span class="mut">— ตรวจและแก้ไขก่อนบันทึก</span>${noName?`<br><span style="color:var(--warn);font-weight:600">มี ${noName} รายการที่อ่านชื่อไม่ออก กด “แก้ไข” แล้วใส่ชื่อเอง</span>`:''}`);
  }catch(err){aiMsg(`<span style="color:var(--bad);font-weight:600">อ่านไฟล์ไม่สำเร็จ</span> <span class="mut">${esc(err&&err.code==='not_granted'?'ยังไม่ได้อนุญาตให้อ่านไฟล์':err&&err.code==='rate_limited'?'ใช้งานถี่เกินไป รอสักครู่แล้วลองใหม่':(err&&err.message)||'ลองถ่ายรูปให้ชัดขึ้นแล้วลองใหม่')}</span>`)}};
 
 /* ---------- receiving ---------- */
