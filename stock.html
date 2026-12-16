@@ -196,30 +196,8 @@ textarea{padding:10px 12px;min-height:120px;resize:vertical;line-height:1.5}
 </style>
 <section id="vSetup" hidden>
   <div class="card">
-    <h2>เพิ่มวัตถุดิบหลังร้าน</h2>
-    <form id="addF" class="f" autocomplete="off">
-      <label>ชื่อ<textarea id="aName" class="nmIn" rows="2" maxlength="300" placeholder="เช่น แป้งขนมปัง"></textarea></label>
-      <label>หน่วย<input id="aUnit" list="units" placeholder="ถุง"></label>
-      <label>หมวด<input id="aCat" list="cats" placeholder="ไม่บังคับ"></label>
-      <label>ขั้นต่ำ (safety stock)<input id="aMin" inputmode="decimal" placeholder="ไม่บังคับ"></label>
-    </form>
-    <div class="acts"><button class="btn" id="addB">เพิ่มรายการ</button></div>
-    <div class="msg" id="addMsg"></div>
-  </div>
-  <div class="card">
-    <h2>เพิ่มหลายรายการพร้อมกัน</h2>
-    <p>บรรทัดละ 1 รายการ แบบ <b>ชื่อ, หน่วย, หมวด, ขั้นต่ำ</b> (ช่องหลังชื่อเว้นได้)</p>
-    <textarea id="bulk" placeholder="แป้งขนมปัง, ถุง, แป้ง, 3&#10;เนยสด, ก้อน, เนยนม, 2&#10;แก้วพลาสติก 16 oz, แถว, บรรจุภัณฑ์"></textarea>
-    <div class="acts"><button class="btn" id="bulkB">เพิ่มทั้งหมด</button></div>
-    <div class="msg" id="bulkMsg"></div>
-  </div>
-  <div class="card">
     <h2 id="pTitle">วัตถุดิบทั้งหมด</h2>
     <div class="plist" id="plist"></div>
-  </div>
-  <div class="card">
-    <h2>สินค้าหน้าร้าน</h2>
-    <p>รายชื่อดึงจากระบบ POS อัตโนมัติ เพิ่มหรือแก้ชื่อสินค้าที่หน้า POS แล้วเปิดช่อง "สต็อก" ไว้ สินค้าจะขึ้นในหน้านับ</p>
   </div>
   <div class="card">
     <h2>Safety stock (จำนวนขั้นต่ำ)</h2>
@@ -498,7 +476,7 @@ function renderCount(){
   else if(!arr.length){
     e.hidden=false;
     if(seg==='pos')e.textContent='ยังไม่มีสินค้าที่เปิดนับสต็อกใน POS ไปที่หน้าสินค้าใน POS แล้วใส่ตัวเลขช่อง "สต็อก"';
-    else e.innerHTML=isMgr()?'ยังไม่มีรายการวัตถุดิบ<br><button class="btn" id="goSetup">เพิ่มรายชื่อวัตถุดิบ</button>':'ยังไม่มีรายการวัตถุดิบ รอเจ้าของร้านใส่รายชื่อก่อน';
+    else e.textContent='ยังไม่มีรายการวัตถุดิบ เพิ่มวัตถุดิบได้จากแอพสั่งซื้อและรับวัตถุดิบ';
   }
   else if(!shown){e.hidden=false;e.textContent=filter==='todo'&&!query?'นับครบทุกรายการแล้ว':filter==='low'&&!query?'ไม่มีรายการที่ต่ำกว่าขั้นต่ำ':'ไม่พบรายการที่ตรงกัน'}
   else e.hidden=true;
@@ -575,31 +553,6 @@ $('#emptyC').addEventListener('click',e=>{if(e.target.id==='goSetup')showTab('se
 function flash(el,t){el.textContent=t;clearTimeout(el._t);el._t=setTimeout(()=>el.textContent='',2500)}
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const nameSet=()=>new Set(Object.values(ings).map(i=>i.name.trim()));
-function doAdd(){
-  if(!isMgr())return;
-  const n=$('#aName').value.trim();if(!n){$('#aName').focus();return}
-  if(nameSet().has(n)){flash($('#addMsg'),'มี "'+n+'" อยู่แล้ว');return}
-  const id=newId(),v={name:n,unit:$('#aUnit').value.trim(),cat:$('#aCat').value.trim(),order:Date.now()};
-  const mn=numOrNull($('#aMin').value);
-  ings[id]=v;if(mn!==null)safety['i_'+id]=mn;
-  save(setDoc(ST(),mn!==null?{items:{[id]:v},safety:{['i_'+id]:mn}}:{items:{[id]:v}},{merge:true}));refresh();
-  $('#aMin').value='';$('#aName').value='';$('#aName').focus();flash($('#addMsg'),'เพิ่ม "'+n+'" แล้ว');
-}
-$('#addB').onclick=doAdd;
-$('#addF').addEventListener('submit',e=>{e.preventDefault();doAdd()});
-$('#bulkB').onclick=()=>{
-  if(!isMgr())return;
-  const ex=nameSet(),add={},sadd={};let k=0,skip=0;const t=Date.now();
-  for(const line of $('#bulk').value.split('\n')){
-    const [n,u,c,mn]=line.split(/[,，]/).map(s=>(s||'').trim());
-    if(!n)continue;
-    if(ex.has(n)){skip++;continue}
-    ex.add(n);const nid=newId()+k;add[nid]={name:n,unit:u||'',cat:c||'',order:t+k};
-    const mv=numOrNull(mn);if(mv!==null)sadd['i_'+nid]=mv;k++;
-  }
-  if(k){Object.assign(ings,add);Object.assign(safety,sadd);save(setDoc(ST(),Object.keys(sadd).length?{items:add,safety:sadd}:{items:add},{merge:true}));$('#bulk').value='';refresh()}
-  flash($('#bulkMsg'),k?'เพิ่มแล้ว '+k+' รายการ'+(skip?' (ข้ามชื่อซ้ำ '+skip+')':''):(skip?'ทุกชื่อมีอยู่แล้ว':'ยังไม่ได้พิมพ์รายการ'));
-};
 $('#sfList').addEventListener('change',e=>{
   const i=e.target.closest('[data-sf]');if(!i||!isMgr())return;
   const v=numOrNull(i.value);i.value=v===null?'':fmt(v);
