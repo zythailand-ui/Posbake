@@ -104,20 +104,24 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .chips button{flex:none;min-height:40px;padding:0 16px;border-radius:99px;border:1px solid var(--line);background:#fff;font-size:15px}
 .chips button[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:#fff}
 #list{display:grid;gap:10px}
-.row{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 12px 12px 16px}
-.row.done{background:#f6fbff}
+.row{display:flex;align-items:center;gap:10px;background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:10px}
+.row.done{background:#f3f8fe}
+.row.low{border-color:#f2b8b5}
+.row .th{width:48px;height:48px;border-radius:10px;background:var(--soft);font-size:20px}
+.row .th img{object-fit:cover}
+.qpic{display:flex;justify-content:center;height:84px}.qpic .th{width:84px;height:84px;font-size:30px;background:#fff;border:1px solid var(--line)}.qpic .th img{object-fit:contain}
 .info{flex:1;display:grid}
-.nm{font-weight:600;font-size:17px;line-height:1.3}
-.meta{font-size:13px;color:var(--mut)}
+.nm{font-weight:700;font-size:16px;line-height:1.3}
+.meta{font-size:14px;color:var(--mut)}
 .meta .st{color:var(--warn)}
 .row.done .meta .st{color:var(--ok)}
 .meta .diff{font-weight:600}
-.step{display:flex;align-items:center;gap:6px;flex:none}
-.step button{width:44px;height:44px;border-radius:12px;border:0;background:var(--soft);color:var(--pri-d);font-size:24px;font-weight:600;line-height:1}
-.q{width:72px;height:44px;border:1.5px solid var(--line);border-radius:12px;text-align:center;font-size:18px;font-weight:600;background:#fff}
+.step{display:grid;grid-template-columns:30px 44px 30px;gap:3px;align-items:center;flex:none}
+.step button{height:32px;padding:0;border-radius:9px;border:0;background:var(--soft);color:var(--pri-d);font-size:18px;font-weight:600;line-height:1}
+.step button:active{background:#c9e0f8}
+.q{width:100%;height:32px;padding:2px;border:1.5px solid var(--line);border-radius:9px;text-align:center;font-size:16px;font-weight:700;background:#fff}
 .q:focus{border-color:var(--pri);outline:none}
 .row.done .q{border-color:#9cd3b9;background:var(--okbg)}
-.row.low{border-color:#f2b8b5}
 .meta .lowt{color:#b42318;font-weight:600}
 .qbtn{width:100%;min-height:52px;margin-bottom:10px;font-size:17px}
 .sfl{display:grid;margin-top:4px}
@@ -129,7 +133,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .empty{text-align:center;color:var(--mut);padding:36px 16px;background:#fff;border:1px dashed var(--line);border-radius:14px}
 .empty .btn{margin-top:12px}
 .note{font-size:13px;color:var(--mut);margin:12px 2px 0}
-@media(max-width:400px){.q{width:60px}.step button{width:40px}}
 </style>
 <main class="wrap">
 <section id="vCount">
@@ -279,7 +282,7 @@ textarea{padding:10px 12px;min-height:120px;resize:vertical;line-height:1.5}
   <div class="qh"><b id="qT"></b><span id="qN"></span><button id="qX">ปิด</button></div>
   <div class="qbar"><i id="qBar"></i></div>
   <div id="qMain" style="display:contents">
-    <div class="qcard"><div class="qname" id="qName"></div><div class="qmeta" id="qMeta"></div><div class="qval" id="qVal"></div><div class="qwarn" id="qWarn"></div></div>
+    <div class="qcard"><div class="qpic" id="qPic"></div><div class="qname" id="qName"></div><div class="qmeta" id="qMeta"></div><div class="qval" id="qVal"></div><div class="qwarn" id="qWarn"></div></div>
     <div class="kp" id="kp"><button>1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>6</button><button>7</button><button>8</button><button>9</button><button>.</button><button>0</button><button data-k="del" aria-label="ลบ">⌫</button></div>
     <div class="qnav"><button class="btn ghost" id="qPrev">ย้อน</button><button class="btn" id="qNext">บันทึก · ถัดไป</button></div>
   </div>
@@ -381,7 +384,7 @@ const save=p=>Promise.resolve(p).catch(fail);
 /* ---------- items for current segment ---------- */
 const cq=k=>counts[k]&&typeof counts[k].qty==='number'?counts[k].qty:null;
 function itemsOf(s){
-  if(s==='pos')return prods.filter(p=>p.stock!=null).map(p=>({key:'p_'+p.id,pid:p.id,name:p.name,unit:'',cat:p.cat||'',order:p.order||0,cur:Math.max(0,p.stock)}));
+  if(s==='pos')return prods.filter(p=>p.stock!=null).map(p=>({key:'p_'+p.id,pid:p.id,name:p.name,unit:'',cat:p.cat||'',order:p.order||0,cur:Math.max(0,p.stock),img:okImg(p.img||'')}));
   return Object.entries(ings).map(([id,v])=>({key:'i_'+id,id,name:v.name,unit:v.unit||'',cat:v.cat||'',order:v.order||0,cur:typeof v.bal==='number'?+v.bal.toFixed(2):null}))
     .sort((a,b)=>a.cat.localeCompare(b.cat,'th')||(+a.order||0)-(+b.order||0)||String(a.name).localeCompare(String(b.name),'th')||(a.id<b.id?-1:a.id>b.id?1:0));
 }
@@ -464,7 +467,7 @@ function renderCount(){
     let r=box.querySelector('[data-k="'+CSS.escape(it.key)+'"]');
     if(!r){
       r=document.createElement('div');r.className='row';r.dataset.k=it.key;
-      r.innerHTML='<div class="info"><span class="nm"></span><span class="meta"></span></div><div class="step"><button class="mn" aria-label="ลด">−</button><input class="q" inputmode="decimal" placeholder="–" aria-label="จำนวนที่นับได้"><button class="pl" aria-label="เพิ่ม">+</button></div>';
+      r.innerHTML='<div class="th rth"></div><div class="info"><span class="nm"></span><span class="meta"></span></div><div class="step"><button class="mn" aria-label="ลด">−</button><input class="q" inputmode="decimal" placeholder="–" aria-label="จำนวนที่นับได้"><button class="pl" aria-label="เพิ่ม">+</button></div>';
     }
     const want=prev?prev.nextSibling:box.firstChild;
     if(want!==r&&!r.contains(act))box.insertBefore(r,want);
@@ -472,6 +475,7 @@ function renderCount(){
     const q=cq(it.key),c=q!==null,cc=counts[it.key];
     r.classList.toggle('done',c);
     r.querySelector('.nm').textContent=it.name;
+    {const u=it.pid?it.img:okImg(imgOf(it.id)),k=(u||'')+'|'+it.name;const th=r.querySelector('.rth');if(th._k!==k){th._k=k;th.innerHTML=u?'<img src="'+u+'" alt="">':esc(String(it.name||'?').trim().charAt(0))}r.dataset.cap=it.name}
     const meta=r.querySelector('.meta');meta.textContent='';
     const mn=sf(it.key),lw=isLow(it);
     r.classList.toggle('low',lw);
@@ -640,6 +644,7 @@ function qcShow(){
   if(done){const [d,t]=tally(QC.seg),lows=itemsOf(QC.seg).filter(isLow).length;$('#qDoneT').textContent='นับแล้ว '+d+' จาก '+t+' รายการ'+(lows?' · ต่ำกว่าขั้นต่ำ '+lows+' รายการ':'');return}
   const it=qcItem(),mn=sf(it.key);
   $('#qName').textContent=it.name;
+  {const u=it.pid?it.img:okImg(imgOf(it.id));$('#qPic').innerHTML='<div class="th">'+(u?'<img src="'+u+'" alt="">':esc(String(it.name||'?').trim().charAt(0)))+'</div>';$('#qPic').dataset.cap=it.name}
   $('#qMeta').textContent=[it.unit,it.cat,sysOf(it)!=null?(QC.seg==='ing'?'ควรเหลือ ':'ในระบบ ')+fmt(it.cur):'',mn!==null?'ขั้นต่ำ '+fmt(mn):''].filter(Boolean).join(' · ')||' ';
   const v=$('#qVal');v.textContent=QC.buf===''?'–':QC.buf;v.classList.toggle('blank',QC.buf==='');
   const b=numOrNull(QC.buf);
@@ -850,6 +855,7 @@ if(PREVIEW){
   const ing={};[['แป้งขนมปัง','ถุง','แป้ง'],['เนยสด','ก้อน','เนยนม'],['นมข้นจืด','กระป๋อง','เนยนม'],['แก้วพลาสติก 16 oz','แถว','บรรจุภัณฑ์']].forEach(([n,u,c],i)=>ing['g'+i]={name:n,unit:u,cat:c,order:t+i,...(i<2?{bal:[5,2][i]}:{})});
   D.set('users/owner/settings/stock',{items:ing,managers:['partner@example.com'],safety:{p_p0:5,p_p3:12,i_g0:4,i_g1:2}});
   try{const c=document.createElement('canvas');c.width=c.height=120;const g=c.getContext('2d');g.fillStyle='#f6d860';g.fillRect(0,0,120,120);g.fillStyle='#c98a1b';g.fillRect(25,40,70,45);
+    {const p0=D.get('users/owner/products/p0');if(p0){const c2=document.createElement('canvas');c2.width=c2.height=120;const g2=c2.getContext('2d');g2.fillStyle='#fff';g2.fillRect(0,0,120,120);g2.fillStyle='#e0a95a';g2.beginPath();g2.ellipse(60,64,44,30,0,0,7);g2.fill();p0.img=c2.toDataURL('image/jpeg',.8)}}
     D.set('users/owner/purchases/po1',{no:'PO-0001',created:t,items:[{id:'x1',name:'เนยสด',qty:2,unit:'ก้อน',img:c.toDataURL('image/jpeg',.8),ing:'g1'}]})}catch(e){}
   D.set('users/owner/settings/members',{emails:['partner@example.com','staff@example.com']});
   D.set('users/owner/settings/stockcount',{c:{p_p0:{qty:10,at:t-9e5,by:'staff@example.com'},p_p2:{qty:15,at:t-6e5,by:'staff@example.com'},i_g0:{qty:3,at:t-3e5,by:'staff@example.com'}}});
