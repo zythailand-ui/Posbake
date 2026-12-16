@@ -349,7 +349,7 @@ const [FA,FAU,FFS]=PREVIEW?mockFirebase():await Promise.all([import(FBV+'firebas
 const {initializeApp}=FA;
 const {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut}=FAU;
 const {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot,deleteField,increment}=FFS;
-let fs=null,auth=null,me=null,myEmail='',shop_id=null,stops=[],managers=[],pinHash='',raw=[],prices={},ings={},safety={},counts={},sups={},pref={};
+let fs=null,auth=null,me=null,myEmail='',shop_id=null,stops=[],managers=[],pinHash='',raw=[],prices={},ings={},safety={},counts={},sups={},pref={},supIgn={},supImpLater=false;
 let pos=[];
 const PC=()=>collection(fs,'users',shop_id,'purchases');
 const PD=id=>doc(fs,'users',shop_id,'purchases',id);
@@ -409,9 +409,16 @@ function supLine(v){const a=[];if(v.phone)a.push('โทร '+esc(v.phone));if(v
 function renderSup(){
  const ids=Object.keys(sups).sort((a,b)=>sups[a].name.localeCompare(sups[b].name,'th'));
  const unknown={};pos.forEach(p=>{const n=String(p.sup||'').trim();if(n&&!findSup(n)&&!(p.supId&&sups[p.supId]))unknown[norm(n)]=unknown[norm(n)]||{name:n,type:p.src||'company'}});
- const U=Object.values(unknown);
- $('#supImp').innerHTML=U.length?`<div class="card" style="margin-bottom:12px;background:#fff8ec;border-color:#f7c98b"><b>พบ ${U.length} ร้านจากใบสั่งซื้อเก่าที่ยังไม่อยู่ในทะเบียน</b><div class="mut">${U.map(u=>esc(u.name)).join(' · ')}</div><button class="b-pri" id="supImpB" style="margin-top:10px;width:100%">เพิ่มทั้งหมดเข้าทะเบียน</button></div>`:'';
- if(U.length)$('#supImpB').onclick=()=>{U.forEach(u=>putSup(uid(),{name:u.name,type:u.type,phone:'',line:'',days:[],minOrder:0,credit:0,note:''}));toast('เพิ่ม '+U.length+' ร้านแล้ว');renderSup()};
+ Object.keys(unknown).forEach(k=>{if(supIgn[k])delete unknown[k]});const U=Object.values(unknown);
+ $('#supImp').innerHTML=U.length&&!supImpLater?`<div class="card" style="margin-bottom:12px;background:#fff8ec;border-color:#f7c98b;position:relative;padding-right:52px"><button id="supImpX" aria-label="ปิดการแจ้งเตือน" style="position:absolute;top:6px;right:6px;width:44px;min-height:44px;padding:0;background:none;color:var(--mut);font-size:22px;font-weight:500">✕</button><b>พบ ${U.length} ร้านจากใบสั่งซื้อเก่าที่ยังไม่อยู่ในทะเบียน</b><div class="mut">${U.map(u=>esc(u.name)).join(' · ')}</div><button class="b-pri" id="supImpB" style="margin-top:10px;width:100%">เพิ่มทั้งหมดเข้าทะเบียน</button></div>`:'';
+ if(U.length&&!supImpLater)$('#supImpX').onclick=()=>{openSheet(`<h3>ปิดการแจ้งเตือนนี้</h3><p class="mut" style="margin-top:-6px">${U.map(u=>esc(u.name)).join(' · ')}</p>
+  <div class="qbtns"><button class="b-soft" id="igLater">เตือนใหม่ครั้งหน้า<br><span style="font-size:13px;font-weight:400">ซ่อนไว้ก่อน เปิดแอพครั้งหน้าจะเตือนอีก</span></button>
+  <button class="b-ghost" id="igNever" style="min-height:56px">ไม่ต้องเตือนอีก<br><span style="font-size:13px;font-weight:400">ร้านชื่อนี้จะไม่ถูกเตือนอีก (ร้านใหม่ที่เจอทีหลังยังเตือนตามปกติ)</span></button>
+  <button class="b-ghost" id="igX">ยกเลิก</button></div>`);
+  $('#igX').onclick=closeSheet;
+  $('#igLater').onclick=()=>{supImpLater=true;closeSheet();renderSup();toast('ซ่อนไว้ก่อน จะเตือนอีกครั้งหน้า')};
+  $('#igNever').onclick=()=>{const m={};U.forEach(u=>{m[norm(u.name)]=true;supIgn[norm(u.name)]=true});W(setDoc(PSET(),{supIgn:m},{merge:true}));closeSheet();renderSup();toast('จะไม่เตือนร้านนี้อีก')}};
+ if(U.length&&!supImpLater)$('#supImpB').onclick=()=>{U.forEach(u=>putSup(uid(),{name:u.name,type:u.type,phone:'',line:'',days:[],minOrder:0,credit:0,note:''}));toast('เพิ่ม '+U.length+' ร้านแล้ว');renderSup()};
  $('#supList').innerHTML=ids.length?ids.map(id=>{const v=sups[id],st=supStats(id),ln=supLine(v);
   return `<button class="sup" data-id="${esc(id)}"><div class="r1"><b>${esc(v.name)}</b><span class="tag ${v.type==='local'?'t-short':'t-wait'}">${v.type==='local'?'ร้านชุมชน':'บริษัท'}</span></div>
   ${ln.length?`<div class="mut">${ln.join(' · ')}</div>`:''}<div class="mut">${st.n?'สั่ง '+st.n+' ครั้ง · ล่าสุด '+esc(ago(st.last))+' · รวม '+baht(st.spend):'ยังไม่เคยสั่ง'}${st.rc?` · ส่งครบ ${st.rc-st.short}/${st.rc}`:''}</div></button>`}).join(''):'<div class="empty card">ยังไม่มีร้านในทะเบียน — กด “+ เพิ่มร้าน”</div>';
@@ -869,7 +876,7 @@ let pricesOn=false;
 function listen(){stopAll();raw=[];prices={};pricesOn=false;
  stops.push(onSnapshot(PC(),sn=>{raw=sn.docs.map(x=>({...x.data(),id:x.id}));merge();migrateImgs()},fail));
  stops.push(onSnapshot(CNT(),sn=>{counts=(sn.data()||{}).c||{};lowBtn()},()=>{}));
- stops.push(onSnapshot(PSET(),sn=>{const d=sn.data()||{};pinHash=d.pin||'';sups=d.sup||{};pref=d.pref||{};if(view==='sup')renderSup();if(view==='form')supInfo()},()=>{}));
+ stops.push(onSnapshot(PSET(),sn=>{const d=sn.data()||{};pinHash=d.pin||'';sups=d.sup||{};pref=d.pref||{};supIgn=d.supIgn||{};if(view==='sup')renderSup();if(view==='form')supInfo()},()=>{}));
  stops.push(onSnapshot(STK(),sn=>{const d=sn.data()||{};managers=d.managers||[];ings=d.items||{};safety=d.safety||{};lowBtn();applyRole();migrateImgs()},()=>{applyRole()}));
  stops.push(onSnapshot(collection(fs,'users',shop_id,'stockimg'),sn=>{const m={},st=new Set();sn.docs.forEach(x=>{st.add(x.id);const u=okImg((x.data()||{}).img);if(u)m[x.id]=u});simg=m;simgSet=st;simgOn=true;migrateImgs();refreshView();if(view==='form')renderItems()},()=>{}));}
 function applyRole(){
