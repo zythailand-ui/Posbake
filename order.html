@@ -81,7 +81,8 @@ dialog::backdrop{background:#0008}
 .refund{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--warn2);color:var(--warn);border-radius:12px;padding:6px 6px 6px 12px;font-weight:600;font-size:15px}
 .refund button{min-height:38px;font-size:14px;border-color:var(--warn);color:var(--warn)}
 .edtag{font-size:12px;font-weight:600;color:var(--warn);background:var(--warn2);border-radius:6px;padding:1px 6px;margin-left:4px}
-.oc .acts .edit{flex:none}
+.oc .acts .edit{flex:none;background:#1d4f91;border-color:#1d4f91;color:#fff;font-weight:600}
+.pickbig{background:#e6eefa;border:2px solid #1d4f91;color:#1d4f91;border-radius:20px;text-align:center;padding:12px 14px 14px;display:grid;gap:2px}.pickbig small{color:#1d4f91;font-size:15px;font-weight:500}.pickbig b{font-family:Prompt,sans-serif;font-size:46px;line-height:1.1;font-weight:700}.pickbig .old{font-size:13px;opacity:.85}
 
 .esum{background:var(--acc2);border-radius:12px;padding:10px 14px;font-size:15px}
 .esum.warn{background:var(--warn2);color:var(--warn)}
@@ -181,7 +182,7 @@ textarea:focus{outline:none;border-color:var(--acc)}
 .pickinfo{display:grid;gap:2px;background:var(--acc2);border-radius:12px;padding:10px 12px;font-size:14px}.pickinfo span{color:var(--mute)}
 .pickset{display:inline-block;color:#7a4a24;background:#faf3ee;border-radius:6px;padding:0 6px;font-size:15px}
 .tchips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0}.tchips button{min-height:54px;padding:4px;border:1.5px solid var(--line);border-radius:12px;background:#fff;font-size:17px;font-weight:600;display:grid;place-items:center;line-height:1.15}.tchips button small{font-size:12px;font-weight:400;color:var(--mute)}.tchips button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}.tchips button[aria-pressed=true] small{color:#fff}
-.pick{display:inline-block;color:var(--acc);background:var(--acc2);border-radius:6px;padding:0 6px;font-size:15px}
+.pick{display:inline-block;color:#1d4f91;background:#e6eefa;border-radius:6px;padding:0 8px;font-size:18px;font-weight:700}
 .pick.soon{color:#fff;background:var(--warn)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .delayrow{display:flex;align-items:center;gap:10px}.delayrow small{color:var(--mute)}
@@ -850,7 +851,7 @@ function custInit(shop){
   function receipt(o,title){
     return `<div class="rcpt"><h3>${esc(C.name)}</h3><div style="text-align:center"><small>${esc(title)}</small></div>
       <div class="k"><small>เลขคิว</small><b>${o.q}</b></div><div class="k"><small>วันที่</small><span>${new Date(o.paidAt||o.at).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'})}</span></div>
-      ${o.pick?`<div class="k"><small>เวลารับสินค้า</small><b>${esc(o.pick)} น.</b></div>`:''}${o.tel?`<div class="k"><small>เบอร์โทร</small><span>${fmtTel(o.tel)}</span></div>`:''}<hr>
+      ${o.pick?`<div class="k"><small>เวลารับสินค้า</small><b style="color:#1d4f91;font-size:20px">${esc(o.pick)} น.</b></div>`:''}${o.tel?`<div class="k"><small>เบอร์โทร</small><span>${fmtTel(o.tel)}</span></div>`:''}<hr>
       ${o.items.map(l=>`<div class="k"><span>${esc(l.name)} × ${l.qty}${l.note?`<br><small class="inote">★ ${esc(l.note)}</small>`:''}</span><span>${baht(l.price*l.qty)}</span></div>`).join('')}${(o.removed||[]).map(l=>`<div class="k rmv"><span><s>${esc(l.name)} × ${l.qty}</s> <em>${l.out?'หมด':'ของไม่พอ'}</em></span><s>${baht(l.price*l.qty)}</s></div>`).join('')}<hr>
       <div class="k" style="font-size:18px;font-weight:600"><span>รวม</span><span>${o.origTotal&&o.origTotal!==o.total?`<s class="old">${baht(o.origTotal)}</s> `:''}${baht(o.total)}</span></div>
       ${o.paid?'<div class="k"><small>ชำระโดย</small><span>'+(o.payMethod==='cash'?'เงินสด':'QR ร้านค้า (K SHOP)')+'</span></div>':''}</div>`;
@@ -916,6 +917,7 @@ function custInit(shop){
       :st==='ready'?(o.paid?'มารับของได้เลย':'ของพร้อมแล้ว · กรุณาชำระเงิน'):st==='done'?'รับของแล้ว':st==='cancel'?'ออเดอร์นี้ถูกยกเลิก':st;
     let h=st==='ready'?`<div class="ready-banner"><h2>ของพร้อมแล้ว!</h2><p style="margin:6px 0 0;font-size:18px">${o.paid?'มารับที่เคาน์เตอร์':'จ่ายเงินด้วย QR ด้านล่าง แล้วมารับที่เคาน์เตอร์'} แจ้งเลขคิว <b style="font-size:26px">${o.q}</b></p></div>`:'';
     h+=`<div class="qcard"><small>เลขคิวของคุณ</small><div class="qn">${o.q}</div><span class="st ${unpaid?'pay':st}">${chip}</span></div>${steps}`;
+    if(o.pick&&!['ready','done','cancel'].includes(st))h+=`<div class="pickbig"><small>เวลานัดรับสินค้า</small><b>${esc(o.pick)} น.</b>${o.delay?`<small class="old">เลื่อนจากเดิม ${esc(o.pickOrig||'')} น.</small>`:''}</div>`;
     if(o.delay&&['pay','paid'].includes(st))h+=`<div class="delaynote"><b>ร้านขอเลื่อนเวลานัดรับเป็น ${esc(o.pick)} น.</b><br><small>จากเดิม ${esc(o.pickOrig||'')} น. (เลื่อน ${o.delay} นาที) ขออภัยที่ให้รอนะคะ</small></div>`;
     if((o.editMsg&&st!=='cancel')||o.refund)h+=`<div class="editnote">${o.editMsg&&st!=='cancel'?`<b>ร้านแก้ไขออเดอร์ของคุณ</b><br>${esc(o.editMsg)}${!o.paid?'<br><small>ยอดเงินเปลี่ยนเป็นยอดใหม่แล้ว</small>':''}<br>`:''}${o.refund?`${o.refundDone?'ร้านโอนเงินคืนแล้ว':'ร้านจะโอนเงินคืนให้'} <b>${baht(o.refund)}</b>`:''}${o.refundSlip?`<details class="slipv"><summary>ดูสลิปโอนคืน</summary><img src="${esc(o.refundSlip)}" alt="สลิปโอนคืน"></details>`:''}</div>`;
     if(st==='pay'){
