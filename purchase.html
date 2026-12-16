@@ -49,6 +49,12 @@ main{max-width:1100px;margin:auto;padding:16px}
 .tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 10px;border-radius:99px}
 .t-wait{background:var(--soft);color:var(--pri2)}.t-done{background:var(--okbg);color:var(--ok)}.t-short{background:var(--warnbg);color:var(--warn)}
 .t-none{background:var(--badbg);color:var(--bad)}
+#imgV{position:fixed;inset:0;z-index:60;background:rgba(8,20,36,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));gap:12px}
+#imgV[hidden]{display:none}
+#imgV img{max-width:100%;max-height:calc(100% - 110px);border-radius:14px;object-fit:contain;background:#fff;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+#imgV .cap{color:#fff;font-size:17px;font-weight:600;text-align:center;max-width:600px;overflow-wrap:anywhere}
+#imgV button{min-height:48px;padding:0 28px;border-radius:14px;border:0;background:#d92d20;color:#fff;font:inherit;font-weight:600;font-size:16px}
+.th img,.thumb img{cursor:zoom-in}
 .thumb{width:52px;height:52px;border-radius:10px;background:var(--soft);flex:none;object-fit:cover;display:grid;place-items:center;font-weight:700;color:var(--pri2);font-size:20px;overflow:hidden}
 .thumb img{width:100%;height:100%;object-fit:cover}
 .mut{color:var(--mut);font-size:14px}
@@ -232,6 +238,7 @@ body.staff nav{display:none}body.staff{padding-bottom:16px}body.staff .savebar{b
  </div>
  <button class="forgot" id="pForgot">ลืม PIN?</button>
 </div></div>
+<div id="imgV" hidden role="dialog" aria-modal="true" aria-label="ดูรูปขนาดใหญ่"><img id="imgVi" alt=""><div class="cap" id="imgVc"></div><button id="imgVx">ปิด</button></div>
 <div class="toast hide" id="toast"></div>
 
 <nav>
@@ -399,7 +406,7 @@ function itemSheet(id){const it=id?draft.items.find(i=>i.id===id):{id:uid(),name
  $('#iName').oninput=lk;
  const prev=()=>{$('#iPrev').innerHTML=thumb({name:$('#iName').value||it.name,_img:img});$('#iNoPic').classList.toggle('hide',!img)};
  $('#iPic').onclick=()=>$('#iFile').click();
- $('#iFile').onchange=async e=>{const f=e.target.files[0];if(f){img=await shrink(f);imgCh=true;prev()}};
+ $('#iFile').onchange=async e=>{const f=e.target.files[0];if(f){img=await shrink(f,640);imgCh=true;prev()}};
  $('#iNoPic').onclick=()=>{img='';imgCh=true;prev()};
  $('#iCancel').onclick=closeSheet;
  $('#iSave').onclick=()=>{const n=$('#iName').value.trim();const q=parseFloat($('#iQty').value);
@@ -680,6 +687,20 @@ try{start(EMBED)}catch(e){console.error(e);gate('เปิดระบบไม�
 document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault()},{passive:false});
 {let last=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-last<350&&!e.target.closest('input,textarea,select,label')){e.preventDefault();const b=e.target.closest('button,a,[data-k]');if(b&&!b.disabled)b.click()}last=n},{passive:false})}
 document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+
+/* แตะรูปเล็ก 1 ครั้ง = เปิดรูปใหญ่ แตะที่ไหนก็ได้หรือกด ปิด เพื่อปิด */
+function viewImg(src,cap){const v=document.getElementById('imgV');document.getElementById('imgVi').src=src;document.getElementById('imgVc').textContent=cap||'';v.hidden=false}
+function closeImg(){const v=document.getElementById('imgV');v.hidden=true;document.getElementById('imgVi').removeAttribute('src')}
+document.addEventListener('click',e=>{
+  const v=document.getElementById('imgV');
+  if(!v.hidden){if(v.contains(e.target)){e.preventDefault();e.stopPropagation();closeImg()}return}
+  const im=e.target.closest&&e.target.closest('.th img,.thumb img');if(!im)return;
+  e.preventDefault();e.stopPropagation();
+  const row=im.closest('[data-cap]')||im.closest('.pi,.it,.rit,.qc,.po,.card,.sheet,.m');
+  const nm=row&&(row.dataset.cap||(row.querySelector('.nm,b,h3')||{}).textContent)||'';
+  viewImg(im.src,nm.trim());
+},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.getElementById('imgV').hidden){e.stopPropagation();closeImg()}},true);
 </script>
 </body>
 </html>

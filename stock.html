@@ -172,6 +172,12 @@ textarea{padding:10px 12px;min-height:120px;resize:vertical;line-height:1.5}
 .pi .info b{font-weight:600}
 .th{width:52px;height:52px;border-radius:12px;background:var(--soft);color:var(--pri-d);display:grid;place-items:center;font-weight:700;font-size:20px;overflow:hidden;flex:none}
 .th img{width:100%;height:100%;object-fit:cover;display:block}
+#imgV{position:fixed;inset:0;z-index:60;background:rgba(8,20,36,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));gap:12px}
+#imgV[hidden]{display:none}
+#imgV img{max-width:100%;max-height:calc(100% - 110px);border-radius:14px;object-fit:contain;background:#fff;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+#imgV .cap{color:#fff;font-size:17px;font-weight:600;text-align:center;max-width:600px;overflow-wrap:anywhere}
+#imgV button{min-height:48px;padding:0 28px;border-radius:14px;border:0;background:#d92d20;color:#fff;font:inherit;font-weight:600;font-size:16px}
+.th img,.thumb img{cursor:zoom-in}
 .th.big{width:76px;height:76px;font-size:28px}
 .pi .pic{border-style:dashed}
 .pbtns{display:grid;gap:6px;flex:none;width:92px}.pbtns button{width:100%;min-height:40px;padding:0 8px}
@@ -286,6 +292,7 @@ textarea{padding:10px 12px;min-height:120px;resize:vertical;line-height:1.5}
  <div class="pad" id="pPad"><button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button class="fn" data-k="back">← กลับ</button><button data-k="0">0</button><button class="fn" data-k="del">⌫ ลบ</button></div>
  <button class="forgot" id="pForgot">ลืม PIN?</button>
 </div></div>
+<div id="imgV" hidden role="dialog" aria-modal="true" aria-label="ดูรูปขนาดใหญ่"><img id="imgVi" alt=""><div class="cap" id="imgVc"></div><button id="imgVx">ปิด</button></div>
 <div class="toast" id="toast" hidden></div>
 
 <script type="module">
@@ -494,7 +501,7 @@ function renderCount(){
 function renderSetup(){
   const arr=itemsOf('ing');
   $('#pTitle').textContent='วัตถุดิบทั้งหมด ('+arr.length+')';
-  $('#plist').innerHTML=arr.length?arr.map(it=>'<div class="pi">'+thumbH(it.id,it.name)+'<div class="info"><b>'+esc(it.name)+'</b><span class="meta">'+esc([it.unit,it.cat,it.cur!=null?'คงเหลือ '+fmt(it.cur):''].filter(Boolean).join(' · ')||'—')+'</span></div><div class="pbtns"><button class="pic" data-pic="'+esc(it.id)+'">แนบรูป</button><button data-ed="'+esc(it.id)+'">แก้ไข</button></div></div>').join(''):'<p>ยังไม่มีรายการ เพิ่มได้จากด้านบน</p>';
+  $('#plist').innerHTML=arr.length?arr.map(it=>'<div class="pi" data-cap="'+esc(it.name)+'">'+thumbH(it.id,it.name)+'<div class="info"><b>'+esc(it.name)+'</b><span class="meta">'+esc([it.unit,it.cat,it.cur!=null?'คงเหลือ '+fmt(it.cur):''].filter(Boolean).join(' · ')||'—')+'</span></div><div class="pbtns"><button class="pic" data-pic="'+esc(it.id)+'">แนบรูป</button><button data-ed="'+esc(it.id)+'">แก้ไข</button></div></div>').join(''):'<p>ยังไม่มีรายการ เพิ่มได้จากด้านบน</p>';
   $('#cats').innerHTML=[...new Set(arr.map(i=>i.cat).filter(Boolean))].map(c=>'<option>'+esc(c)+'</option>').join('');
   const sfRows=s=>itemsOf(s).map(it=>'<div class="sfr"><div class="info"><b>'+esc(it.name)+'</b><span class="meta">'+esc([it.unit,it.cur!=null?(s==='ing'?'ควรเหลือ ':'ในระบบ ')+fmt(it.cur):''].filter(Boolean).join(' · ')||'—')+'</span></div><input inputmode="decimal" placeholder="—" aria-label="ขั้นต่ำ '+esc(it.name)+'" data-sf="'+esc(it.key)+'"></div>').join('');
   const box=$('#sfList'),act=document.activeElement;
@@ -584,7 +591,7 @@ let picFor=null,picDone=null;
 function pickPic(id,cb){if(!isMgr())return;picFor=id;picDone=cb||null;const f=$('#picF');f.value='';f.click()}
 $('#picF').addEventListener('change',async e=>{
   const f=e.target.files&&e.target.files[0],id=picFor;picFor=null;if(!f||!id||!ings[id])return;
-  try{const u=await shrink(f);setImg(id,u);toast('แนบรูปแล้ว');picDone&&picDone()}catch(x){toast('อ่านรูปไม่ได้ ลองรูปอื่น')}
+  try{const u=await shrink(f,640);setImg(id,u);toast('แนบรูปแล้ว');picDone&&picDone()}catch(x){toast('อ่านรูปไม่ได้ ลองรูปอื่น')}
 });
 $('#plist').addEventListener('click',e=>{const p=e.target.closest('[data-pic]');if(p){pickPic(p.dataset.pic);return}});
 $('#plist').addEventListener('click',e=>{const b=e.target.closest('[data-ed]');if(b)openEdit(b.dataset.ed)});
@@ -836,6 +843,20 @@ if(PREVIEW){
 }
 
 try{start(EMBED)}catch(e){console.error(e);gate('เปิดระบบไม่สำเร็จ: '+(e.code||e.message),false)}
+
+/* แตะรูปเล็ก 1 ครั้ง = เปิดรูปใหญ่ แตะที่ไหนก็ได้หรือกด ปิด เพื่อปิด */
+function viewImg(src,cap){const v=document.getElementById('imgV');document.getElementById('imgVi').src=src;document.getElementById('imgVc').textContent=cap||'';v.hidden=false}
+function closeImg(){const v=document.getElementById('imgV');v.hidden=true;document.getElementById('imgVi').removeAttribute('src')}
+document.addEventListener('click',e=>{
+  const v=document.getElementById('imgV');
+  if(!v.hidden){if(v.contains(e.target)){e.preventDefault();e.stopPropagation();closeImg()}return}
+  const im=e.target.closest&&e.target.closest('.th img,.thumb img');if(!im)return;
+  e.preventDefault();e.stopPropagation();
+  const row=im.closest('[data-cap]')||im.closest('.pi,.it,.rit,.qc,.po,.card,.sheet,.m');
+  const nm=row&&(row.dataset.cap||(row.querySelector('.nm,b,h3')||{}).textContent)||'';
+  viewImg(im.src,nm.trim());
+},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.getElementById('imgV').hidden){e.stopPropagation();closeImg()}},true);
 </script>
 </body>
 </html>
