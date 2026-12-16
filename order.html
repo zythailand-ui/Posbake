@@ -1209,7 +1209,7 @@ function staffInit(){
   }
   let pe=null;
   $('#mlist').onchange=e=>{const i=e.target.closest('input[data-on]');if(!i)return;const p=S.prods.find(x=>x.id===i.dataset.on);
-    const upd=i.checked?{online:true,...(p&&p.stock===0?{stock:p.stockPrev>0?p.stockPrev:null}:{})}:{online:false};
+    const upd=i.checked?{online:true,catOff:false,...(p&&p.stock===0?{stock:p.stockPrev>0?p.stockPrev:null}:{})}:{online:false,catOff:false};
     updateDoc(doc(fs,'users',S.shop,'products',i.dataset.on),upd).then(()=>toast((i.checked?(p&&p.stock===0?'มีของแล้ว เปิดขาย: ':'เปิดขายออนไลน์: '):'ปิดขายออนไลน์: ')+(p?p.name:''))).catch(fail)};
   $('#mlist').onclick=e=>{const b=e.target.closest('button[data-p]');if(!b)return;const p=S.prods.find(x=>x.id===b.dataset.p);if(!p)return;
     pe={p,img:p.img||'',tpl:isFood(p),opts:JSON.parse(JSON.stringify(Array.isArray(p.opts)?p.opts:[]))};renderPG();$('#ptitle').textContent=p.name;$('#pdesc').value=p.desc||'';$('#pfile').value='';showPImg();$('#dprod').showModal();document.activeElement&&document.activeElement.blur()};
@@ -1246,7 +1246,12 @@ function staffInit(){
   }
   $('#s-cats').onchange=e=>{const i=e.target.closest('input[data-c]');if(!i)return;
     const sel=[...document.querySelectorAll('#s-cats input[data-c]')].filter(x=>x.checked).map(x=>x.dataset.c);
-    setDoc(doc(fs,'users',S.shop,'settings','order'),{cats:sel},{merge:true}).then(()=>toast((i.checked?'เปิดขาย ':'ปิดขาย ')+i.dataset.c+' แล้ว')).catch(fail)};
+    /* ปิดหมวด = ปิดขายออนไลน์ทุกสินค้าในหมวด (จำไว้ว่าปิดเพราะหมวด) · เปิดหมวดกลับ = เปิดเฉพาะตัวที่ถูกปิดเพราะหมวด */
+    const c=i.dataset.c,inCat=S.prods.filter(p=>(p.cat||'อื่นๆ')===c),bt=writeBatch(fs);let n=0;
+    bt.set(doc(fs,'users',S.shop,'settings','order'),{cats:sel},{merge:true});
+    if(!i.checked)inCat.filter(p=>p.online!==false).forEach(p=>{bt.update(doc(fs,'users',S.shop,'products',p.id),{online:false,catOff:true});n++});
+    else inCat.filter(p=>p.catOff).forEach(p=>{bt.update(doc(fs,'users',S.shop,'products',p.id),{online:true,catOff:false});n++});
+    bt.commit().then(()=>toast((i.checked?'เปิดขาย ':'ปิดขาย ')+c+' แล้ว'+(n?' · '+(i.checked?'เปิด':'ปิด')+'สินค้า '+n+' รายการ':''))).catch(fail)};
   /* ตั้งค่า */
   let filled=false;
   function fillSet(){
