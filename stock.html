@@ -264,7 +264,7 @@ textarea{padding:10px 12px;min-height:120px;resize:vertical;line-height:1.5}
   <div class="qbar"><i id="qBar"></i></div>
   <div id="qMain" style="display:contents">
     <div class="qcard"><div class="qname" id="qName"></div><div class="qmeta" id="qMeta"></div><div class="qval" id="qVal"></div><div class="qwarn" id="qWarn"></div></div>
-    <div class="qq"><button id="qSame"></button><button id="qZero">หมด (0)</button></div>
+    <div class="qq"><button id="qZero">หมด (0)</button></div>
     <div class="kp" id="kp"><button>1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>6</button><button>7</button><button>8</button><button>9</button><button>.</button><button>0</button><button data-k="del" aria-label="ลบ">⌫</button></div>
     <div class="qnav"><button class="btn ghost" id="qPrev">ย้อน</button><button class="btn" id="qNext">บันทึก · ถัดไป</button></div>
   </div>
@@ -582,7 +582,6 @@ function qcShow(){
   const v=$('#qVal');v.textContent=QC.buf===''?'–':QC.buf;v.classList.toggle('blank',QC.buf==='');
   const b=numOrNull(QC.buf);
   $('#qWarn').textContent=b!==null&&mn!==null&&b<=mn?'ต่ำกว่าขั้นต่ำ ('+fmt(mn)+')':'';
-  const same=$('#qSame');same.hidden=sysOf(it)==null;if(sysOf(it)!=null)same.textContent=(QC.seg==='ing'?'เท่าที่ควรเหลือ (':'เท่าในระบบ (')+fmt(it.cur)+')';
   $('#qPrev').disabled=QC.i===0;
   $('#qNext').textContent=QC.i===n-1?'บันทึก · จบ':(QC.buf===''?'ข้าม':'บันทึก · ถัดไป');
 }
@@ -602,7 +601,6 @@ function qcKey(k){
 function qcClose(){if(QC.i<QC.keys.length)qcCommit();$('#qc').hidden=true;document.body.style.overflow='';refresh()}
 $('#qcB').onclick=qcOpen;
 $('#kp').onclick=e=>{const b=e.target.closest('button');if(b)qcKey(b.dataset.k||b.textContent)};
-$('#qSame').onclick=()=>{const it=qcItem();if(!it||sysOf(it)==null)return;QC.buf=fmt(it.cur);QC.dirty=true;qcGo(1)};
 $('#qZero').onclick=()=>{QC.buf='0';QC.dirty=true;qcGo(1)};
 $('#qNext').onclick=()=>qcGo(1);
 $('#qPrev').onclick=()=>qcGo(-1);
@@ -624,10 +622,15 @@ function openEdit(id){
   const it=ings[id];if(!it||!isMgr())return;
   openM('<h3>แก้ไขวัตถุดิบ</h3><label>ชื่อ<input id="eN" value="'+esc(it.name)+'"></label><label>หน่วย<input id="eU" list="units" value="'+esc(it.unit)+'"></label><label>หมวด<input id="eC" list="cats" value="'+esc(it.cat)+'"></label><label>ยอดคงเหลือตอนนี้ (เว้นว่างได้)<input id="eB" inputmode="decimal" value="'+(typeof it.bal==='number'?esc(fmt(it.bal)):'')+'"></label><label>ขั้นต่ำ (safety stock)<input id="eM" inputmode="decimal" placeholder="เว้นว่าง = ไม่เตือน" value="'+(sf('i_'+id)===null?'':fmt(sf('i_'+id)))+'"></label><p style="font-size:13px;margin:0">รับวัตถุดิบเข้าจากแอพสั่งซื้อ ระบบจะบวกยอดนี้ให้เอง</p><div class="acts"><button class="btn" id="eS">บันทึก</button><button class="btn ghost" data-x>ยกเลิก</button><button class="btn red" id="eD">ลบ</button></div>');
   $('#eS').onclick=()=>{const n=$('#eN').value.trim();if(!n)return;const v={...it,name:n,unit:$('#eU').value.trim(),cat:$('#eC').value.trim()};const bs=$('#eB').value.trim();if(bs===''){delete v.bal}else if(isFinite(+bs)){v.bal=+bs;v.balAt=Date.now()}ings[id]=v;const mn=numOrNull($('#eM').value);if(mn===null)delete safety['i_'+id];else safety['i_'+id]=mn;save(setDoc(ST(),{items:{[id]:{...v,bal:'bal' in v?v.bal:deleteField()}},safety:{['i_'+id]:mn===null?deleteField():mn}},{merge:true}));refresh();closeM()};
-  $('#eD').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='กดอีกครั้งเพื่อลบ';return}
-    delete ings[id];delete safety['i_'+id];save(setDoc(ST(),{items:{[id]:deleteField()},safety:{['i_'+id]:deleteField()}},{merge:true}));
-    if(counts['i_'+id]){delete counts['i_'+id];save(setDoc(CT(),{c:{['i_'+id]:deleteField()}},{merge:true}))}
-    refresh();closeM()};
+  $('#eD').onclick=()=>{
+    openM('<h3>ลบวัตถุดิบนี้?</h3><p><b id="dN"></b></p><p>รายการนี้จะถูกลบออกจากรายการวัตถุดิบ พร้อมยอดคงเหลือ ขั้นต่ำ และตัวเลขที่นับไว้ กู้คืนไม่ได้</p><div class="acts"><button class="btn red" id="dY">ลบเลย</button><button class="btn ghost" id="dN2">ยกเลิก</button></div>');
+    $('#dN').textContent=it.name;
+    $('#dN2').onclick=()=>openEdit(id);
+    $('#dY').onclick=()=>{
+      delete ings[id];delete safety['i_'+id];save(setDoc(ST(),{items:{[id]:deleteField()},safety:{['i_'+id]:deleteField()}},{merge:true}));
+      if(counts['i_'+id]){delete counts['i_'+id];save(setDoc(CT(),{c:{['i_'+id]:deleteField()}},{merge:true}))}
+      refresh();closeM();toast('ลบ "'+it.name+'" แล้ว')};
+  };
 }
 
 function summary(){
