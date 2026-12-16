@@ -163,6 +163,7 @@ body.staff nav{display:none}body.staff{padding-bottom:16px}body.staff .savebar{b
    <div><label for="fNote">หมายเหตุ</label><input id="fNote" placeholder="ไม่บังคับ"></div>
   </div>
   <div class="sec-h" style="margin:4px 0 0"><h2 style="font-size:18px">รายการวัตถุดิบ <span class="mut" id="itCount"></span></h2><button class="b-soft" id="addIt">+ เพิ่มรายการ</button></div>
+  <button class="b-soft hide" id="lowBtn" style="width:100%;min-height:52px;display:flex;align-items:center;justify-content:center;gap:8px;background:#fff4e5;color:#b54708;border:1.5px solid #f7c98b"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><span id="lowTxt"></span></button>
   <div class="items" id="fItems"></div>
   <div class="card" id="fTotal" style="background:var(--soft);border-color:#b9d6f3;display:grid;gap:10px">
    <div style="display:flex;justify-content:space-between"><span>ยอดรวมก่อนส่วนลด</span><b id="fSubV">฿0</b></div>
@@ -280,13 +281,14 @@ const [FA,FAU,FFS]=PREVIEW?mockFirebase():await Promise.all([import(FBV+'firebas
 const {initializeApp}=FA;
 const {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut}=FAU;
 const {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot,deleteField,increment}=FFS;
-let fs=null,auth=null,me=null,myEmail='',shop_id=null,stops=[],managers=[],pinHash='',raw=[],prices={},ings={};
+let fs=null,auth=null,me=null,myEmail='',shop_id=null,stops=[],managers=[],pinHash='',raw=[],prices={},ings={},safety={},counts={};
 let pos=[];
 const PC=()=>collection(fs,'users',shop_id,'purchases');
 const PD=id=>doc(fs,'users',shop_id,'purchases',id);
 const PRICE=()=>doc(fs,'users',shop_id,'settings','purchaseprices');
 const PSET=()=>doc(fs,'users',shop_id,'settings','purchase');
 const STK=()=>doc(fs,'users',shop_id,'settings','stock');
+const CNT=()=>doc(fs,'users',shop_id,'settings','stockcount');
 const INV=e=>doc(fs,'invites',e);
 const ownerAcct=()=>!!me&&(shop_id===me||managers.includes(myEmail));
 const short=e=>String(e||'').split('@')[0];
@@ -303,6 +305,30 @@ const norm=t=>String(t||'').trim().replace(/\s+/g,' ').toLowerCase();
 const findIng=n=>{const k=norm(n);return Object.keys(ings).find(id=>norm(ings[id].name)===k)||''};
 const linkOf=it=>it.ing&&ings[it.ing]?it.ing:findIng(it.name);
 function addIng(name,unit){const id=uid(),v={name:name.trim(),unit:unit||'',cat:'',order:Date.now()};ings[id]=v;W(setDoc(STK(),{items:{[id]:v}},{merge:true}));return id}
+/* ---------- ของใกล้หมด: ตามขั้นต่ำ (safety stock) ที่ตั้งในแอพเช็คสต็อก ----------
+   ระดับคงเหลือ = จำนวนที่นับรอบล่าสุด ถ้ายังไม่นับใช้ยอดคงเหลือในระบบ (bal) */
+const fmtN=n=>(+n||0).toLocaleString('th-TH',{maximumFractionDigits:2});
+function lowList(){return Object.entries(ings).map(([id,v])=>{const k='i_'+id,mn=typeof safety[k]==='number'?safety[k]:null;
+  const c=counts[k],lv=c&&typeof c.qty==='number'?c.qty:(typeof v.bal==='number'?v.bal:null);
+  return{id,name:v.name,unit:v.unit||'',min:mn,lv}}).filter(x=>x.min!==null&&x.lv!==null&&x.lv<=x.min).sort((a,b)=>(a.lv/(a.min||1))-(b.lv/(b.min||1)))}
+function pendingOf(id){return pos.filter(p=>p.status==='wait'&&(!draft||p.id!==draft.id)).reduce((s,p)=>s+p.items.filter(i=>i.ing===id).reduce((a,i)=>a+(+i.qty||0),0),0)}
+function lastPrice(id){for(const p of pos.slice().reverse()){const i=p.items.find(i=>i.ing===id&&i.price>0);if(i)return i.price}return 0}
+function lowBtn(){const b=document.getElementById('lowBtn');if(!b)return;const n=lowList().length;b.classList.toggle('hide',!n||role!=='owner');$('#lowTxt').textContent='เลือกจากของที่ต่ำกว่าขั้นต่ำ ('+n+' รายการ)'}
+function lowSheet(){const L=lowList();if(!L.length){toast('ไม่มีวัตถุดิบที่ต่ำกว่าขั้นต่ำ');return}
+ const inDraft=new Set(draft.items.map(i=>linkOf(i)).filter(Boolean));
+ openSheet(`<h3>ของที่ต่ำกว่าขั้นต่ำ</h3><p class="mut" style="margin-top:-6px">ติ๊กรายการที่จะสั่ง ปรับจำนวนได้ (ค่าเริ่มต้น = เติมให้ถึง 2 เท่าของขั้นต่ำ)</p>
+ <div id="lowL">${L.map(x=>{const pend=pendingOf(x.id),has=inDraft.has(x.id),sug=Math.max(1,Math.ceil(x.min*2-x.lv-pend));
+  return `<label class="sumr" style="align-items:center;gap:10px;cursor:pointer;margin:0;color:var(--ink);font-size:16px"><input type="checkbox" data-id="${esc(x.id)}" ${has||pend?'':'checked'} ${has?'disabled':''} style="width:24px;min-height:24px;flex:none;accent-color:var(--pri)">
+  ${thumb({name:x.name,ing:x.id})}<span style="flex:1"><b style="font-weight:600">${esc(x.name)}</b><br><span class="mut">เหลือ <b style="color:var(--bad)">${fmtN(x.lv)}</b> / ขั้นต่ำ ${fmtN(x.min)} ${esc(x.unit)}</span>${pend?`<br><span class="mut" style="color:var(--warn)">สั่งไว้แล้ว รอรับ ${fmtN(pend)}</span>`:''}${has?'<br><span class="mut" style="color:var(--ok)">อยู่ในใบนี้แล้ว</span>':''}</span>
+  <input type="number" inputmode="decimal" min="0" step="any" value="${sug}" data-q="${esc(x.id)}" aria-label="จำนวนที่สั่ง" style="width:76px;text-align:center;flex:none" ${has?'disabled':''}></label>`}).join('')}</div>
+ <div class="row2"><button class="b-ghost" id="lwX">ยกเลิก</button><button class="b-pri" id="lwY">เพิ่มรายการที่เลือก</button></div>`);
+ const cnt=()=>{const n=$('#lowL').querySelectorAll('input[type=checkbox]:checked:not(:disabled)').length;$('#lwY').textContent=n?'เพิ่ม '+n+' รายการ':'เพิ่มรายการที่เลือก';$('#lwY').disabled=!n};cnt();
+ $('#lowL').addEventListener('change',cnt);$('#lowL').querySelectorAll('input[data-q]').forEach(i=>i.onclick=e=>e.preventDefault()||i.focus());
+ $('#lwX').onclick=closeSheet;
+ $('#lwY').onclick=()=>{let n=0;$('#lowL').querySelectorAll('input[type=checkbox]:checked:not(:disabled)').forEach(c=>{const id=c.dataset.id,v=ings[id];if(!v)return;
+   const q=parseFloat($('#lowL').querySelector(`input[data-q="${CSS.escape(id)}"]`).value);if(!(q>0))return;
+   draft.items.push({id:uid(),name:v.name,qty:q,unit:v.unit||'',price:lastPrice(id),img:'',ing:id});n++});
+  closeSheet();renderItems();lowBtn();if(n)toast('เพิ่ม '+n+' รายการแล้ว · ราคาใช้ของครั้งก่อน ตรวจอีกครั้ง')}}
 function delPO(id){W(deleteDoc(PD(id)));W(setDoc(PRICE(),{p:{[id]:deleteField()}},{merge:true}))}
 const nextNo=()=>'PO-'+String(pos.reduce((m,p)=>Math.max(m,+(p.no||'').split('-')[1]||0),0)+1).padStart(4,'0');
 const baht=n=>'฿'+(+n||0).toLocaleString('th-TH',{minimumFractionDigits:0,maximumFractionDigits:2});
@@ -370,7 +396,7 @@ let draft=null;
 function newPO(){draft={id:uid(),no:nextNo(),src:'company',sup:'',ref:'',date:today(),note:'',status:'wait',items:[],isNew:true};fillForm();go('form')}
 function editPO(id){const p=pos.find(x=>x.id===id);draft=JSON.parse(JSON.stringify(p));draft.isNew=false;fillForm();go('form')}
 function fillForm(){$('#formTitle').textContent=(draft.isNew?'สร้างใบสั่งซื้อ ':'แก้ไข ')+draft.no;
- $('#fSup').value=draft.sup;$('#fRef').value=draft.ref;$('#fDate').value=draft.date;$('#fNote').value=draft.note;setSrc(draft.src);keyState();if(!draft.disc)draft.disc={type:'baht',val:0};$('#fDisc').value=draft.disc.val||'';renderItems();$('#aiState').classList.add('hide')}
+ $('#fSup').value=draft.sup;$('#fRef').value=draft.ref;$('#fDate').value=draft.date;$('#fNote').value=draft.note;setSrc(draft.src);keyState();if(!draft.disc)draft.disc={type:'baht',val:0};$('#fDisc').value=draft.disc.val||'';renderItems();lowBtn();$('#aiState').classList.add('hide')}
 function setSrc(v){draft.src=v;$('#srcSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
  $('#refWrap').classList.toggle('hide',v!=='company');$('#supLbl').textContent=v==='company'?'ชื่อบริษัท':'ชื่อร้าน';$('#fSup').placeholder=v==='company'?'เช่น บจก. แป้งไทย':'เช่น ร้านป้าแดง ตลาดเช้า'}
 $('#srcSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>setSrc(b.dataset.v));
@@ -382,6 +408,7 @@ function renderItems(){$('#itCount').textContent=draft.items.length?`(${draft.it
   <div class="row2"><button class="b-ghost" id="dN">ไม่ลบ</button><button class="b-bad" id="dY">ลบรายการ</button></div>`);
   $('#dN').onclick=closeSheet;$('#dY').onclick=()=>{draft.items=draft.items.filter(i=>i.id!==it.id);closeSheet();renderItems();toast('ลบ '+it.name+' แล้ว')}}})}
 $('#addIt').onclick=()=>itemSheet(null);
+$('#lowBtn').onclick=lowSheet;
 function renderTotal(){if(!draft.disc)draft.disc={type:'baht',val:0};const d=poDisc(draft);
  $('#fSubV').textContent=baht(poSub(draft));$('#fDiscV').textContent='−'+baht(d);$('#fDiscRow').classList.toggle('hide',!d);
  $('#fTotalV').textContent=baht(poTotal(draft));$('#discSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===draft.disc.type))}
@@ -642,8 +669,9 @@ function stopAll(){stops.forEach(f=>{try{f()}catch(e){}});stops=[]}
 let pricesOn=false;
 function listen(){stopAll();raw=[];prices={};pricesOn=false;
  stops.push(onSnapshot(PC(),sn=>{raw=sn.docs.map(x=>({...x.data(),id:x.id}));merge();migrateImgs()},fail));
+ stops.push(onSnapshot(CNT(),sn=>{counts=(sn.data()||{}).c||{};lowBtn()},()=>{}));
  stops.push(onSnapshot(PSET(),sn=>{pinHash=(sn.data()||{}).pin||''},()=>{}));
- stops.push(onSnapshot(STK(),sn=>{const d=sn.data()||{};managers=d.managers||[];ings=d.items||{};applyRole();migrateImgs()},()=>{applyRole()}));
+ stops.push(onSnapshot(STK(),sn=>{const d=sn.data()||{};managers=d.managers||[];ings=d.items||{};safety=d.safety||{};lowBtn();applyRole();migrateImgs()},()=>{applyRole()}));
  stops.push(onSnapshot(collection(fs,'users',shop_id,'stockimg'),sn=>{const m={},st=new Set();sn.docs.forEach(x=>{st.add(x.id);const u=okImg((x.data()||{}).img);if(u)m[x.id]=u});simg=m;simgSet=st;simgOn=true;migrateImgs();refreshView();if(view==='form')renderItems()},()=>{}));}
 function applyRole(){
  if(ownerAcct()&&!pricesOn){pricesOn=true;stops.push(onSnapshot(PRICE(),sn=>{prices=(sn.data()||{}).p||{};merge()},()=>{}))}
@@ -676,7 +704,8 @@ if(PREVIEW){const {D}=window.__mock,t=Date.now(),d=today();
  D.set('users/owner/purchases/a2',{no:'PO-0002',src:'local',sup:'ร้านป้าแดง ตลาดเช้า',ref:'',date:d,note:'',status:'wait',created:t-1e5,items:[
   {id:'j1',name:'ไข่ไก่ เบอร์ 2',qty:3,unit:'แผง',img:''},{id:'j2',name:'นมสด',qty:6,unit:'ขวด 2 ลิตร',img:''}]});
  D.set('users/owner/settings/purchaseprices',{p:{a1:{disc:{type:'baht',val:50},items:{i1:42,i2:310,i3:120,i4:28}},a2:{disc:{type:'baht',val:0},items:{j1:125,j2:96}}}});
- D.set('users/owner/settings/stock',{managers:['partner@example.com'],items:{g0:{name:'แป้งขนมปัง',unit:'ถุง 1 กก.',cat:'แป้ง',order:1,bal:3},g1:{name:'เนยจืด',unit:'ก้อน 1 กก.',cat:'เนยนม',order:2,bal:1},g2:{name:'ยีสต์แห้ง',unit:'ห่อ 500 ก.',cat:'แป้ง',order:3},g3:{name:'น้ำตาลทราย',unit:'ถุง 1 กก.',cat:'แป้ง',order:4,bal:2}}});
+ D.set('users/owner/settings/stockcount',{c:{i_g0:{qty:2}}});
+ D.set('users/owner/settings/stock',{managers:['partner@example.com'],safety:{i_g0:5,i_g1:2,i_g3:3},items:{g0:{name:'แป้งขนมปัง',unit:'ถุง 1 กก.',cat:'แป้ง',order:1,bal:3},g1:{name:'เนยจืด',unit:'ก้อน 1 กก.',cat:'เนยนม',order:2,bal:1},g2:{name:'ยีสต์แห้ง',unit:'ห่อ 500 ก.',cat:'แป้ง',order:3},g3:{name:'น้ำตาลทราย',unit:'ถุง 1 กก.',cat:'แป้ง',order:4,bal:2}}});
  D.set('invites/staff@example.com',{owner:'owner'});
  document.body.insertAdjacentHTML('afterbegin','<div id="pv" style="background:#fff7e0;color:#7a5200;font-size:14px;padding:8px 16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">หน้าตัวอย่าง ข้อมูลจำลอง · เข้าด้วยบัญชี <button data-r="owner" class="b-soft" style="min-height:34px">เจ้าของร้าน</button><button data-r="staff" class="b-ghost" style="min-height:34px">พนักงาน</button></div>');
  $('#pv').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;$('#pv').querySelectorAll('button').forEach(x=>x.className=x===b?'b-soft':'b-ghost');
