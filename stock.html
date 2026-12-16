@@ -158,6 +158,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .card p{margin:0 0 10px;color:var(--mut);font-size:14px}
 .f{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.f label:first-child{grid-column:1/-1}
 .f label,.m label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.nmIn{padding:10px 12px!important;min-height:72px!important;line-height:1.45;resize:none;overflow:hidden}
 .f input,.m input,textarea{min-height:46px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:16px;background:#fff;width:100%}
 textarea{padding:10px 12px;min-height:120px;resize:vertical;line-height:1.5}
 .btn{min-height:46px;padding:0 18px;border-radius:12px;border:0;background:var(--pri);color:#fff;font-weight:600}
@@ -194,7 +195,7 @@ textarea{padding:10px 12px;min-height:120px;resize:vertical;line-height:1.5}
   <div class="card">
     <h2>เพิ่มวัตถุดิบหลังร้าน</h2>
     <form id="addF" class="f" autocomplete="off">
-      <label>ชื่อ<input id="aName" placeholder="เช่น แป้งขนมปัง"></label>
+      <label>ชื่อ<textarea id="aName" class="nmIn" rows="2" maxlength="300" placeholder="เช่น แป้งขนมปัง"></textarea></label>
       <label>หน่วย<input id="aUnit" list="units" placeholder="ถุง"></label>
       <label>หมวด<input id="aCat" list="cats" placeholder="ไม่บังคับ"></label>
       <label>ขั้นต่ำ (safety stock)<input id="aMin" inputmode="decimal" placeholder="ไม่บังคับ"></label>
@@ -382,7 +383,7 @@ const cq=k=>counts[k]&&typeof counts[k].qty==='number'?counts[k].qty:null;
 function itemsOf(s){
   if(s==='pos')return prods.filter(p=>p.stock!=null).map(p=>({key:'p_'+p.id,pid:p.id,name:p.name,unit:'',cat:p.cat||'',order:p.order||0,cur:Math.max(0,p.stock)}));
   return Object.entries(ings).map(([id,v])=>({key:'i_'+id,id,name:v.name,unit:v.unit||'',cat:v.cat||'',order:v.order||0,cur:typeof v.bal==='number'?+v.bal.toFixed(2):null}))
-    .sort((a,b)=>a.cat.localeCompare(b.cat,'th')||a.order-b.order);
+    .sort((a,b)=>a.cat.localeCompare(b.cat,'th')||(+a.order||0)-(+b.order||0)||String(a.name).localeCompare(String(b.name),'th')||(a.id<b.id?-1:a.id>b.id?1:0));
 }
 const tally=s=>{const a=itemsOf(s);return[a.filter(i=>cq(i.key)!==null).length,a.length]};
 /* safety stock: ใช้ตัวเลขที่นับได้ ถ้ายังไม่นับใช้สต็อกในระบบ POS */
@@ -501,7 +502,21 @@ function renderCount(){
 function renderSetup(){
   const arr=itemsOf('ing');
   $('#pTitle').textContent='วัตถุดิบทั้งหมด ('+arr.length+')';
-  $('#plist').innerHTML=arr.length?arr.map(it=>'<div class="pi" data-cap="'+esc(it.name)+'">'+thumbH(it.id,it.name)+'<div class="info"><b>'+esc(it.name)+'</b><span class="meta">'+esc([it.unit,it.cat,it.cur!=null?'คงเหลือ '+fmt(it.cur):''].filter(Boolean).join(' · ')||'—')+'</span></div><div class="pbtns"><button class="pic" data-pic="'+esc(it.id)+'">แนบรูป</button><button data-ed="'+esc(it.id)+'">แก้ไข</button></div></div>').join(''):'<p>ยังไม่มีรายการ เพิ่มได้จากด้านบน</p>';
+  /* อัปเดตเฉพาะแถวที่เปลี่ยน ไม่วาดใหม่ทั้งรายการ ลำดับและตำแหน่งจึงไม่กระโดด */
+  const pl=$('#plist'),rowH=it=>'<div class="pi" data-cap="'+esc(it.name)+'">'+thumbH(it.id,it.name)+'<div class="info"><b>'+esc(it.name)+'</b><span class="meta">'+esc([it.unit,it.cat,it.cur!=null?'คงเหลือ '+fmt(it.cur):''].filter(Boolean).join(' · ')||'—')+'</span></div><div class="pbtns"><button class="pic" data-pic="'+esc(it.id)+'">แนบรูป</button><button data-ed="'+esc(it.id)+'">แก้ไข</button></div></div>';
+  if(!arr.length){pl.innerHTML='<p>ยังไม่มีรายการ เพิ่มได้จากด้านบน</p>'}else{
+    if(!pl.querySelector('.pi'))pl.innerHTML='';
+    const want=new Set(arr.map(it=>it.id));
+    for(const el of [...pl.children])if(!el.dataset||!want.has(el.dataset.rid))el.remove();
+    let prev=null;
+    for(const it of arr){
+      const h=rowH(it);let el=pl.querySelector('[data-rid="'+CSS.escape(it.id)+'"]');
+      if(!el||el._h!==h){const t=document.createElement('div');t.innerHTML=h;const n=t.firstElementChild;n.dataset.rid=it.id;n._h=h;if(el)el.replaceWith(n);el=n}
+      const pos=prev?prev.nextElementSibling:pl.firstElementChild;
+      if(pos!==el)pl.insertBefore(el,pos);
+      prev=el;
+    }
+  }
   $('#cats').innerHTML=[...new Set(arr.map(i=>i.cat).filter(Boolean))].map(c=>'<option>'+esc(c)+'</option>').join('');
   const sfRows=s=>itemsOf(s).map(it=>'<div class="sfr"><div class="info"><b>'+esc(it.name)+'</b><span class="meta">'+esc([it.unit,it.cur!=null?(s==='ing'?'ควรเหลือ ':'ในระบบ ')+fmt(it.cur):''].filter(Boolean).join(' · ')||'—')+'</span></div><input inputmode="decimal" placeholder="—" aria-label="ขั้นต่ำ '+esc(it.name)+'" data-sf="'+esc(it.key)+'"></div>').join('');
   const box=$('#sfList'),act=document.activeElement;
@@ -666,7 +681,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden)closeM()
 
 function openEdit(id){
   const it=ings[id];if(!it||!isMgr())return;
-  openM('<h3>แก้ไขวัตถุดิบ</h3><div class="imgrow"><span id="ePrev">'+thumbH(id,it.name,'th big')+'</span><button class="btn ghost" id="ePic">แนบรูปภาพ</button><button class="btn ghost" id="eNoPic"'+(ownImg[id]?'':' hidden')+'>ลบรูป</button><small id="eImgN" title="">'+(ownImg[id]?'':!imgSet.has(id)&&poImg[id]?'รูปจากใบสั่งซื้อ (PO)':'ยังไม่มีรูป')+'</small></div><label>ชื่อ<input id="eN" value="'+esc(it.name)+'"></label><label>หน่วย<input id="eU" list="units" value="'+esc(it.unit)+'"></label><label>หมวด<input id="eC" list="cats" value="'+esc(it.cat)+'"></label><label>ยอดคงเหลือตอนนี้ (เว้นว่างได้)<input id="eB" inputmode="decimal" value="'+(typeof it.bal==='number'?esc(fmt(it.bal)):'')+'"></label><label>ขั้นต่ำ (safety stock)<input id="eM" inputmode="decimal" placeholder="เว้นว่าง = ไม่เตือน" value="'+(sf('i_'+id)===null?'':fmt(sf('i_'+id)))+'"></label><p style="font-size:13px;margin:0">รับวัตถุดิบเข้าจากแอพสั่งซื้อ ระบบจะบวกยอดนี้ให้เอง</p><div class="acts"><button class="btn" id="eS">บันทึก</button><button class="btn ghost" data-x>ยกเลิก</button><button class="btn red" id="eD">ลบ</button></div>');
+  openM('<h3>แก้ไขวัตถุดิบ</h3><div class="imgrow"><span id="ePrev">'+thumbH(id,it.name,'th big')+'</span><button class="btn ghost" id="ePic">แนบรูปภาพ</button><button class="btn ghost" id="eNoPic"'+(ownImg[id]?'':' hidden')+'>ลบรูป</button><small id="eImgN" title="">'+(ownImg[id]?'':!imgSet.has(id)&&poImg[id]?'รูปจากใบสั่งซื้อ (PO)':'ยังไม่มีรูป')+'</small></div><label>ชื่อ<textarea id="eN" class="nmIn" rows="2" maxlength="300">'+esc(it.name)+'</textarea></label><label>หน่วย<input id="eU" list="units" value="'+esc(it.unit)+'"></label><label>หมวด<input id="eC" list="cats" value="'+esc(it.cat)+'"></label><label>ยอดคงเหลือตอนนี้ (เว้นว่างได้)<input id="eB" inputmode="decimal" value="'+(typeof it.bal==='number'?esc(fmt(it.bal)):'')+'"></label><label>ขั้นต่ำ (safety stock)<input id="eM" inputmode="decimal" placeholder="เว้นว่าง = ไม่เตือน" value="'+(sf('i_'+id)===null?'':fmt(sf('i_'+id)))+'"></label><p style="font-size:13px;margin:0">รับวัตถุดิบเข้าจากแอพสั่งซื้อ ระบบจะบวกยอดนี้ให้เอง</p><div class="acts"><button class="btn" id="eS">บันทึก</button><button class="btn ghost" data-x>ยกเลิก</button><button class="btn red" id="eD">ลบ</button></div>');
   const ePrev=()=>{$('#ePrev').innerHTML=thumbH(id,$('#eN').value||it.name,'th big');$('#eNoPic').hidden=!ownImg[id];$('#eImgN').textContent=ownImg[id]?'':!imgSet.has(id)&&poImg[id]?'รูปจากใบสั่งซื้อ (PO)':'ยังไม่มีรูป'};
   $('#ePic').onclick=()=>pickPic(id,ePrev);
   $('#eNoPic').onclick=()=>{setImg(id,'');ePrev();toast('ลบรูปแล้ว')};
@@ -857,6 +872,12 @@ document.addEventListener('click',e=>{
   viewImg(im.src,nm.trim());
 },true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.getElementById('imgV').hidden){e.stopPropagation();closeImg()}},true);
+
+/* ช่องชื่อยาว: ขยายตามข้อความ ไม่ให้ขึ้นบรรทัดใหม่ */
+const growNm=t=>{t.style.height='auto';t.style.height=Math.max(72,t.scrollHeight+2)+'px'};
+document.addEventListener('input',e=>{const t=e.target;if(t.classList&&t.classList.contains('nmIn')){if(/\n/.test(t.value))t.value=t.value.replace(/\s*\n\s*/g,' ');growNm(t)}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('nmIn')){e.preventDefault();if(e.target.id==='aName')document.getElementById('addB').click()}});
+new MutationObserver(()=>document.querySelectorAll('.nmIn').forEach(t=>{if(!t.dataset.g){t.dataset.g=1;growNm(t)}})).observe(document.body,{childList:true,subtree:true});
 </script>
 </body>
 </html>
