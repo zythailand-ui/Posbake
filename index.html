@@ -214,6 +214,17 @@ td button{min-height:36px;font-size:14px;padding:0 10px}
 .pgrid .bill summary .bt{order:0}.pgrid .bill summary .bamt{order:1}.pgrid .bill summary::after{order:2}
 @media(max-width:700px){.pgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){.pgrid{grid-template-columns:1fr}}
+.dk{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:700px){.dk{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.dchart{display:flex;align-items:flex-end;gap:3px;height:220px;padding-top:22px;overflow-x:auto}
+.dchart .dc{flex:1 1 0;min-width:16px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
+.dchart .db{width:100%;max-width:46px;background:var(--acc);border-radius:5px 5px 0 0;min-height:2px;position:relative}
+.dchart .db.zero{background:#dfe4d8}
+.dchart .db span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:11px;color:var(--mute);white-space:nowrap;margin-bottom:2px}
+.dchart .dl{font-size:11px;color:var(--mute);white-space:nowrap}
+.dchart.n30 .db span{display:none}
+.trow{display:grid;grid-template-columns:2em minmax(0,1fr) auto;gap:4px 10px;align-items:center;margin-bottom:10px}
+.trow b.rk{font-family:Prompt,sans-serif;color:var(--acc);text-align:center}
 .bar{height:8px;background:var(--acc);border-radius:4px;margin-top:3px}
 .sbox{position:relative;margin:0 0 12px;color:var(--mute)}
 .sbox svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);pointer-events:none}
@@ -277,6 +288,7 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.sca
   <nav>
     <a href="#sell" data-v="sell">ขาย</a>
     <a href="#history" data-v="history">ประวัติการขาย</a>
+    <a href="#dash" data-v="dash">Dashboard</a>
     <a href="#products" data-v="products">สินค้า</a>
     <a href="#shop" data-v="shop">ตั้งค่าใบเสร็จ</a>
   </nav>
@@ -312,6 +324,17 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.sca
     <div class="panel"><h2>บิลของวัน</h2><div class="bills" id="bills"></div></div>
     <div class="panel"><h2>ขายดี</h2><div id="top"></div></div>
   </div>
+</section>
+
+<section class="view" id="v-dash">
+  <div class="tools"><div class="seg" id="dseg" style="margin:0;flex:1 1 260px"><button data-r="7" aria-pressed="true">7 วันล่าสุด</button><button data-r="30" aria-pressed="false">30 วันล่าสุด</button></div><button id="drefresh">รีเฟรช</button></div>
+  <p class="note" id="drange" style="margin:0 0 4px"></p>
+  <div class="kpis dk" id="dkpis"></div>
+  <div class="cols">
+    <div class="panel"><h2>ยอดขายรายวัน</h2><div class="dchart" id="dchart"></div></div>
+    <div class="panel"><h2>ช่องทางรับเงิน</h2><div id="dpaym"></div></div>
+  </div>
+  <div class="panel"><h2>สินค้าขายดี 10 อันดับ</h2><div id="dtop"></div></div>
 </section>
 
 <section class="view" id="v-products">
@@ -953,6 +976,39 @@ function csv(){
 $('#copycsv').onclick=()=>navigator.clipboard.writeText(csv().text).then(()=>toast('คัดลอก CSV แล้ว วางใน Excel หรือ Sheets ได้เลย'),()=>toast('คัดลอกไม่ได้บนเครื่องนี้'));
 $('#dlcsv').onclick=()=>{const {d,text}=csv(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+text],{type:'text/csv'}));a.download='ยอดขาย-'+d+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 
+/* ---------- DASHBOARD (ยอด 7 / 30 วันล่าสุด + สินค้าขายดี) ---------- */
+let dRange=7,dData=null,dBusy=false;
+function loadDash(force){
+  if(!me||!shop_id)return;
+  if(dData&&!force&&Date.now()-dData.at<60000){renderDash();return}
+  if(dBusy)return;dBusy=true;$('#dkpis').innerHTML='<p class="empty" style="grid-column:1/-1">กำลังโหลด…</p>';
+  const from=dayStart(dayKey(Date.now()-29*864e5));
+  getDocs(query(S(),where('ts','>=',from))).then(sn=>{dData={at:Date.now(),list:sn.docs.map(x=>x.data())};dBusy=false;renderDash()})
+    .catch(e=>{dBusy=false;fail(e);$('#dkpis').innerHTML='<p class="empty" style="grid-column:1/-1">โหลดไม่สำเร็จ</p>'});
+}
+function renderDash(){
+  if(!dData)return;
+  /* ใช้บิลวันนี้แบบสด (todaySales) แทนของที่โหลดไว้ จะได้เห็นยอดล่าสุดเสมอ */
+  const tk=dayKey(Date.now()),days=[];for(let i=dRange-1;i>=0;i--)days.push(dayKey(Date.now()-i*864e5));
+  const set=new Set(days),list=[...dData.list.filter(s=>dayKey(s.ts)!==tk),...todaySales].filter(s=>!s.void&&set.has(dayKey(s.ts)));
+  const tot=list.reduce((a,s)=>a+s.total,0),n=list.length,byDay=Object.fromEntries(days.map(d=>[d,0]));
+  list.forEach(s=>byDay[dayKey(s.ts)]+=s.total);
+  const fmtD=k=>{const d=new Date(k+'T00:00:00');return d.getDate()+'/'+(d.getMonth()+1)};
+  $('#drange').textContent='ช่วง '+new Date(days[0]+'T00:00:00').toLocaleDateString('th-TH',{dateStyle:'medium'})+' – '+new Date(tk+'T00:00:00').toLocaleDateString('th-TH',{dateStyle:'medium'})+' · ไม่นับบิลที่ยกเลิก';
+  const k=[['ยอดขายรวม',baht(tot)],['จำนวนบิล',n+' บิล'],['เฉลี่ยต่อวัน',baht(Math.round(tot/dRange))],['เฉลี่ยต่อบิล',baht(n?Math.round(tot/n):0)]];
+  $('#dkpis').innerHTML=k.map(([a,b])=>`<div class="kpi"><small>${a}</small><span class="num">${b}</span></div>`).join('');
+  const mx=Math.max(1,...Object.values(byDay));
+  $('#dchart').className='dchart'+(dRange>7?' n30':'');
+  $('#dchart').innerHTML=days.map(d=>{const v=byDay[d];return `<div class="dc" title="${fmtD(d)} ${baht(v)}"><div class="db${v?'':' zero'}" style="height:${Math.max(1,v/mx*100)}%"><span>${v?baht(v):''}</span></div><span class="dl">${dRange>7?(new Date(d+'T00:00:00').getDate()):fmtD(d)}</span></div>`}).join('');
+  const cash=list.filter(s=>s.method==='cash'),tr=list.filter(s=>s.method!=='cash'),sm=a=>a.reduce((x,s)=>x+s.total,0),pc=v=>tot?Math.round(v/tot*100):0;
+  $('#dpaym').innerHTML=[['เงินสด',cash],['โอน / QR',tr]].map(([nm,a])=>`<div style="margin-bottom:12px"><div class="row"><span>${nm} · ${a.length} บิล</span><span class="num">${baht(sm(a))}</span></div><div class="bar" style="width:${pc(sm(a))}%;${nm==='เงินสด'?'':'background:#1677d2'}"></div><small class="bsub">${pc(sm(a))}%</small></div>`).join('');
+  const agg={};list.forEach(s=>s.items.forEach(l=>{const a=agg[l.name]=agg[l.name]||{q:0,v:0};a.q+=l.qty;a.v+=l.qty*l.price}));
+  const top=Object.entries(agg).sort((a,b)=>b[1].q-a[1].q||b[1].v-a[1].v).slice(0,10),tmx=top[0]?.[1].q||1;
+  $('#dtop').innerHTML=top.length?top.map(([nm,v],i)=>`<div class="trow"><b class="rk">${i+1}</b><div><div class="row"><span style="white-space:normal">${esc(nm)}</span><span>${v.q} ชิ้น · ${baht(v.v)}</span></div><div class="bar" style="width:${v.q/tmx*100}%"></div></div></div>`).join(''):'<p class="empty">ยังไม่มียอดขายในช่วงนี้</p>';
+}
+$('#dseg').onclick=e=>{const b=e.target.closest('button');if(!b)return;dRange=+b.dataset.r;$('#dseg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderDash()};
+$('#drefresh').onclick=()=>loadDash(true);
+
 /* ---------- PRODUCTS ---------- */
 let editId=null;
 function renderProducts(){
@@ -1218,12 +1274,12 @@ $('#install').onclick=async()=>{if(!deferred)return;deferred.prompt();await defe
 addEventListener('appinstalled',()=>{$('#install').hidden=true;toast('ติดตั้งแอปแล้ว')});
 
 /* ---------- ROUTER ---------- */
-const VIEWS=['sell','history','products','shop'];
+const VIEWS=['sell','history','dash','products','shop'];
 function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'sell';
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
   document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v===v));
   document.body.classList.remove('cartopen');
-  if(v==='history'){hist=null;renderHistory()}if(v==='shop'){renderShop();renderOffline();renderCd()}return v}
+  if(v==='history'){hist=null;renderHistory()}if(v==='dash')loadDash();if(v==='shop'){renderShop();renderOffline();renderCd()}return v}
 addEventListener('hashchange',route);
 
 /* ---------- FIREBASE ---------- */
@@ -1232,7 +1288,7 @@ function subToday(){
   stopToday&&stopToday();curDay=dayKey(Date.now());
   stopToday=onSnapshot(query(S(),where('ts','>=',dayStart(curDay))),{includeMetadataChanges:true},sn=>{
     pendS=sn.metadata.hasPendingWrites;todaySales=sn.docs.map(x=>x.data()).sort((a,b)=>b.ts-a.ts);
-    if($('#v-history').classList.contains('on'))renderHistory();updSync()},fail);
+    if($('#v-history').classList.contains('on'))renderHistory();if($('#v-dash').classList.contains('on'))renderDash();updSync()},fail);
 }
 function listen(){
   stops.push(onSnapshot(P(),{includeMetadataChanges:true},sn=>{
