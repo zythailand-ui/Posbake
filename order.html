@@ -392,28 +392,22 @@ details.done summary{cursor:pointer;padding:10px 0;color:var(--mute)}
         <small class="mute">ไฟล์ mp3 / m4a / wav ยาวไม่เกิน 15 วินาที ขนาดไม่เกิน 650 KB · iPhone: บันทึกไฟล์เสียงไว้ในแอพ “ไฟล์” ก่อน แล้วค่อยกดอัปโหลด</small>
       </div>
       <div class="box" id="s-nbox">
-        <h2>แจ้งเตือนเข้ามือถือ (แอพ ntfy)</h2>
-        <small>ออเดอร์ใหม่ / ลูกค้าแนบสลิป / เลือกจ่ายเงินสด / ขอยกเลิก จะเด้งเข้ามือถือ แม้ไม่ได้เปิดหน้านี้อยู่</small>
-        <label class="sw"><input type="checkbox" id="s-non"> เปิดแจ้งเตือนเข้ามือถือ</label>
-        <div class="ntopic"><small>ชื่อห้องแจ้งเตือน (ใส่ในแอพ ntfy)</small><b id="s-ntopic">ยังไม่ได้สร้าง</b></div>
-        <div class="acts" style="justify-content:stretch"><button id="s-ncopy" style="flex:1">คัดลอกชื่อห้อง</button><button class="pri" id="s-ntest" style="flex:1">ทดสอบส่งแจ้งเตือน</button></div>
+        <h2>แจ้งเตือนเข้ากลุ่ม Telegram</h2>
+        <small>ออเดอร์ใหม่ / ลูกค้าแนบสลิป / เลือกจ่ายเงินสด / ขอยกเลิก จะเด้งเข้ากลุ่ม Telegram ของร้าน แม้ไม่ได้เปิดหน้านี้อยู่</small>
+        <label class="sw"><input type="checkbox" id="s-non"> เปิดแจ้งเตือนเข้ากลุ่ม</label>
         <label class="f">ลิงก์ตัวกลาง (Google Apps Script) <b class="req">*จำเป็น</b><input id="s-relay" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" inputmode="url"></label>
         <div class="acts" style="justify-content:stretch"><button id="s-rcode" style="flex:1">คัดลอกโค้ดตัวกลาง</button><button class="pri" id="s-rsave" style="flex:1">บันทึกลิงก์ตัวกลาง</button></div>
-        <details class="nhelp" id="s-rhelp"><summary>วิธีทำตัวกลาง (ทำครั้งเดียว ใช้คอมจะง่ายกว่า)</summary><ol>
-          <li>กด <b>คัดลอกโค้ดตัวกลาง</b> ด้านบน</li>
-          <li>เปิด <b>script.google.com</b> (ใช้บัญชี Google ร้าน) → <b>New project</b> (โปรเจกต์ใหม่)</li>
-          <li>ลบโค้ดเดิมในหน้านั้นให้หมด แล้ววางโค้ดที่คัดลอกมา กด <b>Save</b> (รูปแผ่นดิสก์)</li>
-          <li>กด <b>Deploy</b> (การทำให้ใช้งานได้) → <b>New deployment</b> → รูปเฟือง เลือก <b>Web app</b></li>
-          <li>Execute as: <b>Me</b> · Who has access: <b>Anyone</b> (ทุกคน) → กด <b>Deploy</b></li>
-          <li>ถ้าขึ้นขออนุญาต กด <b>Authorize access</b> → เลือกบัญชี → ถ้าเตือนว่าไม่ได้ยืนยัน กด <b>Advanced</b> → <b>Go to … (unsafe)</b> → <b>Allow</b> (เป็นโค้ดของร้านเอง ปลอดภัย)</li>
-          <li>คัดลอก <b>Web app URL</b> (ลงท้ายด้วย /exec) มาวางในช่องด้านบน กด <b>บันทึกลิงก์ตัวกลาง</b> แล้วกด <b>ทดสอบส่งแจ้งเตือน</b></li></ol></details>
-        <details class="nhelp"><summary>วิธีตั้งค่าครั้งแรก (ทำครั้งเดียว)</summary><ol>
-          <li>ติดตั้งแอพ <b>ntfy</b> จาก App Store / Play Store (ฟรี)</li>
-          <li>กด <b>คัดลอกชื่อห้อง</b> ด้านบน</li>
-          <li>ในแอพ ntfy กดปุ่ม <b>+</b> แล้ววางชื่อห้องในช่อง Topic กด Subscribe</li>
-          <li>ถ้ามีถามขออนุญาตแจ้งเตือน กด <b>อนุญาต</b></li>
-          <li>กลับมากด <b>ทดสอบส่งแจ้งเตือน</b> ควรเด้งภายในไม่กี่วินาที</li></ol>
-          <small>เจ้าของร้านอีกคน/พนักงาน ทำข้อ 1–4 บนเครื่องตัวเองด้วยชื่อห้องเดียวกันได้เลย · ถ้าคิดว่าชื่อห้องหลุด กด <button class="linkb" id="s-nnew">เปลี่ยนชื่อห้องใหม่</button> แล้วให้ทุกเครื่อง Subscribe ใหม่</small></details>
+        <div class="acts" style="justify-content:stretch"><button id="s-tglink" style="flex:1">เชื่อมกลุ่ม Telegram</button><button class="pri" id="s-ntest" style="flex:1">ทดสอบส่งแจ้งเตือน</button></div>
+        <details class="nhelp" id="s-rhelp"><summary>วิธีตั้งค่า (ทำครั้งเดียว)</summary><ol>
+          <li>ลงแอพ <b>Telegram</b> → ค้นหา <b>@BotFather</b> (มีติ๊กฟ้า) → กด Start → พิมพ์ <b>/newbot</b></li>
+          <li>ตั้งชื่อบอท เช่น <b>แจ้งเตือนครัวคำอุ่น</b> แล้วตั้งชื่อผู้ใช้ภาษาอังกฤษ ลงท้ายด้วย bot เช่น <b>kruakham_order_bot</b></li>
+          <li>BotFather จะส่ง <b>token</b> มา (หน้าตาแบบ 123456789:AAH…) กดคัดลอกไว้ อย่าส่งให้ใคร</li>
+          <li>สร้างกลุ่ม Telegram ของร้าน (หรือใช้กลุ่มเดิม) → <b>เพิ่มสมาชิก</b> → ค้นชื่อผู้ใช้บอท → เพิ่มเข้ากลุ่ม แล้วพิมพ์อะไรก็ได้ในกลุ่ม 1 ข้อความ</li>
+          <li>กด <b>คัดลอกโค้ดตัวกลาง</b> → เปิด <b>script.google.com</b> โปรเจกต์เดิม (หรือสร้างใหม่) → ลบโค้ดเก่าทั้งหมด วางโค้ดใหม่</li>
+          <li>บรรทัดที่ 3 วาง token ไว้ระหว่าง ' ' ให้เป็น <b>const BOT_TOKEN = '123456789:AAH…';</b> → กด <b>Save</b></li>
+          <li>กด <b>การทำให้ใช้งานได้</b> → <b>จัดการการทำให้ใช้งานได้</b> → รูปดินสอ → เวอร์ชัน: <b>เวอร์ชันใหม่</b> → <b>การทำให้ใช้งานได้</b> (ลิงก์ /exec เหมือนเดิม) · ถ้าเป็นโปรเจกต์ใหม่ ทำตามแบบเดิม (Web app · ฉัน · ทุกคน) แล้วเอาลิงก์มาวางด้านบน</li>
+          <li>กลับมากด <b>เชื่อมกลุ่ม Telegram</b> → จะมีหน้าขึ้นว่า ✅ เชื่อมกลุ่มแล้ว และบอทจะส่งข้อความเข้ากลุ่ม → กด <b>ทดสอบส่งแจ้งเตือน</b></li></ol>
+          <small>คนในร้านที่อยากได้แจ้งเตือน แค่ลง Telegram แล้วเข้ากลุ่มนี้ · เปิดเสียงแจ้งเตือนของกลุ่มไว้ (ไม่ปิดเสียงกลุ่ม)</small></details>
       </div>
       <div class="box">
         <h2>หมวดที่เปิดขายออนไลน์</h2>
@@ -625,12 +619,12 @@ const relMin=m=>m==null?null:(m<360?m+1440:m);/* 00:00–05:59 นับเป�
 /* แจ้งเตือนเข้ามือถือร้านผ่านแอพ ntfy (เด้งได้แม้ปิดแอพ/ดู YouTube อยู่) */
 const ntfyOk=t=>/^[A-Za-z0-9_-]{8,64}$/.test(String(t||''));
 let ntfyErr='';
-/* ntfy.sh ไม่รับการส่งจากหน้าเว็บแล้ว (ธ.ค. 2026) จึงส่งผ่าน "ตัวกลาง" Google Apps Script ของร้าน แล้วตัวกลางส่งต่อให้ ntfy */
+/* แจ้งเตือนเข้ากลุ่ม Telegram ผ่าน "ตัวกลาง" Google Apps Script ของร้าน (token บอทเก็บในตัวกลาง ไม่อยู่ในหน้าเว็บ) */
 const relayOk=u=>/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(String(u||'').trim());
-async function ntfyPush(info,title,msg,prio=4,tags=['bell']){const t=info&&info.ntfyOn!==false&&info.ntfy;if(!ntfyOk(t))return false;ntfyErr='';
+async function ntfyPush(info,title,msg,prio=4,tags=[]){if(!info||info.ntfyOn===false)return false;ntfyErr='';
   const relay=String(info.relay||'').trim();if(!relayOk(relay)){ntfyErr='ยังไม่ได้ใส่ลิงก์ตัวกลาง';return false}
-  const body=JSON.stringify({topic:t,title,message:msg,priority:prio,tags,click:location.origin+location.pathname});
-  try{const r=await fetch(relay,{method:'POST',body});const x=(await r.text()).trim();if(x==='ok')return true;ntfyErr=x.slice(0,60)||('HTTP '+r.status);return false}
+  const body=JSON.stringify({app:'kruakham',title,message:msg,priority:prio,click:location.origin+location.pathname});
+  try{const r=await fetch(relay,{method:'POST',body});const x=(await r.text()).trim();if(x==='ok')return true;ntfyErr=x.slice(0,80)||('HTTP '+r.status);return false}
   catch(e){try{await fetch(relay,{method:'POST',mode:'no-cors',body});ntfyErr='sent';return true}catch(e2){ntfyErr=(e2&&e2.message)||String(e2);return false}}}
 const FOODG=['เนื้อสัตว์','ไข่ดาว'];/* สินค้าแม่แบบอาหารตามสั่ง = ลูกค้าเลือกเวลารับเอง */
 const isFood=p=>!!p&&(p.tpl==='food'||(p.tpl!=='no'&&Array.isArray(p.opts)&&p.opts.some(g=>g&&FOODG.includes(String(g.n||'').trim()))));
@@ -1310,20 +1304,17 @@ function staffInit(){
       await setDoc(doc(fs,'users',S.shop,'settings',SNDK[k]),{data:url,name,at:Date.now(),by:S.email});
       Object.assign(S1,{url,name,buf:null});await loadOne(S1);fillSnd();alertSnd(k);toast('ใช้เสียงใหม่แล้ว: '+name)}
     catch(err){if(err&&err.code)fail(err);else toast('เปิดไฟล์เสียงนี้ไม่ได้ ลองใช้ไฟล์ mp3 หรือ m4a')}};
-  const RELAY_GS="// ตัวกลางส่งแจ้งเตือน ร้านครัวคำอุ่น → ntfy.sh (ntfy.sh ไม่รับการส่งตรงจากหน้าเว็บแล้ว)\n// ไม่ต้องแก้อะไร วางทั้งหมดนี้แล้วกด Deploy เป็น Web app (Who has access: Anyone)\nconst TOKEN = ''; // ไม่บังคับ: ถ้ามีบัญชี ntfy.sh ใส่ access token ตรงนี้ (กันโดนจำกัดจำนวนครั้ง)\nfunction doPost(e) {\n  try {\n    const d = JSON.parse((e && e.postData && e.postData.contents) || '{}');\n    const topic = String(d.topic || '');\n    if (!/^kruakham-[A-Za-z0-9_-]{6,40}$/.test(topic)) return out('bad topic');\n    const msg = {\n      topic: topic,\n      title: String(d.title || '').slice(0, 120),\n      message: String(d.message || '').slice(0, 1500),\n      priority: Math.min(5, Math.max(1, Number(d.priority) || 3)),\n      tags: Array.isArray(d.tags) ? d.tags.slice(0, 5).map(String) : []\n    };\n    if (/^https:\\/\\//.test(d.click || '')) msg.click = String(d.click).slice(0, 300);\n    const opt = { method: 'post', contentType: 'application/json', payload: JSON.stringify(msg), muteHttpExceptions: true };\n    if (TOKEN) opt.headers = { Authorization: 'Bearer ' + TOKEN };\n    const r = UrlFetchApp.fetch('https://ntfy.sh/', opt);\n    return out(r.getResponseCode() === 200 ? 'ok' : 'ntfy ' + r.getResponseCode());\n  } catch (err) {\n    return out('error ' + err);\n  }\n}\nfunction doGet() { return out('relay-ok'); }\nfunction out(t) { return ContentService.createTextOutput(t); }\n";
+  const RELAY_GS="// ตัวกลางส่งแจ้งเตือน ร้านครัวคำอุ่น → กลุ่ม Telegram\n// แก้แค่บรรทัดถัดไป: วาง token ที่ได้จาก @BotFather ไว้ระหว่างเครื่องหมาย ' ' แล้วกด Save และ Deploy เวอร์ชันใหม่\nconst BOT_TOKEN = '';\n\nfunction doPost(e) {\n  try {\n    const d = JSON.parse((e && e.postData && e.postData.contents) || '{}');\n    if (d.app !== 'kruakham') return out('bad app');\n    if (!BOT_TOKEN) return out('ยังไม่ได้ใส่ BOT_TOKEN');\n    const chat = PropertiesService.getScriptProperties().getProperty('CHAT_ID');\n    if (!chat) return out('ยังไม่ได้เชื่อมกลุ่ม');\n    let text = String(d.title || '').slice(0, 150) + '\\n' + String(d.message || '').slice(0, 1500);\n    if (/^https:\\/\\//.test(d.click || '')) text += '\\n' + String(d.click).slice(0, 300);\n    const r = tg('sendMessage', { chat_id: chat, text: text, disable_web_page_preview: true });\n    return out(r.ok ? 'ok' : 'telegram ' + (r.description || r.error_code));\n  } catch (err) {\n    return out('error ' + err);\n  }\n}\n\n// เปิดลิงก์ /exec?setup=1 เพื่อเชื่อมกลุ่ม (หลังเพิ่มบอทเข้ากลุ่มแล้ว)\nfunction doGet(e) {\n  if (!(e && e.parameter && e.parameter.setup)) return out('relay-ok');\n  if (!BOT_TOKEN) return out('ยังไม่ได้ใส่ BOT_TOKEN ในโค้ด (บรรทัดที่ 3) แล้ว Deploy เวอร์ชันใหม่');\n  const r = tg('getUpdates', { allowed_updates: ['message', 'my_chat_member'] });\n  if (!r.ok) return out('ผิดพลาด: ' + (r.description || '') + ' (เช็ค BOT_TOKEN)');\n  let found = null;\n  (r.result || []).forEach(function (u) {\n    const m = u.message || u.my_chat_member;\n    const c = m && m.chat;\n    if (c && (c.type === 'group' || c.type === 'supergroup')) found = c;\n  });\n  if (!found) return out('ยังไม่เจอกลุ่ม: เพิ่มบอทเข้ากลุ่ม แล้วพิมพ์ข้อความในกลุ่ม 1 ครั้ง แล้วเปิดลิงก์นี้ใหม่');\n  PropertiesService.getScriptProperties().setProperty('CHAT_ID', String(found.id));\n  tg('sendMessage', { chat_id: found.id, text: '✅ เชื่อมกลุ่มนี้กับแอพสั่งของครัวคำอุ่นแล้ว' });\n  return out('✅ เชื่อมกลุ่ม \"' + found.title + '\" แล้ว กลับไปกดทดสอบในแอพได้เลย');\n}\n\nfunction tg(method, payload) {\n  const res = UrlFetchApp.fetch('https://api.telegram.org/bot' + BOT_TOKEN + '/' + method, {\n    method: 'post', contentType: 'application/json', payload: JSON.stringify(payload), muteHttpExceptions: true\n  });\n  try { return JSON.parse(res.getContentText()); } catch (err) { return { ok: false, description: 'HTTP ' + res.getResponseCode() }; }\n}\n\nfunction out(t) { return ContentService.createTextOutput(t); }\n";
+  const saveN=d=>setDoc(doc(fs,'users',S.shop,'settings','order'),d,{merge:true});
   $('#s-rcode').onclick=async()=>{try{await navigator.clipboard.writeText(RELAY_GS);toast('คัดลอกโค้ดแล้ว ไปวางใน script.google.com');$('#s-rhelp').open=true}catch(e){toast('คัดลอกไม่ได้ ลองกดอีกครั้ง')}};
   $('#s-rsave').onclick=()=>{const u=$('#s-relay').value.trim();if(u&&!relayOk(u))return toast('ลิงก์ไม่ถูกต้อง ต้องขึ้นต้น https://script.google.com/macros/s/ และลงท้าย /exec');
-    saveN({relay:u}).then(()=>toast(u?'บันทึกลิงก์ตัวกลางแล้ว กดทดสอบได้เลย':'ลบลิงก์ตัวกลางแล้ว')).catch(fail)};
-  function fillNtfy(){const t=S.info.ntfy;if(document.activeElement!==$('#s-relay'))$('#s-relay').value=S.info.relay||'';$('#s-ntopic').textContent=ntfyOk(t)?t:'ยังไม่ได้สร้าง';$('#s-non').checked=ntfyOk(t)&&S.info.ntfyOn!==false;$('#s-ncopy').textContent=ntfyOk(t)?'คัดลอกชื่อห้อง':'สร้างชื่อห้อง'}
-  const newTopic=()=>'kruakham-'+rid().slice(0,12);
-  const saveN=d=>setDoc(doc(fs,'users',S.shop,'settings','order'),d,{merge:true});
-  $('#s-non').onchange=()=>{const on=$('#s-non').checked,t=ntfyOk(S.info.ntfy)?S.info.ntfy:newTopic();saveN({ntfy:t,ntfyOn:on}).then(()=>toast(on?'เปิดแจ้งเตือนเข้ามือถือแล้ว':'ปิดแจ้งเตือนเข้ามือถือแล้ว')).catch(fail)};
-  $('#s-ncopy').onclick=async()=>{let t=S.info.ntfy;if(!ntfyOk(t)){t=newTopic();try{await saveN({ntfy:t,ntfyOn:true})}catch(e){return fail(e)}}
-    try{await navigator.clipboard.writeText(t);toast('คัดลอกชื่อห้องแล้ว ไปวางในแอพ ntfy')}catch(e){toast('ชื่อห้อง: '+t)}};
-  $('#s-ntest').onclick=async()=>{if(!ntfyOk(S.info.ntfy))return toast('กด สร้างชื่อห้อง ก่อน');if(S.info.ntfyOn===false)return toast('เปิดสวิตช์แจ้งเตือนก่อน');
-    if(!relayOk(S.info.relay)){$('#s-rhelp').open=true;return toast('ใส่ลิงก์ตัวกลางก่อน (ดูวิธีทำด้านล่าง)')}
-    toast('กำลังส่งทดสอบ…');const ok=await ntfyPush(S.info,'🔔 ทดสอบแจ้งเตือน','ถ้าเห็นข้อความนี้ แปลว่าตั้งค่าเสร็จแล้ว ✓',4,['white_check_mark']);toast(ok?(ntfyErr==='sent'?'ส่งแล้ว ถ้ามือถือไม่เด้งใน 10 วินาที เช็คว่าตั้ง Who has access เป็น Anyone':'ส่งแล้ว ดูที่มือถือได้เลย'):'ส่งไม่สำเร็จ ('+(ntfyErr||'ไม่ทราบสาเหตุ')+') · เช็คลิงก์ตัวกลาง')};
-  $('#s-nnew').onclick=e=>{e.preventDefault();ask('เปลี่ยนชื่อห้องใหม่?','ทุกเครื่องต้องเข้าแอพ ntfy แล้ว Subscribe ชื่อห้องใหม่ ไม่งั้นจะไม่ได้รับแจ้งเตือน',()=>saveN({ntfy:newTopic(),ntfyOn:true}).then(()=>toast('เปลี่ยนชื่อห้องแล้ว กดคัดลอกไปใส่ในแอพ')).catch(fail))};
+    saveN({relay:u}).then(()=>toast(u?'บันทึกลิงก์ตัวกลางแล้ว':'ลบลิงก์ตัวกลางแล้ว')).catch(fail)};
+  function fillNtfy(){if(document.activeElement!==$('#s-relay'))$('#s-relay').value=S.info.relay||'';$('#s-non').checked=S.info.ntfyOn!==false}
+  $('#s-non').onchange=()=>{const on=$('#s-non').checked;saveN({ntfyOn:on}).then(()=>toast(on?'เปิดแจ้งเตือนเข้ากลุ่มแล้ว':'ปิดแจ้งเตือนเข้ากลุ่มแล้ว')).catch(fail)};
+  $('#s-tglink').onclick=()=>{if(!relayOk(S.info.relay)){$('#s-rhelp').open=true;return toast('ใส่ลิงก์ตัวกลางแล้วกดบันทึกก่อน')}open(String(S.info.relay).trim()+'?setup=1','_blank')};
+  $('#s-ntest').onclick=async()=>{if(!relayOk(S.info.relay)){$('#s-rhelp').open=true;return toast('ใส่ลิงก์ตัวกลางก่อน (ดูวิธีตั้งค่าด้านล่าง)')}if(S.info.ntfyOn===false)return toast('เปิดสวิตช์แจ้งเตือนก่อน');
+    toast('กำลังส่งทดสอบ…');const ok=await ntfyPush(S.info,'🔔 ทดสอบแจ้งเตือน','ถ้าเห็นข้อความนี้ในกลุ่ม แปลว่าตั้งค่าเสร็จแล้ว ✓',4);
+    toast(ok?(ntfyErr==='sent'?'ส่งแล้ว ถ้ากลุ่มไม่มีข้อความใน 10 วินาที เช็คว่าตั้ง ผู้ที่มีสิทธิ์เข้าถึง เป็น ทุกคน':'ส่งแล้ว ดูในกลุ่ม Telegram ได้เลย'):'ส่งไม่สำเร็จ ('+(ntfyErr||'ไม่ทราบสาเหตุ')+')')};
   function testQR(){const pp=S.info.pp||SHOP_QR,nm=qrName(pp);
     $('#s-qrinfo').textContent=pp===SHOP_QR?'QR ร้านค้า K SHOP (เดิม) · ร้านขนมปังครัวคำอุ่น':'QR ที่อัปโหลดใหม่'+(nm?' · '+nm:'');$('#s-qrreset').hidden=pp===SHOP_QR;
     $('#s-test').innerHTML=`<small>QR ทดสอบ ยอด 1 บาท (สแกนด้วยแอพธนาคาร ดูว่าชื่อบัญชีถูกต้อง ไม่ต้องกดโอน)</small><img src="${QR.dataURL(ppPayload(pp,'raw',1),6)}" alt="QR ทดสอบ" style="width:220px">`}
