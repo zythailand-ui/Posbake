@@ -614,8 +614,12 @@ const fmtMin=m=>{m=((m%1440)+1440)%1440;return pad(Math.floor(m/60))+':'+pad(m%6
 const relMin=m=>m==null?null:(m<360?m+1440:m);/* 00:00–05:59 นับเป็นต่อจากเมื่อคืน */
 /* แจ้งเตือนเข้ามือถือร้านผ่านแอพ ntfy (เด้งได้แม้ปิดแอพ/ดู YouTube อยู่) */
 const ntfyOk=t=>/^[A-Za-z0-9_-]{8,64}$/.test(String(t||''));
-function ntfyPush(info,title,msg,prio=4,tags=['bell']){const t=info&&info.ntfyOn!==false&&info.ntfy;if(!ntfyOk(t))return Promise.resolve(false);
-  try{return fetch('https://ntfy.sh/',{method:'POST',keepalive:true,body:JSON.stringify({topic:t,title,message:msg,priority:prio,tags,click:location.origin+location.pathname})}).then(r=>r.ok).catch(()=>false)}catch(e){return Promise.resolve(false)}}
+let ntfyErr='';
+/* ส่ง 2 แบบ: แบบ keepalive (ส่งต่อได้แม้ปิดหน้า) ถ้าเบราว์เซอร์บางตัว (iPad/iPhone บางรุ่น) ไม่ยอม ลองแบบธรรมดาอีกรอบ */
+async function ntfyPush(info,title,msg,prio=4,tags=['bell']){const t=info&&info.ntfyOn!==false&&info.ntfy;if(!ntfyOk(t))return false;
+  const body=JSON.stringify({topic:t,title,message:msg,priority:prio,tags,click:location.origin+location.pathname});ntfyErr='';
+  for(const ka of[true,false]){try{const r=await fetch('https://ntfy.sh/',{method:'POST',keepalive:ka,body});if(r.ok)return true;ntfyErr='HTTP '+r.status;if(r.status===429)break}catch(e){ntfyErr=(e&&e.message)||String(e)}}
+  return false}
 const FOODG=['เนื้อสัตว์','ไข่ดาว'];/* สินค้าแม่แบบอาหารตามสั่ง = ลูกค้าเลือกเวลารับเอง */
 const isFood=p=>!!p&&(p.tpl==='food'||(p.tpl!=='no'&&Array.isArray(p.opts)&&p.opts.some(g=>g&&FOODG.includes(String(g.n||'').trim()))));
 /* เวลาเปิด-ปิดร้าน (ว่าง = ไม่จำกัด) */
@@ -1301,7 +1305,7 @@ function staffInit(){
   $('#s-ncopy').onclick=async()=>{let t=S.info.ntfy;if(!ntfyOk(t)){t=newTopic();try{await saveN({ntfy:t,ntfyOn:true})}catch(e){return fail(e)}}
     try{await navigator.clipboard.writeText(t);toast('คัดลอกชื่อห้องแล้ว ไปวางในแอพ ntfy')}catch(e){toast('ชื่อห้อง: '+t)}};
   $('#s-ntest').onclick=async()=>{if(!ntfyOk(S.info.ntfy))return toast('กด สร้างชื่อห้อง ก่อน');if(S.info.ntfyOn===false)return toast('เปิดสวิตช์แจ้งเตือนก่อน');
-    toast('กำลังส่งทดสอบ…');const ok=await ntfyPush(S.info,'🔔 ทดสอบแจ้งเตือน','ถ้าเห็นข้อความนี้ แปลว่าตั้งค่าเสร็จแล้ว ✓',4,['white_check_mark']);toast(ok?'ส่งแล้ว ดูที่มือถือได้เลย':'ส่งไม่สำเร็จ เช็คอินเทอร์เน็ตแล้วลองใหม่')};
+    toast('กำลังส่งทดสอบ…');const ok=await ntfyPush(S.info,'🔔 ทดสอบแจ้งเตือน','ถ้าเห็นข้อความนี้ แปลว่าตั้งค่าเสร็จแล้ว ✓',4,['white_check_mark']);toast(ok?'ส่งแล้ว ดูที่มือถือได้เลย':'ส่งไม่สำเร็จ ('+(ntfyErr||'ไม่ทราบสาเหตุ')+') · ลองเปิด ntfy.sh ในเบราว์เซอร์เครื่องนี้ ถ้าเปิดไม่ได้ แปลว่าเน็ต/ตัวบล็อกโฆษณาบล็อกอยู่')};
   $('#s-nnew').onclick=e=>{e.preventDefault();ask('เปลี่ยนชื่อห้องใหม่?','ทุกเครื่องต้องเข้าแอพ ntfy แล้ว Subscribe ชื่อห้องใหม่ ไม่งั้นจะไม่ได้รับแจ้งเตือน',()=>saveN({ntfy:newTopic(),ntfyOn:true}).then(()=>toast('เปลี่ยนชื่อห้องแล้ว กดคัดลอกไปใส่ในแอพ')).catch(fail))};
   function testQR(){const pp=S.info.pp||SHOP_QR,nm=qrName(pp);
     $('#s-qrinfo').textContent=pp===SHOP_QR?'QR ร้านค้า K SHOP (เดิม) · ร้านขนมปังครัวคำอุ่น':'QR ที่อัปโหลดใหม่'+(nm?' · '+nm:'');$('#s-qrreset').hidden=pp===SHOP_QR;
