@@ -397,6 +397,16 @@ details.done summary{cursor:pointer;padding:10px 0;color:var(--mute)}
         <label class="sw"><input type="checkbox" id="s-non"> เปิดแจ้งเตือนเข้ามือถือ</label>
         <div class="ntopic"><small>ชื่อห้องแจ้งเตือน (ใส่ในแอพ ntfy)</small><b id="s-ntopic">ยังไม่ได้สร้าง</b></div>
         <div class="acts" style="justify-content:stretch"><button id="s-ncopy" style="flex:1">คัดลอกชื่อห้อง</button><button class="pri" id="s-ntest" style="flex:1">ทดสอบส่งแจ้งเตือน</button></div>
+        <label class="f">ลิงก์ตัวกลาง (Google Apps Script) <b class="req">*จำเป็น</b><input id="s-relay" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" inputmode="url"></label>
+        <div class="acts" style="justify-content:stretch"><button id="s-rcode" style="flex:1">คัดลอกโค้ดตัวกลาง</button><button class="pri" id="s-rsave" style="flex:1">บันทึกลิงก์ตัวกลาง</button></div>
+        <details class="nhelp" id="s-rhelp"><summary>วิธีทำตัวกลาง (ทำครั้งเดียว ใช้คอมจะง่ายกว่า)</summary><ol>
+          <li>กด <b>คัดลอกโค้ดตัวกลาง</b> ด้านบน</li>
+          <li>เปิด <b>script.google.com</b> (ใช้บัญชี Google ร้าน) → <b>New project</b> (โปรเจกต์ใหม่)</li>
+          <li>ลบโค้ดเดิมในหน้านั้นให้หมด แล้ววางโค้ดที่คัดลอกมา กด <b>Save</b> (รูปแผ่นดิสก์)</li>
+          <li>กด <b>Deploy</b> (การทำให้ใช้งานได้) → <b>New deployment</b> → รูปเฟือง เลือก <b>Web app</b></li>
+          <li>Execute as: <b>Me</b> · Who has access: <b>Anyone</b> (ทุกคน) → กด <b>Deploy</b></li>
+          <li>ถ้าขึ้นขออนุญาต กด <b>Authorize access</b> → เลือกบัญชี → ถ้าเตือนว่าไม่ได้ยืนยัน กด <b>Advanced</b> → <b>Go to … (unsafe)</b> → <b>Allow</b> (เป็นโค้ดของร้านเอง ปลอดภัย)</li>
+          <li>คัดลอก <b>Web app URL</b> (ลงท้ายด้วย /exec) มาวางในช่องด้านบน กด <b>บันทึกลิงก์ตัวกลาง</b> แล้วกด <b>ทดสอบส่งแจ้งเตือน</b></li></ol></details>
         <details class="nhelp"><summary>วิธีตั้งค่าครั้งแรก (ทำครั้งเดียว)</summary><ol>
           <li>ติดตั้งแอพ <b>ntfy</b> จาก App Store / Play Store (ฟรี)</li>
           <li>กด <b>คัดลอกชื่อห้อง</b> ด้านบน</li>
@@ -615,11 +625,13 @@ const relMin=m=>m==null?null:(m<360?m+1440:m);/* 00:00–05:59 นับเป�
 /* แจ้งเตือนเข้ามือถือร้านผ่านแอพ ntfy (เด้งได้แม้ปิดแอพ/ดู YouTube อยู่) */
 const ntfyOk=t=>/^[A-Za-z0-9_-]{8,64}$/.test(String(t||''));
 let ntfyErr='';
-/* ส่ง 2 แบบ: แบบ keepalive (ส่งต่อได้แม้ปิดหน้า) ถ้าเบราว์เซอร์บางตัว (iPad/iPhone บางรุ่น) ไม่ยอม ลองแบบธรรมดาอีกรอบ */
-async function ntfyPush(info,title,msg,prio=4,tags=['bell']){const t=info&&info.ntfyOn!==false&&info.ntfy;if(!ntfyOk(t))return false;
-  const body=JSON.stringify({topic:t,title,message:msg,priority:prio,tags,click:location.origin+location.pathname});ntfyErr='';
-  for(const ka of[true,false]){try{const r=await fetch('https://ntfy.sh/',{method:'POST',keepalive:ka,body});if(r.ok)return true;ntfyErr='HTTP '+r.status;if(r.status===429)break}catch(e){ntfyErr=(e&&e.message)||String(e)}}
-  return false}
+/* ntfy.sh ไม่รับการส่งจากหน้าเว็บแล้ว (ธ.ค. 2026) จึงส่งผ่าน "ตัวกลาง" Google Apps Script ของร้าน แล้วตัวกลางส่งต่อให้ ntfy */
+const relayOk=u=>/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(String(u||'').trim());
+async function ntfyPush(info,title,msg,prio=4,tags=['bell']){const t=info&&info.ntfyOn!==false&&info.ntfy;if(!ntfyOk(t))return false;ntfyErr='';
+  const relay=String(info.relay||'').trim();if(!relayOk(relay)){ntfyErr='ยังไม่ได้ใส่ลิงก์ตัวกลาง';return false}
+  const body=JSON.stringify({topic:t,title,message:msg,priority:prio,tags,click:location.origin+location.pathname});
+  try{const r=await fetch(relay,{method:'POST',body});const x=(await r.text()).trim();if(x==='ok')return true;ntfyErr=x.slice(0,60)||('HTTP '+r.status);return false}
+  catch(e){try{await fetch(relay,{method:'POST',mode:'no-cors',body});ntfyErr='sent';return true}catch(e2){ntfyErr=(e2&&e2.message)||String(e2);return false}}}
 const FOODG=['เนื้อสัตว์','ไข่ดาว'];/* สินค้าแม่แบบอาหารตามสั่ง = ลูกค้าเลือกเวลารับเอง */
 const isFood=p=>!!p&&(p.tpl==='food'||(p.tpl!=='no'&&Array.isArray(p.opts)&&p.opts.some(g=>g&&FOODG.includes(String(g.n||'').trim()))));
 /* เวลาเปิด-ปิดร้าน (ว่าง = ไม่จำกัด) */
@@ -1298,14 +1310,19 @@ function staffInit(){
       await setDoc(doc(fs,'users',S.shop,'settings',SNDK[k]),{data:url,name,at:Date.now(),by:S.email});
       Object.assign(S1,{url,name,buf:null});await loadOne(S1);fillSnd();alertSnd(k);toast('ใช้เสียงใหม่แล้ว: '+name)}
     catch(err){if(err&&err.code)fail(err);else toast('เปิดไฟล์เสียงนี้ไม่ได้ ลองใช้ไฟล์ mp3 หรือ m4a')}};
-  function fillNtfy(){const t=S.info.ntfy;$('#s-ntopic').textContent=ntfyOk(t)?t:'ยังไม่ได้สร้าง';$('#s-non').checked=ntfyOk(t)&&S.info.ntfyOn!==false;$('#s-ncopy').textContent=ntfyOk(t)?'คัดลอกชื่อห้อง':'สร้างชื่อห้อง'}
+  const RELAY_GS="// ตัวกลางส่งแจ้งเตือน ร้านครัวคำอุ่น → ntfy.sh (ntfy.sh ไม่รับการส่งตรงจากหน้าเว็บแล้ว)\n// ไม่ต้องแก้อะไร วางทั้งหมดนี้แล้วกด Deploy เป็น Web app (Who has access: Anyone)\nconst TOKEN = ''; // ไม่บังคับ: ถ้ามีบัญชี ntfy.sh ใส่ access token ตรงนี้ (กันโดนจำกัดจำนวนครั้ง)\nfunction doPost(e) {\n  try {\n    const d = JSON.parse((e && e.postData && e.postData.contents) || '{}');\n    const topic = String(d.topic || '');\n    if (!/^kruakham-[A-Za-z0-9_-]{6,40}$/.test(topic)) return out('bad topic');\n    const msg = {\n      topic: topic,\n      title: String(d.title || '').slice(0, 120),\n      message: String(d.message || '').slice(0, 1500),\n      priority: Math.min(5, Math.max(1, Number(d.priority) || 3)),\n      tags: Array.isArray(d.tags) ? d.tags.slice(0, 5).map(String) : []\n    };\n    if (/^https:\\/\\//.test(d.click || '')) msg.click = String(d.click).slice(0, 300);\n    const opt = { method: 'post', contentType: 'application/json', payload: JSON.stringify(msg), muteHttpExceptions: true };\n    if (TOKEN) opt.headers = { Authorization: 'Bearer ' + TOKEN };\n    const r = UrlFetchApp.fetch('https://ntfy.sh/', opt);\n    return out(r.getResponseCode() === 200 ? 'ok' : 'ntfy ' + r.getResponseCode());\n  } catch (err) {\n    return out('error ' + err);\n  }\n}\nfunction doGet() { return out('relay-ok'); }\nfunction out(t) { return ContentService.createTextOutput(t); }\n";
+  $('#s-rcode').onclick=async()=>{try{await navigator.clipboard.writeText(RELAY_GS);toast('คัดลอกโค้ดแล้ว ไปวางใน script.google.com');$('#s-rhelp').open=true}catch(e){toast('คัดลอกไม่ได้ ลองกดอีกครั้ง')}};
+  $('#s-rsave').onclick=()=>{const u=$('#s-relay').value.trim();if(u&&!relayOk(u))return toast('ลิงก์ไม่ถูกต้อง ต้องขึ้นต้น https://script.google.com/macros/s/ และลงท้าย /exec');
+    saveN({relay:u}).then(()=>toast(u?'บันทึกลิงก์ตัวกลางแล้ว กดทดสอบได้เลย':'ลบลิงก์ตัวกลางแล้ว')).catch(fail)};
+  function fillNtfy(){const t=S.info.ntfy;if(document.activeElement!==$('#s-relay'))$('#s-relay').value=S.info.relay||'';$('#s-ntopic').textContent=ntfyOk(t)?t:'ยังไม่ได้สร้าง';$('#s-non').checked=ntfyOk(t)&&S.info.ntfyOn!==false;$('#s-ncopy').textContent=ntfyOk(t)?'คัดลอกชื่อห้อง':'สร้างชื่อห้อง'}
   const newTopic=()=>'kruakham-'+rid().slice(0,12);
   const saveN=d=>setDoc(doc(fs,'users',S.shop,'settings','order'),d,{merge:true});
   $('#s-non').onchange=()=>{const on=$('#s-non').checked,t=ntfyOk(S.info.ntfy)?S.info.ntfy:newTopic();saveN({ntfy:t,ntfyOn:on}).then(()=>toast(on?'เปิดแจ้งเตือนเข้ามือถือแล้ว':'ปิดแจ้งเตือนเข้ามือถือแล้ว')).catch(fail)};
   $('#s-ncopy').onclick=async()=>{let t=S.info.ntfy;if(!ntfyOk(t)){t=newTopic();try{await saveN({ntfy:t,ntfyOn:true})}catch(e){return fail(e)}}
     try{await navigator.clipboard.writeText(t);toast('คัดลอกชื่อห้องแล้ว ไปวางในแอพ ntfy')}catch(e){toast('ชื่อห้อง: '+t)}};
   $('#s-ntest').onclick=async()=>{if(!ntfyOk(S.info.ntfy))return toast('กด สร้างชื่อห้อง ก่อน');if(S.info.ntfyOn===false)return toast('เปิดสวิตช์แจ้งเตือนก่อน');
-    toast('กำลังส่งทดสอบ…');const ok=await ntfyPush(S.info,'🔔 ทดสอบแจ้งเตือน','ถ้าเห็นข้อความนี้ แปลว่าตั้งค่าเสร็จแล้ว ✓',4,['white_check_mark']);toast(ok?'ส่งแล้ว ดูที่มือถือได้เลย':'ส่งไม่สำเร็จ ('+(ntfyErr||'ไม่ทราบสาเหตุ')+') · ลองเปิด ntfy.sh ในเบราว์เซอร์เครื่องนี้ ถ้าเปิดไม่ได้ แปลว่าเน็ต/ตัวบล็อกโฆษณาบล็อกอยู่')};
+    if(!relayOk(S.info.relay)){$('#s-rhelp').open=true;return toast('ใส่ลิงก์ตัวกลางก่อน (ดูวิธีทำด้านล่าง)')}
+    toast('กำลังส่งทดสอบ…');const ok=await ntfyPush(S.info,'🔔 ทดสอบแจ้งเตือน','ถ้าเห็นข้อความนี้ แปลว่าตั้งค่าเสร็จแล้ว ✓',4,['white_check_mark']);toast(ok?(ntfyErr==='sent'?'ส่งแล้ว ถ้ามือถือไม่เด้งใน 10 วินาที เช็คว่าตั้ง Who has access เป็น Anyone':'ส่งแล้ว ดูที่มือถือได้เลย'):'ส่งไม่สำเร็จ ('+(ntfyErr||'ไม่ทราบสาเหตุ')+') · เช็คลิงก์ตัวกลาง')};
   $('#s-nnew').onclick=e=>{e.preventDefault();ask('เปลี่ยนชื่อห้องใหม่?','ทุกเครื่องต้องเข้าแอพ ntfy แล้ว Subscribe ชื่อห้องใหม่ ไม่งั้นจะไม่ได้รับแจ้งเตือน',()=>saveN({ntfy:newTopic(),ntfyOn:true}).then(()=>toast('เปลี่ยนชื่อห้องแล้ว กดคัดลอกไปใส่ในแอพ')).catch(fail))};
   function testQR(){const pp=S.info.pp||SHOP_QR,nm=qrName(pp);
     $('#s-qrinfo').textContent=pp===SHOP_QR?'QR ร้านค้า K SHOP (เดิม) · ร้านขนมปังครัวคำอุ่น':'QR ที่อัปโหลดใหม่'+(nm?' · '+nm:'');$('#s-qrreset').hidden=pp===SHOP_QR;
