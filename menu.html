@@ -219,8 +219,8 @@ async function live(){
   let P=[],t='';
   do{const r=await get(DB+'products?pageSize=300&'+KEY+(t?'&pageToken='+encodeURIComponent(t):''));P.push(...(r.documents||[]).map(obj));t=r.nextPageToken||''}while(t);
   if(!P.length)throw new Error('ไม่มีข้อมูลสินค้า');
-  // แสดงสินค้าทุกตัวในร้าน รวมตัวที่ปิดขายออนไลน์และตัวที่หมด
-  return P.filter(p=>p.name&&+p.price>0).sort((a,b)=>(a.order||0)-(b.order||0)).map(p=>{
+  // แสดงสินค้าทุกตัวในร้าน รวมตัวที่ปิดขายออนไลน์และตัวที่หมด ยกเว้นหมวดที่ชื่อขึ้นต้นด้วย "ราคา" และสินค้าที่ชื่อเป็นตัวเลขล้วน (ปุ่มราคาใน POS)
+  return P.filter(p=>p.name&&+p.price>0&&!/^\s*(หมวด)?\s*ราคา/.test(p.cat||'')&&!/^[\s\d.,฿]+(บาท)?\s*$/.test(p.name)).sort((a,b)=>(a.order||0)-(b.order||0)).map(p=>{
     const n=String(p.name).trim().replace('เมล็ดฟังทอง','เมล็ดฟักทอง'),d=String(p.desc||'').trim(),m=d.match(TAG);
     if(/^(data:image\/|https:\/\/)/.test(p.img||''))IMG[n]=p.img;
     return [n,m?m[2]:BTAG.get(n)||'',+p.price,m?d.replace(TAG,'$1').replace(/^[\s()\[\]\/,·•|-]+|[\s(\[\/,·•|-]+$/g,''):d,p.cat||'อื่นๆ'];
