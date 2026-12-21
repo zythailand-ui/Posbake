@@ -122,6 +122,10 @@ const money=a=>'฿ '+Number(a).toLocaleString('th-TH',{minimumFractionDigits:0,
 let idleT=0;
 function show(id){$('dot').style.opacity=id==='off'?'.15':'';$('hint').style.display=id==='off'?'none':'';['idle','pay','cash','off'].forEach(s=>$(s).classList.toggle('hide',s!==id))}
 function idle(){clearTimeout(idleT);show('idle')}
+/* QR ที่ POS ส่งมาพร้อมยอดแล้ว (เลือกได้ 3 QR ในตั้งค่า POS) */
+function payP(p,name,amt){p=String(p||'');const v=parseFloat(amt);if(!/^000201/.test(p)||crc16(p.slice(0,-4))!==p.slice(-4).toUpperCase()||!(v>0))return;
+  drawQR($('qc'),p,1000);$('pamt').textContent=money(v);$('pacc').textContent=String(name||'');
+  $('pay').classList.remove('online');show('pay');clearTimeout(idleT);idleT=setTimeout(idle,IDLE_AFTER)}
 function pay(acc,amt){const A=ACC[acc],v=parseFloat(amt);if(!A||!(v>0)||v>9999999)return;const a=v.toFixed(2);
   drawQR($('qc'),withAmount(A.p,a),1000);$('pamt').textContent=money(a);$('pacc').textContent='บัญชี'+A.label+'\n'+A.holder;
   $('pay').classList.toggle('online',acc==='online');show('pay');clearTimeout(idleT);idleT=setTimeout(idle,IDLE_AFTER)}
@@ -135,7 +139,7 @@ function cash(amt,got,done,then){const v=parseFloat(amt);if(!(v>0)||v>9999999)re
   $('cTop').textContent=done?'ชำระเรียบร้อย ขอบคุณครับ/ค่ะ':'ชำระด้วยเงินสด';
   show('cash');clearTimeout(idleT);idleT=setTimeout(then==='off'?()=>show('off'):idle,then==='off'?7000:done?20000:IDLE_AFTER)}
 // รับคำสั่งจาก module ด้านล่าง (Firestore)
-window.__cdHandle=d=>{if(d.t==='show')pay(d.acc,d.amt);else if(d.t==='cash')cash(d.amt,d.got,d.done,d.then);else if(d.t==='clear')idle();else if(d.t==='off'){clearTimeout(idleT);show('off')}};
+window.__cdHandle=d=>{if(d.t==='show'&&d.p)payP(d.p,d.name,d.amt);else if(d.t==='show')pay(d.acc,d.amt);else if(d.t==='cash')cash(d.amt,d.got,d.done,d.then);else if(d.t==='clear')idle();else if(d.t==='off'){clearTimeout(idleT);show('off')}};
 window.__cdDot=ok=>$('dot').classList.toggle('ok',ok);
 window.__cdNoShop=()=>{$('idle').querySelector('.sub').textContent='ยังไม่ได้ตั้งค่า: เปิดลิงก์จอลูกค้าจาก POS (ตั้งค่าใบเสร็จ → จอลูกค้า)'};
 let lock=null;

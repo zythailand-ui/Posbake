@@ -159,6 +159,8 @@ dialog::backdrop{background:#0008}
 .pdlg.qr .pdisp,.pdlg.qr .pbody,.pdlg.qr .pfoot{display:none}
 #pqc{width:min(260px,70vw);height:auto;image-rendering:pixelated;background:#fff;border-radius:8px}
 .pqhint{font-size:14px;color:var(--mute);margin:6px 0 10px}
+.pqname{font-weight:700;font-size:16px;margin-top:6px}
+.qsum{display:grid;gap:6px;margin:0 0 14px}.qsum .row{padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card,#fff)}
 #pback{min-height:44px}
 .pfoot{display:grid;grid-template-columns:1fr 1fr;border-top:2px solid var(--line)}
 .pfoot>button{border-radius:0;min-height:74px;margin:0;width:100%}
@@ -321,6 +323,7 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.sca
 <section class="view" id="v-history">
   <div class="tools"><input type="date" id="day" aria-label="เลือกวันที่" style="max-width:220px"><button id="today">วันนี้</button><button id="copycsv">คัดลอก CSV</button><button id="dlcsv">ดาวน์โหลด CSV</button></div>
   <div class="kpis" id="kpis"></div>
+  <div class="qsum" id="qsum"></div>
   <div class="cols">
     <div class="panel"><h2>บิลของวัน</h2><div class="bills" id="bills"></div></div>
     <div class="panel"><h2>ขายดี</h2><div id="top"></div></div>
@@ -404,6 +407,10 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.sca
         <p class="note" id="d_note"></p>
       </div>
       <div class="panel">
+        <h2>QR รับเงินหน้าร้าน</h2>
+        <p class="note" id="qnote" style="margin:0"></p>
+      </div>
+      <div class="panel">
         <h2>จอลูกค้า</h2>
         <label class="chk"><input type="checkbox" id="cd_on" checked> ส่งยอดชำระ เงินที่รับ และเงินทอน ขึ้นจอลูกค้า</label>
         <p class="note" style="margin:0 0 6px">ลิงก์จอลูกค้า (เปิดบนเครื่องที่หันหน้าหาลูกค้า)</p>
@@ -449,7 +456,7 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.sca
     </div>
     <div class="quick" id="quick"></div>
   </div>
-  <div class="pqr"><canvas id="pqc" aria-label="QR ชำระเงิน"></canvas><div class="pqhint">ลูกค้าสแกนที่จอลูกค้า หรือจากจอนี้ · เช็คเงินเข้าใน K SHOP ก่อนกดยืนยัน</div><button id="pback">กลับไปรับเงินสด</button></div>
+  <div class="pqr"><canvas id="pqc" aria-label="QR ชำระเงิน"></canvas><div class="pqname" id="pqname"></div><div class="pqhint">ลูกค้าสแกนที่จอลูกค้า หรือจากจอนี้ · เช็คเงินเข้าใน K SHOP ก่อนกดยืนยัน</div><button id="pback">กลับไปรับเงินสด</button></div>
   <div class="pfoot"><button id="pqrbtn">จ่ายด้วย QR<br><small>(โอน)</small></button><button class="pri pok" id="confirm">ตกลง</button></div>
   <button class="pri pok" id="qrok">ได้รับเงินโอนแล้ว</button>
 </div></dialog>
@@ -798,7 +805,17 @@ function cdCash(delay){const t=total(),d={t:'cash',amt:t.toFixed(2)};if(entry&&r
 /* ---------- QR K SHOP บัญชีหน้าร้าน (ใส่ยอดเงินอัตโนมัติ) ---------- */
 const KSHOP='00020101021130810016A00000067701011201150107536000315080214KB0000019806740320KPS004KB00000198067431690016A00000067701011301030040214KB0000019806740420KPS004KB00000198067453037645802TH6304B0A3';
 function crc16(x){let c=0xFFFF;for(let i=0;i<x.length;i++){c^=x.charCodeAt(i)<<8;for(let j=0;j<8;j++)c=c&0x8000?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF}return c.toString(16).toUpperCase().padStart(4,'0')}
-function qrPayload(a){const f=[];let i=0;while(i+4<=KSHOP.length){const n=parseInt(KSHOP.substr(i+2,2),10);f.push([KSHOP.substr(i,2),KSHOP.substr(i+4,n)]);i+=4+n}
+/* ---------- QR รับเงินหน้าร้าน 3 ช่อง (settings/payqr) เลือกใช้ได้ทีละอัน ---------- */
+const PQ=()=>doc(fs,'users',shop_id,'settings','payqr');
+let payqr={slots:[null,null,null],active:0},curQR=null;
+const qrTLV=p=>{const o=[];let i=0;while(i+4<=p.length){const n=parseInt(p.substr(i+2,2),10);if(isNaN(n))return null;o.push([p.substr(i,2),p.substr(i+4,n)]);i+=4+n}return i===p.length?o:null};
+const qrValid=p=>{p=String(p||'').trim();return /^000201/.test(p)&&!!qrTLV(p)&&crc16(p.slice(0,-4))===p.slice(-4).toUpperCase()};
+/* เลขอ้างอิงไว้ดูว่าเป็นบัญชีไหน: K SHOP = tag30/03, พร้อมเพย์ = tag29/01-03 */
+function qrRef(p){const t=qrTLV(p)||[];for(const id of ['30','29']){const v=t.find(x=>x[0]===id);if(!v)continue;const sub=qrTLV(v[1])||[];const x=sub.find(y=>y[0]==='03')||sub.find(y=>y[0]==='02')||sub.find(y=>y[0]==='01');if(x)return x[1]}return ''}
+function activeQR(){const sl=payqr.slots||[],i=+payqr.active||0,q=sl[i];
+  if(q&&q.p)return{i,name:q.name||('QR ช่อง '+(i+1)),p:q.p};
+  return{i:-1,name:'K SHOP หน้าร้าน (เดิม)',p:KSHOP}}
+function qrPayload(a,base){base=base||KSHOP;const f=[];let i=0;while(i+4<=base.length){const n=parseInt(base.substr(i+2,2),10);f.push([base.substr(i,2),base.substr(i+4,n)]);i+=4+n}
   /* ทำ QR ให้เหมือนที่แอป K SHOP สร้างเอง: เก็บรหัสเดิมทุกส่วน (01=11, ชุด 31) แล้วเพิ่มแค่ยอดเงิน (54) */
   const g=f.filter(x=>x[0]!=='54'&&x[0]!=='63');g.push(['54',a]);g.sort((x,y)=>+x[0]-+y[0]);
   const body=g.map(x=>x[0]+String(x[1].length).padStart(2,'0')+x[1]).join('')+'6304';return body+crc16(body)}
@@ -807,8 +824,13 @@ function drawQR(cv,text,px){const x=cv.getContext('2d');if(!window.qrcode){cv.wi
   x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.fillStyle='#000';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))x.fillRect((c+m)*s,(r+m)*s,s,s)}
 let qrMode=false;
 function setQrMode(on){qrMode=on;$('#dpay .pdlg').classList.toggle('qr',on);
-  if(on){const a=total().toFixed(2);drawQR($('#pqc'),qrPayload(a),600);cdSend({t:'show',acc:'shop',amt:a},0);$('#qrok').focus()}
+  if(on){const a=total().toFixed(2);curQR=activeQR();const pl=qrPayload(a,curQR.p);drawQR($('#pqc'),pl,600);$('#pqname').textContent='รับเงินเข้า: '+curQR.name;
+    cdSend({t:'show',p:pl,name:curQR.name,amt:a},0);$('#qrok').focus()}
   else cdCash(0)}
+const qrLbl=s=>s.method==='cash'?'เงินสด':(s.qr&&s.qr.name?'โอน · '+s.qr.name:'โอน (ก่อนแยก QR)');
+/* อัปโหลด/เลือก QR ย้ายไปทำในแอพ qrgen แล้ว หน้านี้แค่บอกว่าใช้ตัวไหนอยู่ */
+function renderQSlots(){const n=$('#qnote');if(!n)return;const act=activeQR();
+  n.textContent=act.i<0?'ตอนนี้ใช้ QR K SHOP หน้าร้านตัวเดิมที่ฝังในแอป':'ตอนนี้รับเงินเข้า: '+act.name+(qrRef(act.p)?' ('+qrRef(act.p)+')':'')}
 /* ---------- PAY (เครื่องคิดเลข) ---------- */
 let entry='';
 const recvVal=()=>+entry||0;
@@ -863,6 +885,7 @@ function doConfirm(m){
   method=qr?'transfer':'cash';
   const now=Date.now(),dk=dayKey(now),n=todaySales.filter(s=>dayKey(s.ts)===dk).length+1;
   const s={id:uid(),no:dk.slice(2).replace(/-/g,'')+'-'+String(n).padStart(4,'0'),ts:now,items:cart.map(l=>({...l})),sub:subTotal(),discount:discount(),total:t,method,received:r,change:Math.round((r-t)*100)/100,void:false};
+  if(qr){const q=curQR||activeQR();s.qr={i:q.i,name:q.name}}
   cdPaid=true;cdSend(qr?{t:'cash',amt:t.toFixed(2),done:1,then:'off'}:{t:'cash',amt:t.toFixed(2),got:r.toFixed(2),done:1,then:'off'},0);
   const b=writeBatch(fs);b.set(doc(S(),s.id),s);
   cart.forEach(l=>{const p=products.find(x=>x.id===l.id);if(p&&p.stock!=null)b.update(doc(P(),p.id),{stock:increment(-l.qty)})});
@@ -942,15 +965,18 @@ function dayList(d){
 function renderHistory(){
   if(!me)return;
   const d=$('#day').value||curDay,list=dayList(d);
-  if(!list){$('#bills').innerHTML='<p class="empty">กำลังโหลด…</p>';$('#kpis').innerHTML='';$('#top').innerHTML='';return}
+  if(!list){$('#bills').innerHTML='<p class="empty">กำลังโหลด…</p>';$('#kpis').innerHTML='';$('#qsum').innerHTML='';$('#top').innerHTML='';return}
   const ok=list.filter(s=>!s.void),sum=f=>ok.filter(f).reduce((a,s)=>a+s.total,0);
   const k=[['ยอดขายรวม',baht(sum(()=>1))],['จำนวนบิล',ok.length+' บิล']];
   $('#kpis').innerHTML=k.map(([a,b])=>`<div class="kpi"><small>${a}</small><span class="num">${b}</span></div>`).join('');
+  {const g={};ok.forEach(s=>{const n=qrLbl(s);(g[n]=g[n]||{n:0,v:0}).n++;g[n].v+=s.total});
+   const ks=Object.keys(g).sort((a,b)=>(a==='เงินสด'?-1:b==='เงินสด'?1:a.localeCompare(b,'th')));
+   $('#qsum').innerHTML=ks.map(n=>`<div class="row"><span>${esc(n)} · ${g[n].n} บิล</span><span class="num">${baht(g[n].v)}</span></div>`).join('')}
   $('#bills').innerHTML=list.length?list.map(s=>`<details class="bill${s.void?' void':''}" data-id="${esc(s.id)}"${openBills.has(s.id)?' open':''}>
     <summary><span class="bt">${hm(s.ts)}</span><span class="bno">${esc(billNo(s))}</span>${s.void?'<span class="vtag">ยกเลิกแล้ว</span>':''}<span class="bamt num">${baht(s.total)}</span></summary>
     <div class="bdet"><div class="bitems">${s.items.map(l=>`<div class="row"><span>${esc(l.name)} ×${l.qty}</span><span>${baht(l.price*l.qty)}</span></div>`).join('')}
       ${s.discount?`<div class="row bsub"><span>ส่วนลด</span><span>-${baht(s.discount)}</span></div>`:''}
-      <div class="row bsub"><span>${s.method==='cash'?'รับเงินสด '+baht(s.received):'ชำระโดยโอน'}</span><span>${s.method==='cash'?'ทอน '+baht(s.change):''}</span></div></div>
+      <div class="row bsub"><span>${s.method==='cash'?'รับเงินสด '+baht(s.received):esc(qrLbl(s))}</span><span>${s.method==='cash'?'ทอน '+baht(s.change):''}</span></div></div>
       <div class="bacts"><button data-rec="${esc(s.id)}">ใบเสร็จ</button>${s.void?'':`<button data-void="${esc(s.id)}">ยกเลิกบิล</button>`}</div></div>
   </details>`).join('')
     :'<p class="empty">ยังไม่มีการขายในวันนี้</p>';
@@ -971,7 +997,7 @@ $('#bills').onclick=e=>{
     save(bt.commit());s.void=true;renderHistory()})};
 function csv(){
   const d=$('#day').value||curDay;
-  const rows=[['วันที่','เวลา','เลขที่','รายการ','ส่วนลด','ยอด','ชำระ','สถานะ'],...curList().slice().reverse().map(s=>[d,hm(s.ts),billNo(s),s.items.map(l=>l.name+' x'+l.qty).join('; '),s.discount,s.total,s.method==='cash'?'เงินสด':'โอน',s.void?'ยกเลิก':'ปกติ'])];
+  const rows=[['วันที่','เวลา','เลขที่','รายการ','ส่วนลด','ยอด','ชำระ','สถานะ'],...curList().slice().reverse().map(s=>[d,hm(s.ts),billNo(s),s.items.map(l=>l.name+' x'+l.qty).join('; '),s.discount,s.total,qrLbl(s),s.void?'ยกเลิก':'ปกติ'])];
   return {d,text:rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n')};
 }
 $('#copycsv').onclick=()=>navigator.clipboard.writeText(csv().text).then(()=>toast('คัดลอก CSV แล้ว วางใน Excel หรือ Sheets ได้เลย'),()=>toast('คัดลอกไม่ได้บนเครื่องนี้'));
@@ -1002,7 +1028,8 @@ function renderDash(){
   $('#dchart').className='dchart'+(dRange>7?' n30':'');
   $('#dchart').innerHTML=days.map(d=>{const v=byDay[d];return `<div class="dc" title="${fmtD(d)} ${baht(v)}"><div class="db${v?'':' zero'}" style="height:${Math.max(1,v/mx*100)}%"><span>${v?baht(v):''}</span></div><span class="dl">${dRange>7?(new Date(d+'T00:00:00').getDate()):fmtD(d)}</span></div>`}).join('');
   const cash=list.filter(s=>s.method==='cash'),tr=list.filter(s=>s.method!=='cash'),sm=a=>a.reduce((x,s)=>x+s.total,0),pc=v=>tot?Math.round(v/tot*100):0;
-  $('#dpaym').innerHTML=[['เงินสด',cash],['โอน / QR',tr]].map(([nm,a])=>`<div style="margin-bottom:12px"><div class="row"><span>${nm} · ${a.length} บิล</span><span class="num">${baht(sm(a))}</span></div><div class="bar" style="width:${pc(sm(a))}%;${nm==='เงินสด'?'':'background:#1677d2'}"></div><small class="bsub">${pc(sm(a))}%</small></div>`).join('');
+  const grp={};tr.forEach(s=>{const n=qrLbl(s);(grp[n]=grp[n]||[]).push(s)});
+  $('#dpaym').innerHTML=[['เงินสด',cash],...Object.keys(grp).sort((x,y)=>x.localeCompare(y,'th')).map(n=>[n,grp[n]])].map(([nm,a])=>`<div style="margin-bottom:12px"><div class="row"><span>${esc(nm)} · ${a.length} บิล</span><span class="num">${baht(sm(a))}</span></div><div class="bar" style="width:${pc(sm(a))}%;${nm==='เงินสด'?'':'background:#1677d2'}"></div><small class="bsub">${pc(sm(a))}%</small></div>`).join('');
   const agg={};list.forEach(s=>s.items.forEach(l=>{const a=agg[l.name]=agg[l.name]||{q:0,v:0};a.q+=l.qty;a.v+=l.qty*l.price}));
   const top=Object.entries(agg).sort((a,b)=>b[1].q-a[1].q||b[1].v-a[1].v).slice(0,10),tmx=top[0]?.[1].q||1;
   $('#dtop').innerHTML=top.length?top.map(([nm,v],i)=>`<div class="trow"><b class="rk">${i+1}</b><div><div class="row"><span style="white-space:normal">${esc(nm)}</span><span>${v.q} ชิ้น · ${baht(v.v)}</span></div><div class="bar" style="width:${v.q/tmx*100}%"></div></div></div>`).join(''):'<p class="empty">ยังไม่มียอดขายในช่วงนี้</p>';
@@ -1280,7 +1307,7 @@ function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.sl
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
   document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v===v));
   document.body.classList.remove('cartopen');
-  if(v==='history'){hist=null;renderHistory()}if(v==='dash')loadDash();if(v==='shop'){renderShop();renderOffline();renderCd()}return v}
+  if(v==='history'){hist=null;renderHistory()}if(v==='dash')loadDash();if(v==='shop'){renderShop();renderOffline();renderCd();renderQSlots()}return v}
 addEventListener('hashchange',route);
 
 /* ---------- FIREBASE ---------- */
@@ -1303,6 +1330,7 @@ function listen(){
   stops.push(onSnapshot(SH(),sn=>{shop={...DEF,...(sn.data()||{})};renderShop()},fail));
   devReady=false;stops.push(onSnapshot(DV(),sn=>{if(sn.metadata&&sn.metadata.fromCache&&!sn.exists())return;applyDev(sn.exists()?sn.data():null)},e=>console.warn('device settings',e)));
   stops.push(onSnapshot(MB(),sn=>{members=(sn.data()?.emails||[]).slice().sort();renderMembers()},()=>{}));
+  stops.push(onSnapshot(PQ(),sn=>{const d=sn.data()||{};payqr={slots:[0,1,2].map(i=>(d.slots||[])[i]||null),active:+d.active||0};renderQSlots()},e=>console.warn('payqr',e)));
   subToday();
 }
 setInterval(()=>{if(me&&dayKey(Date.now())!==curDay){subToday();if($('#day').value<curDay&&!$('#v-history').classList.contains('on'))$('#day').value=curDay}renderCart()},60000);
