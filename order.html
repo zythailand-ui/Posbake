@@ -113,6 +113,8 @@ s.old{color:var(--mute);font-weight:400;font-size:15px;text-decoration-color:var
 
 .undo{flex:none;min-height:40px;font-size:14px;border-color:var(--acc);color:var(--acc)}
 #dedit button:focus,#dedit button:focus-visible{outline:none}
+.msort{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;background:var(--card);border-bottom:1px solid var(--line);white-space:nowrap;color:var(--mute);font-size:16px}
+.msort select{width:auto;min-height:44px;padding:0 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);font:inherit;font-size:16px;color:var(--ink)}
 .mmode{padding:18px 14px 30px;display:grid;gap:12px}.mmode h2{margin:4px 0}
 .mpair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .mbig{aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:12px;border:2px solid var(--line);border-radius:18px;background:var(--card)}
@@ -316,6 +318,8 @@ small.inote{display:inline-block;font-weight:500}
 .oh{display:flex;align-items:center;gap:10px}
 .mflt{display:flex;align-items:center;gap:2px;min-height:48px;padding:0 2px 0 6px;max-width:140px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);font-size:16px;color:var(--mute)}
 .mflt select{min-height:44px;min-width:0;width:100%;border:0;background:none;font:inherit;font-size:15px;font-weight:600;color:var(--ink);padding:0 2px}
+.msq{flex:1 1 100%;position:relative}.msq input{width:100%;min-height:48px;border:2px solid var(--ink);border-radius:14px;padding:0 44px 0 14px;font-size:16px;background:var(--card)}
+.msq button{position:absolute;right:4px;top:4px;width:40px;height:40px;border:0;border-radius:10px;background:none;font-size:18px;color:var(--mute)}
 .mflt.act{border-color:#1d4f91;background:#e6eefa}.mflt.act select{color:#1d4f91}
 .oh .qn{font-size:28px;color:var(--ink)}
 .qn .qd{font-size:.62em;opacity:.75;margin-right:1px}
@@ -414,6 +418,7 @@ details.done summary{cursor:pointer;padding:10px 0;color:var(--mute)}
     <button id="logout">ออก</button>
     <label class="mflt" id="mfltw" hidden><select id="mflt" aria-label="ตัวกรองสินค้า">
       <option value="all">ทั้งหมด</option><option value="on">ขายออนไลน์</option><option value="pre">สั่งล่วงหน้า</option><option value="both">เปิด 2 สถานะ</option><option value="off">ปิด 2 สถานะ</option></select></label>
+    <div class="msq" id="msqw" hidden><input id="msq" type="text" placeholder="ค้นหาสินค้า เช่น อัลมอนด์" autocomplete="off" enterkeyhint="search" aria-label="ค้นหาสินค้า"><button type="button" id="msqx" hidden aria-label="ล้างคำค้น">✕</button></div>
   </header>
   <section id="t-board">
     <div class="note" id="sclosed" hidden></div>
@@ -781,7 +786,7 @@ else{$('#staff').hidden=false;staffInit()}
    ฝั่งลูกค้า
    ===================================================== */
 function custInit(shop){
-  const C={mode:null,pre:'',prods:[],info:null,name:'',cart:new Map(),cat:'ทั้งหมด',oid:null,ord:null,stopO:null,lastSt:null,loaded:false};
+  const C={sort:'shop',mode:null,pre:'',prods:[],info:null,name:'',cart:new Map(),cat:'ทั้งหมด',oid:null,ord:null,stopO:null,lastSt:null,loaded:false};
   const OKEY='qrorder.'+shop;
   onSnapshot(collection(fs,'users',shop,'products'),sn=>{
     C.prods=sn.docs.map(d=>({id:d.id,...d.data()})).filter(p=>p.name&&+p.price>0).sort((a,b)=>(a.order||0)-(b.order||0));C.loaded=true;renderMenu()},
@@ -861,10 +866,12 @@ function custInit(shop){
     const key=cats.join('|');if(C.tabKey!==key){C.tabKey=key;$('#ccats').innerHTML=cats.map((c,i)=>`<button data-i="${i}" aria-current="${i===0}">${esc(c)}</button>`).join('');$('#ccats').hidden=cats.length<2}
     if(!vis.length){$('#plist').innerHTML='<p class="empty">ตอนนี้ยังไม่มีสินค้าเปิดขายออนไลน์</p>';updBar();return}
     if(!fil.length){$('#plist').innerHTML=`<p class="empty">ไม่พบเมนู${C.q?' “'+esc(C.q)+'”':''}${C.je?' ที่เป็นเมนูเจ':''}<br><button type="button" class="ghost" id="mclr" style="margin-top:10px">ล้างการค้นหา</button></p>`;updBar();return}
-    const open=canOrder();let h='';
+    const open=canOrder();
+    let h=`<div class="msort"><span>${fil.length} รายการ</span><select id="msort" aria-label="เรียงสินค้า">${[['shop','ตามลำดับร้าน'],['asc','ราคาต่ำไปสูง'],['desc','ราคาสูงไปต่ำ']].map(([v,t])=>`<option value="${v}"${C.sort===v?' selected':''}>${t}</option>`).join('')}</select></div>`;
+    const srt=a=>C.sort==='asc'?a.sort((x,y)=>(+x.price||0)-(+y.price||0)):C.sort==='desc'?a.sort((x,y)=>(+y.price||0)-(+x.price||0)):a;
     cats.forEach((c,i)=>{
       h+=`<section class="msec" id="sec-${i}"><h2>${esc(c)}</h2>`;
-      for(const p of fil.filter(x=>(x.cat||'อื่นๆ')===c)){
+      for(const p of srt(fil.filter(x=>(x.cat||'อื่นๆ')===c))){
         const q=qtyOf(p.id),hasO=optsOf(p).length>0,st=stockOf(p),out=st===0,ini=(String(p.name).replace(/^[เแโใไ\s]+/,'')[0]||'•');
         const ctrl=out||!open?'':hasO?`<button class="plus" data-opt="${esc(p.id)}" aria-label="เลือก ${esc(p.name)}"></button>`:q?`<div class="pill"><button data-d="-1" data-id="${esc(p.id)}" aria-label="ลด ${esc(p.name)}">−</button><span>${q}</span><button data-d="1" data-id="${esc(p.id)}" aria-label="เพิ่ม ${esc(p.name)}"${st!=null&&q>=st?' disabled':''}>+</button></div>`
           :`<button class="plus" data-d="1" data-id="${esc(p.id)}" aria-label="เพิ่ม ${esc(p.name)} ลงตะกร้า"></button>`;
@@ -893,6 +900,7 @@ function custInit(shop){
   $('#mqx').onclick=()=>{C.q='';$('#mq').value='';$('#mqx').hidden=true;renderMenu();$('#mq').focus()};
   $('#mje').onclick=()=>{C.je=!C.je;$('#mje').setAttribute('aria-pressed',C.je);renderMenu();scrollTo({top:Math.min(scrollY,$('#menu').offsetTop)})};
   $('#plist').addEventListener('click',e=>{if(e.target.id==='mclr')clrQ()});
+  $('#plist').addEventListener('change',e=>{if(e.target.id==='msort'){C.sort=e.target.value;renderMenu()}});
   $('#mtoday').onclick=()=>{C.mode='today';C.pre='';$('#mdates').hidden=true;renderMenu();scrollTo(0,0)};
   $('#mpre').onclick=()=>{$('#mdates').hidden=false;$('#mpre').classList.add('on');setTimeout(()=>$('#mdates').scrollIntoView({block:'nearest',behavior:'smooth'}),30)};
   $('#mdgrid').onclick=e=>{const b=e.target.closest('button[data-k]');if(!b)return;const before=cartCount();C.mode='pre';C.pre=b.dataset.k;$('#mdates').hidden=true;$('#mpre').classList.remove('on');renderMenu();scrollTo(0,0);
@@ -1183,7 +1191,7 @@ function staffInit(){
 
   $('.sh nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;
     document.querySelectorAll('.sh nav button').forEach(x=>x.setAttribute('aria-pressed',x===b));
-    ['board','menu','set'].forEach(t=>$('#t-'+t).hidden=b.dataset.t!==t);$('#mfltw').hidden=b.dataset.t!=='menu';if(b.dataset.t==='menu')renderMList()};
+    ['board','menu','set'].forEach(t=>$('#t-'+t).hidden=b.dataset.t!==t);$('#mfltw').hidden=$('#msqw').hidden=b.dataset.t!=='menu';if(b.dataset.t==='menu')renderMList()};
 
   const ago=t=>{const m=Math.floor((Date.now()-t)/60000);return m<1?'เมื่อกี้':m+' นาที'};
   /* รับเงินสดได้เฉพาะบิลที่มีอาหารตามสั่ง (เหมือนฝั่งลูกค้า) */
@@ -1365,12 +1373,13 @@ function staffInit(){
   const onSt=p=>p.online!==false&&p.stock!==0;
   const preSt=p=>preOn(S.info)&&!isFood(p)&&p.preOk!==false&&(!Array.isArray(S.info&&S.info.cats)||S.info.cats.includes(p.cat||'อื่นๆ'));
   const MF={all:()=>true,on:onSt,pre:preSt,both:p=>onSt(p)&&preSt(p),off:p=>!onSt(p)&&!preSt(p)};
-  let MFV='all';$('#mflt').onchange=()=>{MFV=$('#mflt').value;renderMList();scrollTo(0,0)};
+  let MFV='all';$('#msq').oninput=()=>renderMList();$('#msqx').onclick=()=>{$('#msq').value='';renderMList();$('#msq').focus()};$('#mflt').onchange=()=>{MFV=$('#mflt').value;renderMList();scrollTo(0,0)};
   function renderMList(){
     {const sel=$('#mflt');[...sel.options].forEach(o=>{const n=S.prods.filter(MF[o.value]).length;o.textContent=o.textContent.replace(/ \(\d+\)$/,'')+' ('+n+')'});
      sel.querySelector('option[value=pre]').hidden=sel.querySelector('option[value=both]').hidden=!preOn(S.info);if(!preOn(S.info)&&(MFV==='pre'||MFV==='both')){MFV='all';sel.value='all'}
      $('#mfltw').classList.toggle('act',MFV!=='all')}
-    const LST=S.prods.filter(MF[MFV]);
+    const qw=mnorm($('#msq').value||'').split(/\s+/).filter(Boolean);$('#msqx').hidden=!qw.length;
+    const LST=S.prods.filter(MF[MFV]).filter(p=>qw.every(t=>mnorm([p.name,p.desc||'',p.cat||''].join(' ')).includes(t)));
     $('#mlist').innerHTML=LST.length?LST.map(p=>`<div class="mrow${p.online===false||p.stock===0?' off':''}"><div class="mimg">${p.img?`<img src="${esc(p.img)}" alt="" loading="lazy">`:`<span>${esc((String(p.name).replace(/^[เแโใไ\s]+/,'')[0]||'•'))}</span>`}</div>
       <div class="t"><b>${esc(p.name)}</b> <span class="mute">${baht(p.price)}</span>${p.stock===0?' <em class="tagx">หมด</em>':''}<br><small class="mute">${p.desc?esc(p.desc):'ยังไม่มีคำอธิบาย'}</small>${Array.isArray(p.opts)&&p.opts.length?`<br><small class="optl">ตัวเลือก: ${p.opts.map(g=>esc(g.n)).join(' / ')}</small>`:''}${isFood(p)?'<br><small class="optl">อาหารตามสั่ง · ลูกค้าเลือกเวลารับเอง</small>':''}</div><div class="mact"><label class="sw pre on" title="เปิดขายออนไลน์">${preOn(S.info)?'<small>ขายออนไลน์</small>':''}<input type="checkbox" data-on="${esc(p.id)}"${p.online!==false&&p.stock!==0?' checked':''} aria-label="เปิดขายออนไลน์ ${esc(p.name)}"></label>${preOn(S.info)?(()=>{const cOn=!Array.isArray(S.info&&S.info.cats)||S.info.cats.includes(p.cat||'อื่นๆ'),dis=isFood(p)||!cOn;return `<label class="sw pre" title="สั่งล่วงหน้าได้"><small>${isFood(p)?'วันนี้เท่านั้น':!cOn?'หมวดปิดอยู่':'สั่งล่วงหน้า'}</small><input type="checkbox" data-pre="${esc(p.id)}"${!dis&&p.preOk!==false?' checked':''}${dis?' disabled':''} aria-label="สั่งล่วงหน้าได้ ${esc(p.name)}"></label>`})():''}<button data-p="${esc(p.id)}">แก้ไข</button></div></div>`).join(''):S.prods.length?'<p class="empty">ไม่มีสินค้าตามตัวกรองนี้</p>':'<p class="empty">ยังไม่มีสินค้า เพิ่มสินค้าในระบบ POS ก่อน</p>';
   }
