@@ -58,6 +58,9 @@ body.me header,body.me #display,body.me .seg button[aria-pressed=true],body.me .
 .qsum{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:flex;align-items:center;gap:8px}
 .qsum .v{flex:1;font-size:14px;color:var(--mut);line-height:1.35}
 .qsum .v b{display:block;font:700 22px Prompt,sans-serif;color:var(--ink)}
+.lim{height:8px;border-radius:99px;background:#eadfd3;overflow:hidden;margin-top:4px}.lim i{display:block;height:100%;background:#2f8a3e;border-radius:99px}.lim.warn i{background:#d68a00}.lim.full i{background:#c0392b}
+.qsum .v b small{font:500 14px Sarabun,sans-serif;color:var(--mut)}
+#actSum{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:14px;color:var(--mut)}#actSum b{font:700 20px Prompt,sans-serif;color:var(--ink)}
 .qsum button{background:transparent;border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 12px;font-size:14px;font-weight:600;color:#c0392b;white-space:nowrap}
 #shopBox summary{font-weight:600;cursor:pointer;min-height:44px;display:flex;align-items:center}
 .login{background:var(--brand);color:#fff;font-weight:600;width:100%}
@@ -84,6 +87,7 @@ body.online #display{background:var(--on)}
   <div class="mut hide" id="meTools" style="text-align:center"><button class="lnk" id="meChange">เปลี่ยน QR ส่วนตัว</button> · <button class="lnk" id="meDel">ลบออกจากเครื่องนี้</button></div>
   <section class="setup hide" id="shopBox">
     <div class="mut" id="shopSt"></div>
+    <div id="actSum" class="hide"></div>
     <button class="login hide" id="login">เข้าสู่ระบบด้วยบัญชี Google ของร้าน</button>
     <details id="mg" class="hide"><summary>อัปโหลด / เลือก QR หน้าร้าน (3 ช่อง)</summary>
       <div class="mut" style="margin-bottom:10px">QR ที่กด "ใช้ QR นี้" จะใช้ทั้งในแอพนี้ ในหน้าขาย POS และบนจอลูกค้า</div>
@@ -207,12 +211,20 @@ function qrRef(p){const t=parse(p);for(const id of ['30','29']){const v=t.find(x
 let user, payqr=null, delArmQ=-1, delT=0, rstArm=-1, rstT=0, resets=[0,0,0], sales=null;
 /* ยอดสะสมต่อช่อง: บิลโอนจาก POS ที่ติดชื่อช่องนั้น นับตั้งแต่กดรีเซ็ตครั้งล่าสุด (ยังไม่เคยรีเซ็ต = นับตั้งแต่ 21 ธ.ค. 2569 วันที่เริ่มแยก QR) */
 const START=new Date(2026,11,21).getTime();
-const sinceOf=i=>Math.max(+resets[i]||0,START);
-function renderSums(){document.querySelectorAll('[data-sum]').forEach(el=>{const i=+el.dataset.sum,t=sinceOf(i);
-  const d=new Date(t),when=d.toLocaleDateString('th-TH',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})+' น.';
-  if(!sales){el.innerHTML='ยอดโอนผ่าน POS<b>…</b>ตั้งแต่ '+when;return}
-  const ok=sales.filter(x=>x&&x.method==='transfer'&&!x.void&&x.qr&&+x.qr.i===i&&+x.ts>=t),sum=ok.reduce((a,x)=>a+(+x.total||0),0);
-  el.innerHTML='ยอดโอนผ่าน POS · '+ok.length+' บิล<b>฿'+sum.toLocaleString('th-TH',{maximumFractionDigits:2})+'</b>ตั้งแต่ '+when})}
+const sinceOf=i=>Math.max(+resets[i]||0,START),LIMIT=1800000;
+const fmtB=n=>n.toLocaleString('th-TH',{maximumFractionDigits:2});
+const limBar=sum=>{const pc=Math.min(100,sum/LIMIT*100);return `<div class="lim${pc>=100?' full':pc>=90?' warn':''}"><i style="width:${pc}%"></i></div>`};
+function sumOf(i){const t=sinceOf(i),ok=(sales||[]).filter(x=>x&&x.method==='transfer'&&!x.void&&x.qr&&+x.qr.i===i&&+x.ts>=t);return{n:ok.length,sum:ok.reduce((a,x)=>a+(+x.total||0),0)}}
+function renderSums(){
+  document.querySelectorAll('[data-sum]').forEach(el=>{const i=+el.dataset.sum,t=sinceOf(i);
+    const d=new Date(t),when=d.toLocaleDateString('th-TH',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})+' น.';
+    if(!sales){el.innerHTML='ยอดโอนผ่าน POS<b>…</b>ตั้งแต่ '+when;return}
+    const {n,sum}=sumOf(i);
+    el.innerHTML='ยอดโอนผ่าน POS · '+n+' บิล<b>฿'+fmtB(sum)+' <small>/ '+fmtB(LIMIT)+'</small></b>'+limBar(sum)+'ตั้งแต่ '+when});
+  const a=$('actSum'),A=ACC.shop;if(!a)return;
+  if(!user||!A||!sales){a.classList.add('hide');return}
+  const {sum}=sumOf(A.i);a.classList.remove('hide');
+  a.innerHTML='ยอดสะสม '+esc(A.holder)+'<br><b>฿'+fmtB(sum)+'</b> / '+fmtB(LIMIT)+(sum>=LIMIT?' · <span class="bad">ครบลิมิตแล้ว</span>':'')+limBar(sum)}
 function doReset(i,why){resets=[0,1,2].map(j=>+resets[j]||0);resets[i]=Date.now();renderSums();
   const K=window.KK;return (K.saveReset?K.saveReset(resets):Promise.reject(new Error('ยังเชื่อมต่อระบบร้านไม่ได้')))}
 try{payqr=JSON.parse(localStorage.getItem('kk_payqr')||'null')}catch(e){}

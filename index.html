@@ -249,6 +249,9 @@ td button{min-height:36px;font-size:14px;padding:0 10px}
 .shopf .wide{grid-column:1/-1}
 label{font-size:13px;color:var(--mute)}
 .note{font-size:13px;color:var(--mute);margin:8px 0 0}
+.qhead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}.qhead h2{margin-bottom:6px}
+#qtot{font-weight:700;font-size:20px;font-variant-numeric:tabular-nums}#qtot small{font-weight:500;font-size:14px;color:var(--mute)}
+.lim{height:8px;border-radius:99px;background:#e6e2d8;overflow:hidden}.lim i{display:block;height:100%;width:0;background:#2f8a3e;border-radius:99px}.lim.warn i{background:#d68a00}.lim.full i{background:#c0392b}
 .mrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}.mrow span{overflow-wrap:anywhere}
 .acct{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.acct span{flex:1 1 180px;overflow-wrap:anywhere}
 .chk{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink);min-height:44px}.chk input{width:22px;min-height:22px;height:22px;accent-color:var(--acc)}
@@ -407,8 +410,9 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.sca
         <p class="note" id="d_note"></p>
       </div>
       <div class="panel">
-        <h2>QR รับเงินหน้าร้าน</h2>
-        <p class="note" id="qnote" style="margin:0"></p>
+        <div class="qhead"><h2>QR รับเงินหน้าร้าน</h2><div id="qtot"></div></div>
+        <div class="lim" id="qbar"><i></i></div>
+        <p class="note" id="qnote" style="margin:8px 0 0"></p>
       </div>
       <div class="panel">
         <h2>จอลูกค้า</h2>
@@ -807,6 +811,7 @@ const KSHOP='00020101021130810016A00000067701011201150107536000315080214KB000001
 function crc16(x){let c=0xFFFF;for(let i=0;i<x.length;i++){c^=x.charCodeAt(i)<<8;for(let j=0;j<8;j++)c=c&0x8000?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF}return c.toString(16).toUpperCase().padStart(4,'0')}
 /* ---------- QR รับเงินหน้าร้าน 3 ช่อง (settings/payqr) เลือกใช้ได้ทีละอัน ---------- */
 const PQ=()=>doc(fs,'users',shop_id,'settings','payqr');
+const PQR=()=>doc(fs,'users',shop_id,'settings','payqrreset');
 let payqr={slots:[null,null,null],active:0},curQR=null;
 const qrTLV=p=>{const o=[];let i=0;while(i+4<=p.length){const n=parseInt(p.substr(i+2,2),10);if(isNaN(n))return null;o.push([p.substr(i,2),p.substr(i+4,n)]);i+=4+n}return i===p.length?o:null};
 const qrValid=p=>{p=String(p||'').trim();return /^000201/.test(p)&&!!qrTLV(p)&&crc16(p.slice(0,-4))===p.slice(-4).toUpperCase()};
@@ -829,8 +834,17 @@ function setQrMode(on){qrMode=on;$('#dpay .pdlg').classList.toggle('qr',on);
   else cdCash(0)}
 const qrLbl=s=>s.method==='cash'?'เงินสด':(s.qr&&s.qr.name?'โอน · '+s.qr.name:s.src==='order'?'โอน · MobileOrder':'โอน (ก่อนแยก QR)');
 /* อัปโหลด/เลือก QR ย้ายไปทำในแอพ qrgen แล้ว หน้านี้แค่บอกว่าใช้ตัวไหนอยู่ */
+/* ยอดสะสมของ QR ที่เลือก เทียบลิมิต 1,800,000 (นับตั้งแต่รีเซ็ตใน qrgen; ยังไม่เคยรีเซ็ต = ตั้งแต่ 21 ธ.ค. 2569) */
+const QLIMIT=1800000,QSTART=new Date(2026,11,21).getTime();let qresets=[0,0,0],qtotBusy=0;
+function loadQTot(){const t=$('#qtot');if(!t||!me)return;const act=activeQR(),since=Math.max(act.i>=0?+qresets[act.i]||0:0,QSTART),k=act.i+'|'+since,my=++qtotBusy;
+  getDocs(query(S(),where('ts','>=',since))).then(sn=>{if(my!==qtotBusy)return;
+    const sum=sn.docs.map(x=>x.data()).filter(x=>x&&x.method==='transfer'&&!x.void&&x.qr&&+x.qr.i===act.i).reduce((a,x)=>a+(+x.total||0),0);
+    const f=n=>n.toLocaleString('th-TH',{maximumFractionDigits:2}),pc=Math.min(100,sum/QLIMIT*100);
+    t.innerHTML='฿'+f(sum)+' <small>/ '+f(QLIMIT)+'</small>';const b=$('#qbar');b.className='lim'+(pc>=100?' full':pc>=90?' warn':'');b.firstElementChild.style.width=pc+'%'})
+  .catch(e=>{console.warn('qtot',e);if(my===qtotBusy)t.textContent=''})}
 function renderQSlots(){const n=$('#qnote');if(!n)return;const act=activeQR();
-  n.textContent=act.i<0?'ตอนนี้ใช้ QR K SHOP หน้าร้านตัวเดิมที่ฝังในแอป':'ตอนนี้รับเงินเข้า: '+act.name+(qrRef(act.p)?' ('+qrRef(act.p)+')':'')}
+  n.textContent=act.i<0?'ตอนนี้ใช้ QR K SHOP หน้าร้านตัวเดิมที่ฝังในแอป':'ตอนนี้รับเงินเข้า: '+act.name+(qrRef(act.p)?' ('+qrRef(act.p)+')':'');
+  if($('#v-shop')&&$('#v-shop').classList.contains('on'))loadQTot()}
 /* ---------- PAY (เครื่องคิดเลข) ---------- */
 let entry='';
 const recvVal=()=>+entry||0;
@@ -1331,6 +1345,7 @@ function listen(){
   devReady=false;stops.push(onSnapshot(DV(),sn=>{if(sn.metadata&&sn.metadata.fromCache&&!sn.exists())return;applyDev(sn.exists()?sn.data():null)},e=>console.warn('device settings',e)));
   stops.push(onSnapshot(MB(),sn=>{members=(sn.data()?.emails||[]).slice().sort();renderMembers()},()=>{}));
   stops.push(onSnapshot(PQ(),sn=>{const d=sn.data()||{};payqr={slots:[0,1,2].map(i=>(d.slots||[])[i]||null),active:+d.active||0};renderQSlots()},e=>console.warn('payqr',e)));
+  stops.push(onSnapshot(PQR(),sn=>{const d=sn.data()||{};qresets=[0,1,2].map(j=>+((d.r||[])[j])||0);renderQSlots()},()=>{}));
   subToday();
 }
 setInterval(()=>{if(me&&dayKey(Date.now())!==curDay){subToday();if($('#day').value<curDay&&!$('#v-history').classList.contains('on'))$('#day').value=curDay}renderCart()},60000);
