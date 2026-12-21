@@ -776,6 +776,9 @@ function custInit(shop){
 
   const stockOf=p=>C.mode==='pre'||p.stock==null?null:Math.max(0,p.stock);
   const isOpen=()=>C.info&&C.info.open!==false&&inHours(C.info)&&ppValid(C.info.pp,C.info.ppType);
+  /* สั่งล่วงหน้าได้แม้ปิดรับออเดอร์วันนี้ */
+  const canPre=()=>!!C.info&&preOn(C.info)&&ppValid(C.info.pp,C.info.ppType)&&preDates(C.info).length>0;
+  const canOrder=()=>C.mode==='pre'?canPre():isOpen();
   let lastOpen=null;setInterval(()=>{if(!C.info)return;const o=isOpen();if(lastOpen!==null&&o!==lastOpen)renderMenu();lastOpen=o},30000);
   /* ตะกร้า: แต่ละบรรทัด = สินค้า + ตัวเลือกที่เลือก (เช่น หมูกรอบ · พิเศษ · เพิ่มไข่ดาว) */
   const optsOf=p=>Array.isArray(p&&p.opts)?p.opts.filter(g=>g&&g.n&&Array.isArray(g.ch)&&g.ch.length):[];
@@ -826,8 +829,10 @@ function custInit(shop){
     if(!PO){if(C.mode==='pre'){C.mode=null;C.pre=''}}
     else if(C.mode==='pre'&&!preDates(C.info).includes(C.pre)){C.mode=null;C.pre=''}
     const choosing=PO&&!C.mode;$('#mmode').hidden=!choosing;$('#mstick').hidden=choosing;$('#plist').hidden=choosing;$('#mmbar').hidden=!PO||choosing;
-    if(choosing){const off=dayOff(C.info,tdy),ds=preDates(C.info);
-      $('#mtoday').disabled=off;$('#mtodays').innerHTML=off?'วันนี้ร้านหยุด สั่งล่วงหน้าได้':'รับของวันนี้<br>'+thDate(tdy);
+    if(PO&&canPre()&&!isOpen()&&C.mode!=='today'){cl.hidden=!choosing;cl.textContent='วันนี้ปิดรับออเดอร์ออนไลน์ · สั่งล่วงหน้าได้'}
+    if(C.mode==='pre')cl.hidden=true;
+    if(choosing){const off=dayOff(C.info,tdy),shut=!isOpen(),ds=preDates(C.info);
+      $('#mtoday').disabled=off||shut;$('#mtodays').innerHTML=off?'วันนี้ร้านหยุด<br>สั่งล่วงหน้าได้':shut?'ปิดรับออเดอร์<br>วันนี้':'รับของวันนี้<br>'+thDate(tdy);
       $('#mpre').disabled=!ds.length;$('#mpres').innerHTML=ds.length?'เลือกวันรับของ<br>ได้ถึง '+preMax(C.info)+' วัน':'ยังไม่มีวันให้เลือก';
       $('#mdgrid').innerHTML=ds.map(k=>`<button type="button" data-k="${k}">${thDate(k)}<small>${k===addDays(tdy,1)?'พรุ่งนี้':''}</small></button>`).join('');
       updBar();return}
@@ -841,7 +846,7 @@ function custInit(shop){
     const key=cats.join('|');if(C.tabKey!==key){C.tabKey=key;$('#ccats').innerHTML=cats.map((c,i)=>`<button data-i="${i}" aria-current="${i===0}">${esc(c)}</button>`).join('');$('#ccats').hidden=cats.length<2}
     if(!vis.length){$('#plist').innerHTML='<p class="empty">ตอนนี้ยังไม่มีสินค้าเปิดขายออนไลน์</p>';updBar();return}
     if(!fil.length){$('#plist').innerHTML=`<p class="empty">ไม่พบเมนู${C.q?' “'+esc(C.q)+'”':''}${C.je?' ที่เป็นเมนูเจ':''}<br><button type="button" class="ghost" id="mclr" style="margin-top:10px">ล้างการค้นหา</button></p>`;updBar();return}
-    const open=isOpen();let h='';
+    const open=canOrder();let h='';
     cats.forEach((c,i)=>{
       h+=`<section class="msec" id="sec-${i}"><h2>${esc(c)}</h2>`;
       for(const p of fil.filter(x=>(x.cat||'อื่นๆ')===c)){
@@ -917,7 +922,7 @@ function custInit(shop){
 
   $('#place').onclick=async()=>{
     ac();// ปลดล็อกเสียงไว้เตือนตอนของพร้อม
-    if(!isOpen())return toast(C.info&&!inHours(C.info)?'ร้านปิดอยู่ · เปิดรับออเดอร์ '+hrsTxt(C.info):'ร้านปิดรับออเดอร์ออนไลน์อยู่');
+    if(!canOrder())return toast(C.info&&!inHours(C.info)?'ร้านปิดอยู่ · เปิดรับออเดอร์ '+hrsTxt(C.info):'ร้านปิดรับออเดอร์ออนไลน์อยู่');
     const items=[...C.cart].map(([k,L])=>{const i=lineInfo(k,L);if(!i)return null;const it={id:L.id,name:i.p.name+(i.opt?' ('+i.opt+')':''),price:i.unit,qty:L.qty};if(i.opt)it.opt=i.opt;if(L.note)it.note=L.note.slice(0,80);return it}).filter(Boolean);
     if(!items.length)return;
     if(C.mode==='pre'&&!preDates(C.info).includes(C.pre)){$('#dcart').close();C.mode=null;renderMenu();scrollTo(0,0);return toast('วันรับของนี้เลือกไม่ได้แล้ว เลือกวันใหม่นะ')}
