@@ -134,6 +134,16 @@ s.old{color:var(--mute);font-weight:400;font-size:15px;text-decoration-color:var
 .dows button[aria-pressed=true]{background:var(--warn);border-color:var(--warn);color:#fff}
 .offl{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.offl button{min-height:36px;border:1px solid var(--warn);color:var(--warn);background:var(--warn2);border-radius:999px;padding:0 12px;font-size:14px}
 .pickbig .pdate{font-size:26px}
+.twheel{position:relative;display:flex;justify-content:center;align-items:center;gap:6px;margin:14px auto 6px;height:220px;max-width:260px}
+.wcol{height:220px;width:96px;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;position:relative;z-index:1;
+  mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+.wcol::-webkit-scrollbar{display:none}
+.wcol>div,.wcol>i{height:44px;display:flex;align-items:center;justify-content:center;scroll-snap-align:center;font-size:24px;color:var(--mute);font-variant-numeric:tabular-nums;cursor:pointer}
+.wcol>i{scroll-snap-align:none;cursor:default}
+.wcol>div.on{font-size:32px;font-weight:700;color:#1d4f91}
+.wsep{font-size:32px;color:#1d4f91;z-index:1}
+.wband{position:absolute;left:0;right:0;top:88px;height:44px;border-radius:12px;background:#e6eefa;border:1.5px solid #1d4f91;z-index:0}
+.tprev{text-align:center;font-size:18px;margin:4px 0 2px}.tprev b{color:#1d4f91;font-size:20px}.tprev .bad{color:var(--warn);font-weight:700}
 .helpnote{display:flex;align-items:center;gap:10px;margin:12px 0;padding:12px 14px;border-radius:14px;background:#eafbe9;border:1.5px solid #06c755;color:#15532a;text-decoration:none;font-size:15px;line-height:1.35}
 .helpnote>span:first-child{font-size:26px}.helpnote>span:nth-child(2){flex:1}.helpnote b{font-size:16px}
 .helpnote em{font-style:normal;background:#06c755;color:#fff;border-radius:10px;padding:8px 12px;font-weight:700;white-space:nowrap}
@@ -550,7 +560,8 @@ details.done summary{cursor:pointer;padding:10px 0;color:var(--mute)}
   <small class="mute" id="mmsg"></small>
   <div class="acts"><button id="mno">กลับ</button><button class="pri" id="myes">ยืนยัน เงินเข้าแล้ว</button></div>
 </div></dialog>
-<dialog id="dtpick"><div class="dlg"><h2 id="tptitle">ตั้งเวลารับสินค้า</h2><small class="mute">เลือกเวลาที่ลูกค้ามารับได้ แล้วระบบจะส่งยอด QR พร้อมเวลารับให้ลูกค้า</small><div class="tchips" id="tpchips"></div><small class="err" id="tperr" hidden>เลือกเวลารับก่อน</small><div class="acts"><button id="tpno">กลับ</button><button class="pri" id="tpyes">ยืนยันยอด · ส่ง QR</button></div></div></dialog>
+<dialog id="dtpick"><div class="dlg"><h2 id="tptitle">ตั้งเวลารับสินค้า</h2><small class="mute">เลือกเวลาที่ลูกค้ามารับได้ แล้วระบบจะส่งยอด QR พร้อมเวลารับให้ลูกค้า</small><div class="twheel" id="twheel"><div class="wcol" id="wh" aria-label="ชั่วโมง"></div><b class="wsep">:</b><div class="wcol" id="wm" aria-label="นาที"></div><span class="wband" aria-hidden="true"></span></div>
+<div class="tprev" id="tprev"></div><small class="err" id="tperr" hidden>เวลานี้ผ่านไปแล้ว เลือกเวลาใหม่</small><div class="acts"><button id="tpno">กลับ</button><button class="pri" id="tpyes">ยืนยันยอด · ส่ง QR</button></div></div></dialog>
 <dialog id="dask"><div class="dlg"><h2 id="asktitle"></h2><p id="askmsg" style="margin:0"></p><div class="acts"><button id="askno">กลับ</button><button class="pri" id="askyes">ยืนยัน</button></div></div></dialog>
 <div class="toast" id="toast" role="status"></div>
 <script>
@@ -1076,6 +1087,7 @@ function custInit(shop){
       const info=C.info||{};let img='';const canCash=cashOk(o)||(o.payCash&&!o.slip);
       try{img=QR.dataURL(ppPayload(info.pp,info.ppType,o.total),8)}catch(e){console.error(e)}
       if(payDue(o))h+=`<div class="paytimer" id="ptimer" data-end="${payDue(o)}"><small>โปรดชำระเงินและแนบสลิปภายใน</small><b>--:--</b><small>${canCash?'หรือเลือก "จ่ายด้วยเงินสดตอนรับของ" ด้านล่าง':'เลยเวลาแล้วร้านอาจยกเลิกออเดอร์'}</small></div>`;
+      h+=receipt(o,'รายการที่สั่ง');/* ใบเสร็จต่อจากนับถอยหลัง · QR อยู่ท้ายสุด */
       h+=`<div class="paycard"><div class="ph">THAI QR PAYMENT<small>สแกนจ่ายได้ทุกธนาคาร · ยอดเงินใส่ให้แล้ว</small></div>
         ${img?`<img src="${img}" alt="QR จ่ายเงิน ยอด ${baht(o.total)}">`:'<p>สร้าง QR ไม่ได้ กรุณาจ่ายที่เคาน์เตอร์</p>'}
         <div class="pb"><div class="amt">${baht(o.total)}</div>${info.ppName?`<small>ชื่อบัญชี: <b>${esc(info.ppName)}</b></small>`:''}
@@ -1086,7 +1098,7 @@ function custInit(shop){
             ${canCash?'':'<!--'}<button type="button" class="cashpick${o.payCash&&!o.slip?' on':''}${o.slip?' off':''}" id="ccash"${o.slip?' disabled':''}><b>จ่ายด้วยเงินสด<br>ตอนรับของ</b><span>${o.slip?'ปิดอยู่<br><small>แนบสลิปแล้ว</small>':o.payCash?'เลือกแล้ว ✓<br><u>แตะเพื่อยกเลิก</u>':baht(o.total)}</span></button>${canCash?'':'-->'}
           </div>
           <small>${o.slip?'ส่งผิดรูป แตะที่รูปเพื่อเปลี่ยนได้ · ':o.payCash?'เตรียมเงินสด '+baht(o.total)+' มาจ่ายตอนรับของ · ':canCash?'โอนแล้วแนบสลิป หรือเลือกจ่ายเงินสดตอนรับของ · ':'ออเดอร์นี้ชำระด้วยการโอนเท่านั้น (จ่ายเงินสดตอนรับได้เฉพาะออเดอร์ที่มีอาหารตามสั่ง) · '}เปิดหน้านี้ค้างไว้ จะมีเสียงเตือนตอนของพร้อม</small></div>
-        ${receipt(o,'รายการที่สั่ง')}`;
+`;
     }else if(st==='cancel'){
       h+=`${receipt(o,'ออเดอร์ที่ยกเลิก')}<button class="pri big" id="cnew">สั่งใหม่</button>`;
     }else{
@@ -1355,17 +1367,26 @@ function staffInit(){
 
   /* ร้านตั้งเวลารับ (สินค้าที่ไม่ใช่อาหารตามสั่ง) */
   let TP=null;
-  function openTPick(o,ref){const now=nowMin(),st=Math.ceil((now+1)/5)*5,out=[],fut=!!o.pre&&o.pre>S.day;
-    if(fut){const last=Math.max(9*60,(toMin((S.info||{}).lastPick)??20*60)||1440);for(let m=7*60;m<=last&&m<24*60;m+=30)out.push(m)}
-    else for(let m=st;m<=st+180&&m<30*60;m+=20)out.push(m);
-    TP={o,ref,t:''};$('#tptitle').textContent='ตั้งเวลารับ คิว '+qno(o)+' · '+baht(o.total);$('#tperr').hidden=true;
-    if(fut)$('#tptitle').textContent='ตั้งเวลารับ คิว '+qno(o)+' · รับวัน'+thDate(o.pre);
-    $('#tpchips').innerHTML=out.map(m=>`<button type="button" data-t="${fmtMin(m)}" aria-pressed="false">${fmtMin(m)}<small>${fut?thDate(o.pre):m===st?'รับได้เลย':'+'+(m-st)+' นาที'}</small></button>`).join('');
-    $('#dtpick').showModal();$('#dtpick').scrollTop=0;document.activeElement&&document.activeElement.blur()}
-  $('#tpchips').onclick=e=>{const b=e.target.closest('button[data-t]');if(!b||!TP)return;TP.t=b.dataset.t;$('#tperr').hidden=true;
-    $('#tpchips').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
+  /* วงล้อหมุนเลือกเวลารับ (ชั่วโมง 06–23 · นาทีทีละ 5) */
+  const WH=[...Array(18)].map((_,i)=>i+6),WM=[...Array(12)].map((_,i)=>i*5),WI=44;
+  $('#wh').innerHTML='<i></i><i></i>'+WH.map(h=>`<div>${pad(h)}</div>`).join('')+'<i></i><i></i>';
+  $('#wm').innerHTML='<i></i><i></i>'+WM.map(m=>`<div>${pad(m)}</div>`).join('')+'<i></i><i></i>';
+  const wIdx=el=>Math.max(0,Math.round(el.scrollTop/WI));
+  const wGet=()=>WH[Math.min(WH.length-1,wIdx($('#wh')))]*60+WM[Math.min(WM.length-1,wIdx($('#wm')))];
+  const wSet=m=>{m=Math.max(WH[0]*60,Math.min(23*60+55,m));$('#wh').scrollTop=WH.indexOf(Math.floor(m/60))*WI;$('#wm').scrollTop=Math.round((m%60)/5)*WI;wUpd()};
+  function wUpd(){if(!TP)return;const m=wGet();TP.t=fmtMin(m);
+    ['wh','wm'].forEach(id=>{const el=$('#'+id),i=wIdx(el);[...el.querySelectorAll('div')].forEach((d,k)=>d.classList.toggle('on',k===i))});
+    const d=m-nowMin();$('#tprev').innerHTML=TP.fut?`รับวัน${esc(thDate(TP.o.pre))} เวลา <b>${TP.t} น.</b>`:d<0?`<b>${TP.t} น.</b> · <span class="bad">ผ่านไปแล้ว</span>`:`<b>${TP.t} น.</b> · ${d<5?'รับได้เลย':'อีก '+d+' นาที'}`;
+    $('#tperr').hidden=true}
+  ['wh','wm'].forEach(id=>{const el=$('#'+id);let tm;el.addEventListener('scroll',()=>{clearTimeout(tm);tm=setTimeout(wUpd,60)},{passive:true});
+    el.addEventListener('click',e=>{const d=e.target.closest('div');if(!d||d.parentNode!==el)return;el.scrollTo({top:[...el.querySelectorAll('div')].indexOf(d)*WI,behavior:'smooth'})})});
+  function openTPick(o,ref){const fut=!!o.pre&&o.pre>S.day;
+    TP={o,ref,t:'',fut};$('#tperr').hidden=true;
+    $('#tptitle').textContent=fut?'ตั้งเวลารับ คิว '+qno(o)+' · รับวัน'+thDate(o.pre):'ตั้งเวลารับ คิว '+qno(o)+' · '+baht(o.total);
+    $('#dtpick').showModal();$('#dtpick').scrollTop=0;document.activeElement&&document.activeElement.blur();
+    const def=fut?9*60:Math.ceil((nowMin()+20)/5)*5;requestAnimationFrame(()=>wSet(def))}
   $('#tpno').onclick=()=>{$('#dtpick').close();TP=null};
-  $('#tpyes').onclick=()=>{if(!TP)return;if(!TP.t){$('#tperr').hidden=false;return}const{o,ref,t}=TP;$('#dtpick').close();TP=null;
+  $('#tpyes').onclick=()=>{if(!TP)return;wUpd();if(!TP.t||(!TP.fut&&toMin(TP.t)<nowMin()-1)){$('#tperr').hidden=false;return}const{o,ref,t}=TP;$('#dtpick').close();TP=null;
     updateDoc(ref,{pick:t,pickShop:true,status:'paid',acceptedAt:Date.now(),by:S.email}).then(()=>toast('ส่งยอด QR คิว '+qno(o)+' · นัดรับ '+t+' น. แล้ว')).catch(fail)};
 
   /* รูปและคำอธิบายเมนู */
