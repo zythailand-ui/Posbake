@@ -80,6 +80,7 @@ body.online #display{background:var(--on)}
 <main id="main">
   <div class="seg" role="group" aria-label="เลือกบัญชี"><button id="bShop" aria-pressed="false">หน้าร้าน</button><button id="bOn" aria-pressed="true">ออนไลน์</button><button id="bMe" aria-pressed="false">ส่วนตัว</button></div>
   <div class="mut" id="acct"></div>
+  <div class="mut hide" id="onTools" style="text-align:center"><button class="lnk" id="onChange">เปลี่ยน QR ออนไลน์</button><span id="onResetW"> · <button class="lnk" id="onReset">กลับไปใช้ QR เดิม</button></span></div>
   <div class="mut hide" id="meTools" style="text-align:center"><button class="lnk" id="meChange">เปลี่ยน QR ส่วนตัว</button> · <button class="lnk" id="meDel">ลบออกจากเครื่องนี้</button></div>
   <section class="setup hide" id="shopBox">
     <div class="mut" id="shopSt"></div>
@@ -92,7 +93,7 @@ body.online #display{background:var(--on)}
     <div class="mut hide" id="whoRow" style="text-align:center;font-size:14px"><span id="who"></span> · <button class="lnk" id="logout">ออกจากระบบ</button></div>
   </section>
   <section class="setup hide" id="setup">
-    <b>ตั้งค่า QR ส่วนตัว</b>
+    <b id="setTitle">ตั้งค่า QR ส่วนตัว</b>
     <div class="mut">เก็บไว้ในเครื่องนี้เท่านั้น ไม่ได้อยู่ในไฟล์บนเว็บ คนอื่นที่เปิดลิงก์จะไม่เห็น</div>
     <input id="meName" placeholder="ชื่อที่จะแสดงบนรูป (ไม่ใส่ก็ได้)" maxlength="40">
     <label class="pick">เลือกรูป QR จากอัลบั้ม<input type="file" id="file" accept="image/*"></label>
@@ -156,6 +157,11 @@ const ACC={
 const ME_KEY='kk_qr_me';
 function loadMe(){try{const v=JSON.parse(localStorage.getItem(ME_KEY)||'null');if(v&&v.p){ACC.me={label:'ส่วนตัว',holder:v.name||'',ref:'',color:'#3d5a3a',p:v.p};return true}}catch(e){}delete ACC.me;return false}
 loadMe();
+// QR ออนไลน์: อัปโหลดแทนตัวที่ฝังได้ (เก็บในเครื่องนี้) ไม่นับยอด
+const ON_KEY='kk_qr_on',ON_DEF={...ACC.online};
+function loadOn(){try{const v=JSON.parse(localStorage.getItem(ON_KEY)||'null');if(v&&v.p){ACC.online={label:'ออนไลน์',holder:v.name||'',ref:'',color:'#1f6f8b',p:v.p,own:1};return true}}catch(e){}ACC.online={...ON_DEF};return false}
+loadOn();
+let setFor='me';
 let cur='online', amount='0', lastPayload='', lastAmt='';
 try{const s=localStorage.getItem('kk_qr_acc');if(ACC[s]||s==='me'||s==='shop')cur=s}catch(e){}
 
@@ -164,11 +170,11 @@ function parse(p){const out=[];let i=0;while(i+4<=p.length){const n=parseInt(p.s
 function tlv(id,v){return id+String(v.length).padStart(2,'0')+v}
 function withAmount(p,a){const f=parse(p).filter(x=>x[0]!=='54'&&x[0]!=='63');f.push(['54',a]);f.sort((x,y)=>+x[0]-+y[0]);const body=f.map(x=>tlv(x[0],x[1])).join('')+'6304';return body+crc16(body)}
 
-function showSetup(on){$('setup').classList.toggle('hide',!on);['display','quick','pad','btns'].forEach(id=>$(id).classList.toggle('hide',on));$('cancelSet').classList.toggle('hide',!ACC.me);$('setMsg').textContent='';if(on&&ACC.me)$('meName').value=ACC.me.holder}
+function showSetup(on){$('setup').classList.toggle('hide',!on);['display','quick','pad','btns'].forEach(id=>$(id).classList.toggle('hide',on));$('setTitle').textContent=setFor==='online'?'เปลี่ยน QR ออนไลน์':'ตั้งค่า QR ส่วนตัว';$('cancelSet').classList.toggle('hide',setFor==='me'&&!ACC.me);$('setMsg').textContent='';if(on){const A=setFor==='online'?ACC.online:ACC.me;$('meName').value=A?A.holder:''}}
 function setAcc(k){cur=k;try{localStorage.setItem('kk_qr_acc',k)}catch(e){}
   const b=document.body.classList;b.toggle('online',k==='online');b.toggle('me',k==='me');
   $('bShop').setAttribute('aria-pressed',k==='shop');$('bOn').setAttribute('aria-pressed',k==='online');$('bMe').setAttribute('aria-pressed',k==='me');
-  $('meTools').classList.toggle('hide',!(k==='me'&&ACC.me));$('shopBox').classList.toggle('hide',k!=='shop');
+  $('meTools').classList.toggle('hide',!(k==='me'&&ACC.me));$('onTools').classList.toggle('hide',k!=='online');$('onResetW').classList.toggle('hide',!ACC.online.own);setFor=k==='online'?'online':'me';$('shopBox').classList.toggle('hide',k!=='shop');
   if(k==='me'&&!ACC.me){$('acct').textContent='ยังไม่ได้ตั้งค่า QR ส่วนตัวในเครื่องนี้';$('lab').textContent='';showSetup(true);return}
   showSetup(false);
   if(k==='shop'){renderShop();if(!ACC.shop){['display','quick','pad','btns'].forEach(id=>$(id).classList.add('hide'));$('acct').textContent='ยังไม่ได้เลือก QR หน้าร้าน';$('lab').textContent='';return}}
@@ -176,15 +182,18 @@ function setAcc(k){cur=k;try{localStorage.setItem('kk_qr_acc',k)}catch(e){}
   $('acct').textContent='เงินเข้าบัญชี'+A.label+(A.holder?': '+A.holder:'');$('lab').textContent='ยอดที่ต้องจ่าย (บาท) · บัญชี'+A.label}
 $('bShop').onclick=()=>setAcc('shop');
 $('bOn').onclick=()=>setAcc('online');$('bMe').onclick=()=>setAcc('me');
-$('meChange').onclick=()=>{showSetup(true);$('meTools').classList.add('hide')};
-$('cancelSet').onclick=()=>setAcc('me');
+$('meChange').onclick=()=>{setFor='me';showSetup(true);$('meTools').classList.add('hide')};
+$('onChange').onclick=()=>{setFor='online';showSetup(true);$('onTools').classList.add('hide')};
+$('cancelSet').onclick=()=>setAcc(setFor==='online'?'online':'me');
+let onArm=0;$('onReset').onclick=()=>{if(Date.now()-onArm>3000){onArm=Date.now();$('onReset').textContent='กดอีกครั้งเพื่อยืนยัน';setTimeout(()=>$('onReset').textContent='กลับไปใช้ QR เดิม',3000);return}
+  try{localStorage.removeItem(ON_KEY)}catch(e){}loadOn();$('onReset').textContent='กลับไปใช้ QR เดิม';setAcc('online')};
 let delArm=0;$('meDel').onclick=()=>{if(Date.now()-delArm>3000){delArm=Date.now();$('meDel').textContent='กดอีกครั้งเพื่อยืนยันลบ';setTimeout(()=>$('meDel').textContent='ลบออกจากเครื่องนี้',3000);return}
   try{localStorage.removeItem(ME_KEY)}catch(e){}loadMe();$('meDel').textContent='ลบออกจากเครื่องนี้';setAcc('me')};
 function saveMe(p){p=(p||'').trim();const t=(()=>{try{return parse(p)}catch(e){return null}})();
   if(!p.startsWith('000201')||!t||!t.length){$('setMsg').innerHTML='<span class="bad">ไม่ใช่ QR รับเงิน (Thai QR / พร้อมเพย์)</span>';return}
   if(crc16(p.slice(0,-4))!==p.slice(-4).toUpperCase()){$('setMsg').innerHTML='<span class="bad">อ่านรหัสได้ไม่ครบ ลองรูปที่ชัดกว่านี้</span>';return}
-  const v={p,name:$('meName').value.trim()};try{localStorage.setItem(ME_KEY,JSON.stringify(v))}catch(e){$('setMsg').innerHTML='<span class="bad">เครื่องนี้บันทึกไม่ได้ (โหมดส่วนตัวของเบราว์เซอร์?)</span>';return}
-  loadMe();setAcc('me')}
+  const v={p,name:$('meName').value.trim()},K=setFor==='online'?ON_KEY:ME_KEY;try{localStorage.setItem(K,JSON.stringify(v))}catch(e){$('setMsg').innerHTML='<span class="bad">เครื่องนี้บันทึกไม่ได้ (โหมดส่วนตัวของเบราว์เซอร์?)</span>';return}
+  if(setFor==='online'){loadOn();setAcc('online')}else{loadMe();setAcc('me')}}
 $('useRaw').onclick=()=>saveMe($('raw').value);
 $('file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;$('setMsg').textContent='กำลังอ่านรูป...';
   const img=new Image();img.onload=()=>{let code=null;for(const s of [1,0.6,0.35,1.5]){const w=Math.round(img.width*s),h=Math.round(img.height*s);if(w<100||w>4000)continue;const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(img,0,0,w,h);code=window.jsQR&&jsQR(x.getImageData(0,0,w,h).data,w,h);if(code)break}
