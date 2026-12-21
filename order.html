@@ -296,7 +296,7 @@ small.inote{display:inline-block;font-weight:500}
 /* ---------- ร้าน ---------- */
 .gate{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:30;padding:20px}
 .gcard{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:28px;max-width:420px;text-align:center;display:grid;gap:14px;justify-items:center}
-.sh{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:10px max(3vw,14px);padding-top:max(10px,env(safe-area-inset-top));background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:4}
+.sh{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px max(3vw,14px);padding-top:max(10px,env(safe-area-inset-top));background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:4}
 .sh h1{font-size:20px;display:flex;gap:10px;align-items:center;margin-right:auto}
 .sh nav{display:flex;gap:4px}
 .sh nav button{border-radius:999px;border-color:transparent;background:none}
@@ -314,6 +314,9 @@ small.inote{display:inline-block;font-weight:500}
 .oc.new{animation:flash 1s 3}
 @keyframes flash{50%{box-shadow:0 0 0 4px var(--gold)}}
 .oh{display:flex;align-items:center;gap:10px}
+.mflt{display:flex;align-items:center;gap:2px;min-height:48px;padding:0 2px 0 6px;max-width:140px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);font-size:16px;color:var(--mute)}
+.mflt select{min-height:44px;min-width:0;width:100%;border:0;background:none;font:inherit;font-size:15px;font-weight:600;color:var(--ink);padding:0 2px}
+.mflt.act{border-color:#1d4f91;background:#e6eefa}.mflt.act select{color:#1d4f91}
 .oh .qn{font-size:28px;color:var(--ink)}
 .qn .qd{font-size:.62em;opacity:.75;margin-right:1px}
 .qcard .qn{font-size:52px}.oh .qn{white-space:nowrap}
@@ -409,6 +412,8 @@ details.done summary{cursor:pointer;padding:10px 0;color:var(--mute)}
     <nav><button data-t="board" aria-pressed="true">ออเดอร์</button><button data-t="menu" aria-pressed="false">เมนูออนไลน์</button><button data-t="set" aria-pressed="false">QR ร้าน &amp; ตั้งค่า</button></nav>
     <button id="snd" data-on="false">แตะเพื่อเปิดเสียงเตือน</button>
     <button id="logout">ออก</button>
+    <label class="mflt" id="mfltw" hidden><select id="mflt" aria-label="ตัวกรองสินค้า">
+      <option value="all">ทั้งหมด</option><option value="on">ขายออนไลน์</option><option value="pre">สั่งล่วงหน้า</option><option value="both">เปิด 2 สถานะ</option><option value="off">ปิด 2 สถานะ</option></select></label>
   </header>
   <section id="t-board">
     <div class="note" id="sclosed" hidden></div>
@@ -1178,7 +1183,7 @@ function staffInit(){
 
   $('.sh nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;
     document.querySelectorAll('.sh nav button').forEach(x=>x.setAttribute('aria-pressed',x===b));
-    ['board','menu','set'].forEach(t=>$('#t-'+t).hidden=b.dataset.t!==t);if(b.dataset.t==='menu')renderMList()};
+    ['board','menu','set'].forEach(t=>$('#t-'+t).hidden=b.dataset.t!==t);$('#mfltw').hidden=b.dataset.t!=='menu';if(b.dataset.t==='menu')renderMList()};
 
   const ago=t=>{const m=Math.floor((Date.now()-t)/60000);return m<1?'เมื่อกี้':m+' นาที'};
   /* รับเงินสดได้เฉพาะบิลที่มีอาหารตามสั่ง (เหมือนฝั่งลูกค้า) */
@@ -1356,9 +1361,18 @@ function staffInit(){
     updateDoc(ref,{pick:t,pickShop:true,status:'paid',acceptedAt:Date.now(),by:S.email}).then(()=>toast('ส่งยอด QR คิว '+qno(o)+' · นัดรับ '+t+' น. แล้ว')).catch(fail)};
 
   /* รูปและคำอธิบายเมนู */
+  /* ตัวกรองหน้าเมนูออนไลน์ */
+  const onSt=p=>p.online!==false&&p.stock!==0;
+  const preSt=p=>preOn(S.info)&&!isFood(p)&&p.preOk!==false&&(!Array.isArray(S.info&&S.info.cats)||S.info.cats.includes(p.cat||'อื่นๆ'));
+  const MF={all:()=>true,on:onSt,pre:preSt,both:p=>onSt(p)&&preSt(p),off:p=>!onSt(p)&&!preSt(p)};
+  let MFV='all';$('#mflt').onchange=()=>{MFV=$('#mflt').value;renderMList();scrollTo(0,0)};
   function renderMList(){
-    $('#mlist').innerHTML=S.prods.length?S.prods.map(p=>`<div class="mrow${p.online===false||p.stock===0?' off':''}"><div class="mimg">${p.img?`<img src="${esc(p.img)}" alt="" loading="lazy">`:`<span>${esc((String(p.name).replace(/^[เแโใไ\s]+/,'')[0]||'•'))}</span>`}</div>
-      <div class="t"><b>${esc(p.name)}</b> <span class="mute">${baht(p.price)}</span>${p.stock===0?' <em class="tagx">หมด</em>':''}<br><small class="mute">${p.desc?esc(p.desc):'ยังไม่มีคำอธิบาย'}</small>${Array.isArray(p.opts)&&p.opts.length?`<br><small class="optl">ตัวเลือก: ${p.opts.map(g=>esc(g.n)).join(' / ')}</small>`:''}${isFood(p)?'<br><small class="optl">อาหารตามสั่ง · ลูกค้าเลือกเวลารับเอง</small>':''}</div><div class="mact"><label class="sw pre on" title="เปิดขายออนไลน์">${preOn(S.info)?'<small>ขายออนไลน์</small>':''}<input type="checkbox" data-on="${esc(p.id)}"${p.online!==false&&p.stock!==0?' checked':''} aria-label="เปิดขายออนไลน์ ${esc(p.name)}"></label>${preOn(S.info)?(()=>{const cOn=!Array.isArray(S.info&&S.info.cats)||S.info.cats.includes(p.cat||'อื่นๆ'),dis=isFood(p)||!cOn;return `<label class="sw pre" title="สั่งล่วงหน้าได้"><small>${isFood(p)?'วันนี้เท่านั้น':!cOn?'หมวดปิดอยู่':'สั่งล่วงหน้า'}</small><input type="checkbox" data-pre="${esc(p.id)}"${!dis&&p.preOk!==false?' checked':''}${dis?' disabled':''} aria-label="สั่งล่วงหน้าได้ ${esc(p.name)}"></label>`})():''}<button data-p="${esc(p.id)}">แก้ไข</button></div></div>`).join(''):'<p class="empty">ยังไม่มีสินค้า เพิ่มสินค้าในระบบ POS ก่อน</p>';
+    {const sel=$('#mflt');[...sel.options].forEach(o=>{const n=S.prods.filter(MF[o.value]).length;o.textContent=o.textContent.replace(/ \(\d+\)$/,'')+' ('+n+')'});
+     sel.querySelector('option[value=pre]').hidden=sel.querySelector('option[value=both]').hidden=!preOn(S.info);if(!preOn(S.info)&&(MFV==='pre'||MFV==='both')){MFV='all';sel.value='all'}
+     $('#mfltw').classList.toggle('act',MFV!=='all')}
+    const LST=S.prods.filter(MF[MFV]);
+    $('#mlist').innerHTML=LST.length?LST.map(p=>`<div class="mrow${p.online===false||p.stock===0?' off':''}"><div class="mimg">${p.img?`<img src="${esc(p.img)}" alt="" loading="lazy">`:`<span>${esc((String(p.name).replace(/^[เแโใไ\s]+/,'')[0]||'•'))}</span>`}</div>
+      <div class="t"><b>${esc(p.name)}</b> <span class="mute">${baht(p.price)}</span>${p.stock===0?' <em class="tagx">หมด</em>':''}<br><small class="mute">${p.desc?esc(p.desc):'ยังไม่มีคำอธิบาย'}</small>${Array.isArray(p.opts)&&p.opts.length?`<br><small class="optl">ตัวเลือก: ${p.opts.map(g=>esc(g.n)).join(' / ')}</small>`:''}${isFood(p)?'<br><small class="optl">อาหารตามสั่ง · ลูกค้าเลือกเวลารับเอง</small>':''}</div><div class="mact"><label class="sw pre on" title="เปิดขายออนไลน์">${preOn(S.info)?'<small>ขายออนไลน์</small>':''}<input type="checkbox" data-on="${esc(p.id)}"${p.online!==false&&p.stock!==0?' checked':''} aria-label="เปิดขายออนไลน์ ${esc(p.name)}"></label>${preOn(S.info)?(()=>{const cOn=!Array.isArray(S.info&&S.info.cats)||S.info.cats.includes(p.cat||'อื่นๆ'),dis=isFood(p)||!cOn;return `<label class="sw pre" title="สั่งล่วงหน้าได้"><small>${isFood(p)?'วันนี้เท่านั้น':!cOn?'หมวดปิดอยู่':'สั่งล่วงหน้า'}</small><input type="checkbox" data-pre="${esc(p.id)}"${!dis&&p.preOk!==false?' checked':''}${dis?' disabled':''} aria-label="สั่งล่วงหน้าได้ ${esc(p.name)}"></label>`})():''}<button data-p="${esc(p.id)}">แก้ไข</button></div></div>`).join(''):S.prods.length?'<p class="empty">ไม่มีสินค้าตามตัวกรองนี้</p>':'<p class="empty">ยังไม่มีสินค้า เพิ่มสินค้าในระบบ POS ก่อน</p>';
   }
   let pe=null;
   $('#mlist').onchange=e=>{const q=e.target.closest('input[data-pre]');if(q){const p=S.prods.find(x=>x.id===q.dataset.pre);
