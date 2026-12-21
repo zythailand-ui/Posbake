@@ -827,7 +827,7 @@ function setQrMode(on){qrMode=on;$('#dpay .pdlg').classList.toggle('qr',on);
   if(on){const a=total().toFixed(2);curQR=activeQR();const pl=qrPayload(a,curQR.p);drawQR($('#pqc'),pl,600);$('#pqname').textContent='รับเงินเข้า: '+curQR.name;
     cdSend({t:'show',p:pl,name:curQR.name,amt:a},0);$('#qrok').focus()}
   else cdCash(0)}
-const qrLbl=s=>s.method==='cash'?'เงินสด':(s.qr&&s.qr.name?'โอน · '+s.qr.name:'โอน (ก่อนแยก QR)');
+const qrLbl=s=>s.method==='cash'?'เงินสด':(s.qr&&s.qr.name?'โอน · '+s.qr.name:s.src==='order'?'โอน · MobileOrder':'โอน (ก่อนแยก QR)');
 /* อัปโหลด/เลือก QR ย้ายไปทำในแอพ qrgen แล้ว หน้านี้แค่บอกว่าใช้ตัวไหนอยู่ */
 function renderQSlots(){const n=$('#qnote');if(!n)return;const act=activeQR();
   n.textContent=act.i<0?'ตอนนี้ใช้ QR K SHOP หน้าร้านตัวเดิมที่ฝังในแอป':'ตอนนี้รับเงินเข้า: '+act.name+(qrRef(act.p)?' ('+qrRef(act.p)+')':'')}
