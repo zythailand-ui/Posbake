@@ -680,13 +680,13 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const baht=n=>'฿'+(+n||0).toLocaleString('th-TH',{maximumFractionDigits:2});
 const pad=n=>String(n).padStart(2,'0');
-/* วันทำการเปลี่ยนตอน 06:00 (ร้านเปิดเลยเที่ยงคืนได้ คิวไม่รีเซ็ตกลางดึก) */
-const dayKey=t=>{const d=new Date(t-6*3600e3);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+/* วันใหม่เริ่มตอนเที่ยงคืน */
+const dayKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const fmtTel=t=>{t=String(t||'').replace(/\D/g,'');return esc(t.length===10?t.slice(0,3)+'-'+t.slice(3,6)+'-'+t.slice(6):t.length===9?t.slice(0,2)+'-'+t.slice(2,5)+'-'+t.slice(5):t)};
 const lineUrl=v=>{v=String(v||'').trim();if(!v)return '';if(/^https?:\/\/(line\.me|lin\.ee|page\.line\.me)\//i.test(v))return v;v=v.replace(/\s/g,'');if(!/^@?[\w.\-]{3,30}$/.test(v))return '';return 'https://line.me/R/ti/p/'+encodeURIComponent(v.startsWith('@')?v:'@'+v)};
 const toMin=v=>{const m=/^(\d{1,2}):(\d{2})$/.exec(String(v||''));return m?+m[1]*60+ +m[2]:null};
 const fmtMin=m=>{m=((m%1440)+1440)%1440;return pad(Math.floor(m/60))+':'+pad(m%60)};
-const relMin=m=>m==null?null:(m<360?m+1440:m);/* 00:00–05:59 นับเป็นต่อจากเมื่อคืน */
+const relMin=m=>m==null?null:m;/* นาทีนับจากเที่ยงคืน */
 /* แจ้งเตือนเข้ามือถือร้านผ่านแอพ ntfy (เด้งได้แม้ปิดแอพ/ดู YouTube อยู่) */
 const ntfyOk=t=>/^[A-Za-z0-9_-]{8,64}$/.test(String(t||''));
 let ntfyErr='';
@@ -697,7 +697,7 @@ async function ntfyPush(info,title,msg,prio=4,tags=[]){if(!info||info.ntfyOn===f
   const body=JSON.stringify({app:'kruakham',title,message:msg,priority:prio,click:location.origin+location.pathname});
   try{const r=await fetch(relay,{method:'POST',body});const x=(await r.text()).trim();if(x==='ok')return true;ntfyErr=x.slice(0,80)||('HTTP '+r.status);return false}
   catch(e){try{await fetch(relay,{method:'POST',mode:'no-cors',body});ntfyErr='sent';return true}catch(e2){ntfyErr=(e2&&e2.message)||String(e2);return false}}}
-/* สั่งล่วงหน้า: วันที่เป็นข้อความ YYYY-MM-DD (วันทำการเปลี่ยน 06:00 เหมือน dayKey) */
+/* สั่งล่วงหน้า: วันที่เป็นข้อความ YYYY-MM-DD (วันใหม่เริ่มเที่ยงคืน เหมือน dayKey) */
 const kDate=k=>{const[y,m,d]=String(k).split('-').map(Number);return new Date(y,m-1,d,12)};
 const thDate=k=>kDate(k).toLocaleDateString('th-TH',{weekday:'short',day:'numeric',month:'short'});
 const thDateL=k=>kDate(k).toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'long'});
@@ -721,8 +721,8 @@ const hrsOf=()=>({o:null,c:null,on:false});
 const nowMin=()=>{const d=new Date();return relMin(d.getHours()*60+d.getMinutes())};
 const inHours=info=>{const h=hrsOf(info);if(!h.on)return true;const n=nowMin();return n>=h.o&&n<h.c};
 const hrsTxt=info=>{const h=hrsOf(info);return h.on?fmtMin(h.o)+'–'+fmtMin(h.c)+' น.':''};
-function pickSlots(info){const lead=Math.max(0,+((info||{}).lead??30)||0),h=hrsOf(info),now=nowMin();let last=relMin(toMin((info||{}).lastPick)??20*60);if(h.on)last=Math.min(last,h.c);
-  let st=Math.ceil((now+lead)/15)*15;if(h.on)st=Math.max(st,Math.ceil(h.o/15)*15);const out=[];for(let m=st;m<=last&&m<30*60;m+=15)out.push(fmtMin(m));return out}
+function pickSlots(info){const lead=Math.max(0,+((info||{}).lead??30)||0),h=hrsOf(info),now=nowMin();let last=toMin((info||{}).lastPick)??20*60;if(last===0)last=1440;/* 00:00 = ถึงเที่ยงคืน */if(h.on)last=Math.min(last,h.c);
+  let st=Math.max(6*60,Math.ceil((now+lead)/15)*15);/* เวลารับเร็วสุด 06:00 */if(h.on)st=Math.max(st,Math.ceil(h.o/15)*15);const out=[];for(let m=st;m<=last&&m<24*60;m+=15)out.push(fmtMin(m));return out}
 function shrinkImg(file,max=1000,limit=450000){return new Promise((res,rej)=>{const url=URL.createObjectURL(file),im=new Image();
   im.onload=()=>{const w=im.naturalWidth,h=im.naturalHeight;let sc=Math.min(1,max/Math.max(w,h)),q=0.7,out='';
     for(let k=0;k<6;k++){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*sc));c.height=Math.max(1,Math.round(h*sc));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);if(out.length<limit)break;sc*=0.75;q=Math.max(0.4,q-0.1)}
@@ -799,7 +799,7 @@ function custInit(shop){
   /* สั่งล่วงหน้าได้แม้ปิดรับออเดอร์วันนี้ */
   const canPre=()=>!!C.info&&preOn(C.info)&&ppValid(C.info.pp,C.info.ppType)&&preDates(C.info).length>0;
   const canOrder=()=>C.mode==='pre'?canPre():isOpen();
-  let lastOpen=null;setInterval(()=>{if(!C.info)return;const o=isOpen();if(lastOpen!==null&&o!==lastOpen)renderMenu();lastOpen=o},30000);
+  let lastOpen=null,lastDay=dayKey(Date.now());setInterval(()=>{if(!C.info)return;const o=isOpen(),d=dayKey(Date.now());if((lastOpen!==null&&o!==lastOpen)||d!==lastDay)renderMenu();lastOpen=o;lastDay=d},30000);
   /* ตะกร้า: แต่ละบรรทัด = สินค้า + ตัวเลือกที่เลือก (เช่น หมูกรอบ · พิเศษ · เพิ่มไข่ดาว) */
   const optsOf=p=>Array.isArray(p&&p.opts)?p.opts.filter(g=>g&&g.n&&Array.isArray(g.ch)&&g.ch.length):[];
   const lineInfo=(k,L)=>{const p=C.prods.find(x=>x.id===L.id);if(!p)return null;const gs=optsOf(p);let extra=0;const picks=[];
@@ -1356,7 +1356,7 @@ function staffInit(){
   /* ร้านตั้งเวลารับ (สินค้าที่ไม่ใช่อาหารตามสั่ง) */
   let TP=null;
   function openTPick(o,ref){const now=nowMin(),st=Math.ceil((now+1)/5)*5,out=[],fut=!!o.pre&&o.pre>S.day;
-    if(fut){const last=Math.max(9*60,relMin(toMin((S.info||{}).lastPick)??20*60));for(let m=7*60;m<=last&&m<30*60;m+=30)out.push(m)}
+    if(fut){const last=Math.max(9*60,(toMin((S.info||{}).lastPick)??20*60)||1440);for(let m=7*60;m<=last&&m<24*60;m+=30)out.push(m)}
     else for(let m=st;m<=st+180&&m<30*60;m+=20)out.push(m);
     TP={o,ref,t:''};$('#tptitle').textContent='ตั้งเวลารับ คิว '+qno(o)+' · '+baht(o.total);$('#tperr').hidden=true;
     if(fut)$('#tptitle').textContent='ตั้งเวลารับ คิว '+qno(o)+' · รับวัน'+thDate(o.pre);
