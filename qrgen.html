@@ -26,6 +26,81 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 </head>
 <body>
 <style>
+#lock{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+#lock.gone{display:none}
+#lock .lc{width:100%;max-width:440px;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:28px 22px 24px;text-align:center}
+#lock .ic{width:56px;height:56px;margin:0 auto 10px;border-radius:16px;background:#fff3e4;color:var(--brand);display:flex;align-items:center;justify-content:center}
+#lock h2{font:700 21px/1.35 Prompt,sans-serif;margin:0 0 4px;color:var(--ink)}
+#lock .sub{color:var(--mut);font-size:15px;margin:0 0 18px;min-height:1.5em}
+#lock .sub.bad{color:#c0392b;font-weight:600}
+#ldots{display:flex;justify-content:center;gap:14px;margin:0 0 22px}
+#ldots i{width:18px;height:18px;border-radius:50%;border:2.5px solid var(--brand);transition:background .1s}
+#ldots i.f{background:var(--brand)}
+#ldots.shake{animation:lsh .4s}
+@keyframes lsh{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+#lpad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:330px;margin:0 auto}
+#lpad button{min-height:64px;border-radius:18px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:700 28px Prompt,sans-serif;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#lpad button:active{background:#f3e3d0}
+#lpad button.fn{font:600 16px Sarabun,sans-serif;color:var(--mut)}
+#lpad button:disabled{opacity:.45}
+#lforgot{margin-top:16px;background:none;border:0;color:var(--mut);text-decoration:underline;font:15px Sarabun,sans-serif;min-height:44px}
+</style>
+<div id="lock" role="dialog" aria-modal="true" aria-labelledby="ltitle">
+  <div class="lc">
+    <div class="ic" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+    <h2 id="ltitle">กรอก PIN 6 หลักเพื่อเข้าแอพ</h2>
+    <p class="sub" id="lsub" aria-live="polite">เพื่อความปลอดภัยของ QR รับเงินและยอดเงิน</p>
+    <div id="ldots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div id="lpad">
+      <button data-p="1">1</button><button data-p="2">2</button><button data-p="3">3</button>
+      <button data-p="4">4</button><button data-p="5">5</button><button data-p="6">6</button>
+      <button data-p="7">7</button><button data-p="8">8</button><button data-p="9">9</button>
+      <button class="fn" data-p="back">← กลับ</button><button data-p="0">0</button><button class="fn" data-p="del" aria-label="ลบ">⌫ ลบ</button>
+    </div>
+    <button id="lforgot">ลืม PIN?</button>
+  </div>
+</div>
+<script>
+/* ล็อกหน้า qrgen ด้วย PIN 6 หลัก (ตั้งครั้งแรกในเครื่องนี้ เก็บเป็นค่าแฮช ไม่เก็บตัวเลขจริง) */
+(()=>{const $=id=>document.getElementById(id),K='kk_pin',AWAY=5*60*1000;
+  let mode,buf='',first='',fails=0,waitUntil=0,hiddenAt=0;
+  const read=()=>{try{return JSON.parse(localStorage.getItem(K)||'null')}catch(e){return null}};
+  async function hash(pin,salt){const t=salt+':'+pin;
+    if(window.crypto&&crypto.subtle){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+    let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return 'f'+(h>>>0).toString(16)}
+  function ui(title,sub,bad){$('ltitle').textContent=title;const s=$('lsub');s.textContent=sub;s.classList.toggle('bad',!!bad)}
+  function dots(){[...$('ldots').children].forEach((d,i)=>d.classList.toggle('f',i<buf.length))}
+  function shake(){const d=$('ldots');d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake');try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}}
+  function setMode(m){mode=m;buf='';dots();$('lforgot').style.display=m==='unlock'?'':'none';
+    if(m==='unlock')ui('กรอก PIN 6 หลักเพื่อเข้าแอพ','เพื่อความปลอดภัยของ QR รับเงินและยอดเงิน');
+    if(m==='set1')ui('ตั้งรหัส PIN 6 หลัก','ใช้ทุกครั้งที่เปิดแอพนี้ในเครื่องนี้');
+    if(m==='set2')ui('กรอก PIN อีกครั้งเพื่อยืนยัน','ใส่ 6 หลักเดิมให้ตรงกัน')}
+  function lock(){$('lock').classList.remove('gone');document.body.style.overflow='hidden';setMode(read()?'unlock':'set1')}
+  function unlock(){$('lock').classList.add('gone');document.body.style.overflow='';fails=0;buf=''}
+  async function done(){const pin=buf;
+    if(mode==='set1'){first=pin;setMode('set2');return}
+    if(mode==='set2'){if(pin!==first){shake();setMode('set1');ui('ตั้งรหัส PIN 6 หลัก','PIN 2 ครั้งไม่ตรงกัน ลองตั้งใหม่',true);return}
+      const salt=Math.random().toString(36).slice(2);try{localStorage.setItem(K,JSON.stringify({s:salt,h:await hash(pin,salt)}))}catch(e){}unlock();return}
+    const v=read();if(v&&await hash(pin,v.s)===v.h){unlock();return}
+    fails++;shake();buf='';dots();
+    if(fails>=5){waitUntil=Date.now()+30000;fails=0;tick()}else ui($('ltitle').textContent,'PIN ไม่ถูกต้อง (เหลืออีก '+(5-fails)+' ครั้ง)',true)}
+  function tick(){const left=Math.ceil((waitUntil-Date.now())/1000);const bs=$('lpad').querySelectorAll('button');
+    if(left>0){bs.forEach(b=>b.disabled=true);ui('กรอก PIN 6 หลักเพื่อเข้าแอพ','ใส่ผิดหลายครั้ง รออีก '+left+' วินาที',true);setTimeout(tick,500)}
+    else{bs.forEach(b=>b.disabled=false);setMode(mode)}}
+  function press(k){if(Date.now()<waitUntil)return;
+    if(k==='del'){buf=buf.slice(0,-1);dots();return}
+    if(k==='back'){if(mode==='set2'){setMode('set1');return}if(buf){buf='';dots();return}if(history.length>1)history.back();return}
+    if(buf.length>=6)return;buf+=k;dots();if(buf.length===6)setTimeout(done,120)}
+  $('lpad').addEventListener('click',e=>{const b=e.target.closest('button');if(b)press(b.dataset.p)});
+  addEventListener('keydown',e=>{if($('lock').classList.contains('gone'))return;if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('del')});
+  $('lforgot').onclick=()=>{if(!confirm('ลืม PIN: จะลบ PIN และ QR ออนไลน์/ส่วนตัวที่อัปโหลดไว้ในเครื่องนี้ แล้วตั้ง PIN ใหม่\n(QR หน้าร้าน 3 ช่องไม่หาย)'))return;
+    ['kk_pin','kk_qr_me','kk_qr_on'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});location.reload()};
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>AWAY&&read())lock()});
+  window.KKlock={lock,change:()=>{try{localStorage.removeItem(K)}catch(e){}lock()}};
+  lock();
+})();
+</script>
+<style>
 header{background:var(--brand);color:#fff;padding:18px 16px 20px;transition:background .2s}
 body.online header{background:var(--on)}
 header .in{max-width:520px;margin:0 auto}
@@ -141,6 +216,7 @@ body.online .acts .p{background:var(--on)}
   </div>
 </section>
 <p class="mut" style="font-size:13px;margin-top:18px">ใช้ครั้งแรก: ลองสแกนจ่าย 1 บาท บัญชีหน้าร้าน ออนไลน์ และส่วนตัว เพื่อเช็คว่าเงินเข้าถูกบัญชี</p>
+  <p class="mut" style="text-align:center;font-size:14px"><button class="lnk" onclick="KKlock.lock()">ล็อกแอพ</button> · <button class="lnk" onclick="KKlock.change()">เปลี่ยน PIN</button></p>
 </div>
 
 <style>
