@@ -520,7 +520,7 @@ function mockFirebase(){
      collection:(fs,...p)=>({col:J(p)}),doc:(a,...p)=>a.col!==undefined?{path:a.col+'/'+p[0],id:p[0]}:{path:J(p),id:p[p.length-1]},
      where:(f,op,v)=>({f,op,v}),query:(c,...w)=>({col:c.col,w}),increment:n=>({__inc:n}),arrayUnion:(...v)=>({__au:v}),arrayRemove:(...v)=>({__ar:v}),
      onSnapshot:(r,a,b)=>{const cb=typeof a==='function'?a:b,l={r,cb};L.add(l);setTimeout(()=>cb(snapOf(r)),0);return()=>L.delete(l)},
-     getDoc:async r=>snapOf(r),getDocs:async q=>snapOf(q),
+     getDoc:async r=>snapOf(r),getDocs:async q=>{const r=snapOf(q);window.__reads=(window.__reads||0)+r.docs.length;return r},
      setDoc:async(r,v,o)=>{apply(r.path,v,!!(o&&o.merge));fire()},updateDoc:async(r,v)=>{apply(r.path,v,true);fire()},deleteDoc:async r=>{D.delete(r.path);fire()},
      writeBatch:()=>{const ops=[];return{set:(r,v)=>ops.push(()=>apply(r.path,v,false)),update:(r,v)=>ops.push(()=>apply(r.path,v,true)),commit:async()=>{ops.forEach(f=>f());fire()}}}}
   ];
@@ -839,8 +839,8 @@ const qrLbl=s=>s.method==='cash'?'เงินสด':(s.qr&&s.qr.name?'โอ�
 /* ยอดสะสมของ QR ที่เลือก เทียบลิมิต 1,800,000 (นับตั้งแต่รีเซ็ตใน qrgen; ยังไม่เคยรีเซ็ต = ตั้งแต่ 21 ธ.ค. 2569) */
 const QLIMIT=1800000,QSTART=new Date(2026,11,21).getTime();let qresets=[0,0,0],qtotBusy=0;
 function loadQTot(){const t=$('#qtot');if(!t||!me)return;const act=activeQR(),since=Math.max(act.i>=0?+qresets[act.i]||0:0,QSTART),k=act.i+'|'+since,my=++qtotBusy;
-  getDocs(query(S(),where('ts','>=',since))).then(sn=>{if(my!==qtotBusy)return;
-    const sum=sn.docs.map(x=>x.data()).filter(x=>x&&x.method==='transfer'&&!x.void&&x.qr&&+x.qr.i===act.i).reduce((a,x)=>a+(+x.total||0),0);
+  bills(false).then(()=>{if(my!==qtotBusy)return;
+    const sum=bcList(since).filter(x=>x&&x.method==='transfer'&&!x.void&&x.qr&&+x.qr.i===act.i).reduce((a,x)=>a+(+x.total||0),0);
     const f=n=>n.toLocaleString('th-TH',{maximumFractionDigits:2}),pc=Math.min(100,sum/QLIMIT*100);
     t.innerHTML='฿'+f(sum)+' <small>/ '+f(QLIMIT)+'</small>';const b=$('#qbar');b.className='lim'+(pc>=100?' full':pc>=90?' warn':'');b.firstElementChild.style.width=pc+'%'})
   .catch(e=>{console.warn('qtot',e);if(my===qtotBusy)t.textContent=''})}
@@ -978,7 +978,7 @@ function dayList(d){
   hist={d,list:null};
   getDocs(query(S(),where('ts','>=',dayStart(d)),where('ts','<',dayStart(d)+864e5)))
     .then(sn=>{if(hist.d===d){hist.list=sn.docs.map(x=>x.data()).sort((a,b)=>b.ts-a.ts);renderHistory()}})
-    .catch(e=>{fail(e);if(hist.d===d){hist.list=[];renderHistory()}});
+    .catch(e=>{if(hist.d!==d)return;const ds=dayStart(d);hist.list=bcMem?bcList(ds).filter(x=>x.ts<ds+864e5).sort((a,b)=>b.ts-a.ts):[];if(!hist.list.length)fail(e);renderHistory()});
   return null;
 }
 function renderHistory(){
@@ -1013,7 +1013,7 @@ $('#bills').onclick=e=>{
   ask('ยกเลิกบิลนี้?','ยอด '+baht(s.total)+' จะไม่ถูกนับ และคืนสต็อกสินค้า',()=>{
     const bt=writeBatch(fs);bt.update(doc(S(),s.id),{void:true});
     s.items.forEach(l=>{const p=products.find(x=>x.id===l.id);if(p&&p.stock!=null)bt.update(doc(P(),p.id),{stock:increment(l.qty)})});
-    save(bt.commit());s.void=true;renderHistory()})};
+    save(bt.commit());s.void=true;if(bcMem&&bcMem.has(s.id)){bcMem.get(s.id).void=true;bcSave()}renderHistory()})};
 function csv(){
   const d=$('#day').value||curDay;
   const rows=[['วันที่','เวลา','เลขที่','รายการ','ส่วนลด','ยอด','ชำระ','สถานะ'],...curList().slice().reverse().map(s=>[d,hm(s.ts),billNo(s),s.items.map(l=>l.name+' x'+l.qty).join('; '),s.discount,s.total,qrLbl(s),s.void?'ยกเลิก':'ปกติ'])];
@@ -1022,6 +1022,30 @@ function csv(){
 $('#copycsv').onclick=()=>navigator.clipboard.writeText(csv().text).then(()=>toast('คัดลอก CSV แล้ว วางใน Excel หรือ Sheets ได้เลย'),()=>toast('คัดลอกไม่ได้บนเครื่องนี้'));
 $('#dlcsv').onclick=()=>{const {d,text}=csv(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+text],{type:'text/csv'}));a.download='ยอดขาย-'+d+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 
+/* ---------- เก็บบิลย้อนหลังไว้ในเครื่อง (IndexedDB) โหลดจาก Firestore เฉพาะบิลใหม่ ประหยัด Reads ----------
+   เก็บอย่างน้อย 30 วัน (และย้อนถึงวันเริ่มนับยอด QR) บิลที่เก่ากว่านั้นลบทิ้งเอง  ปุ่ม “รีเฟรช” ใน Dashboard = โหลดใหม่ทั้งหมด */
+const IDB={db:null,open(){return this.db||(this.db=new Promise((res,rej)=>{try{const r=indexedDB.open('posbills',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}))},
+  async get(k){const d=await this.open();return new Promise((res,rej)=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})},
+  async set(k,v){const d=await this.open();return new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}};
+let bcMem=null,bcShop=null,bcLast=0,bcFrom=0,bcT=0,bcP=null,bcAt=0;
+async function bcLoad(){if(bcMem&&bcShop===shop_id)return;const id=shop_id;let v=null;try{v=await IDB.get('b:'+id)}catch(e){}
+  if(bcMem&&bcShop===id)return;bcShop=id;bcMem=new Map(((v&&v.list)||[]).map(x=>[x.id,x]));bcLast=v?+v.last||0:0;bcFrom=v?+v.from||0:0}
+function bcSave(){if(!bcMem)return;clearTimeout(bcT);const id=bcShop;bcT=setTimeout(()=>{if(bcShop===id)IDB.set('b:'+id,{list:[...bcMem.values()],last:bcLast,from:bcFrom}).catch(()=>{})},1500)}
+function bcNeed(){const d30=dayStart(dayKey(Date.now()-29*864e5)),act=activeQR(),qs=Math.max(act.i>=0?+qresets[act.i]||0:0,QSTART);return Math.min(d30,qs)}
+async function bcSync(force){
+  await bcLoad();const need=bcNeed(),full=force||!bcLast||need<bcFrom;
+  const sn=await getDocs(query(S(),where('ts','>=',full?need:bcLast-10*60e3)));
+  if(full)bcMem=new Map();
+  sn.docs.forEach(x=>{const d=x.data();if(d&&d.id)bcMem.set(d.id,d)});
+  for(const[k,v]of bcMem)if(!(v.ts>=need))bcMem.delete(k);
+  bcLast=Date.now();bcFrom=need;bcSave();
+}
+/* เรียกซ้ำภายใน 1 นาที ใช้ผลเดิม ไม่โหลดซ้ำ */
+function bills(force){if(!force&&bcP&&Date.now()-bcAt<60000)return bcP;bcAt=Date.now();bcP=bcSync(force).catch(e=>{bcP=null;throw e});return bcP}
+/* บิลจากเครื่อง + บิลวันนี้แบบสด */
+function bcList(from){const m=new Map(bcMem||[]);todaySales.forEach(x=>m.set(x.id,x));return [...m.values()].filter(x=>x.ts>=from)}
+function bcPutToday(){if(!bcMem||bcShop!==shop_id)return;todaySales.forEach(x=>bcMem.set(x.id,x));bcSave()}
+
 /* ---------- DASHBOARD (ยอด 7 / 30 วันล่าสุด + สินค้าขายดี) ---------- */
 let dRange=7,dData=null,dBusy=false;
 function loadDash(force){
@@ -1029,7 +1053,7 @@ function loadDash(force){
   if(dData&&!force&&Date.now()-dData.at<60000){renderDash();return}
   if(dBusy)return;dBusy=true;$('#dkpis').innerHTML='<p class="empty" style="grid-column:1/-1">กำลังโหลด…</p>';
   const from=dayStart(dayKey(Date.now()-29*864e5));
-  getDocs(query(S(),where('ts','>=',from))).then(sn=>{dData={at:Date.now(),list:sn.docs.map(x=>x.data())};dBusy=false;renderDash()})
+  bills(!!force).then(()=>{dData={at:Date.now(),list:bcList(from)};dBusy=false;renderDash()})
     .catch(e=>{dBusy=false;fail(e);$('#dkpis').innerHTML='<p class="empty" style="grid-column:1/-1">โหลดไม่สำเร็จ</p>'});
 }
 function renderDash(){
@@ -1164,9 +1188,9 @@ async function saveOffline(auto){
     const sw=reg.active||reg.waiting||reg.installing;
     if(sw)await new Promise(res=>{const ch=new MessageChannel();ch.port1.onmessage=res;sw.postMessage({type:'precache'},[ch.port2]);setTimeout(res,10000)});
     try{await navigator.storage?.persist?.()}catch(e){}
-    const sn=await getDocs(query(S(),where('ts','>=',dayStart(dayKey(Date.now()-29*864e5)))));
+    await bills(false);const nB=bcList(dayStart(dayKey(Date.now()-29*864e5))).length;
     await getDoc(SH()).catch(()=>{});
-    localStorage.setItem('pos.offline',JSON.stringify({t:Date.now(),p:products.length,s:sn.docs.length,auto:!!auto}));
+    localStorage.setItem('pos.offline',JSON.stringify({t:Date.now(),p:products.length,s:nB,auto:!!auto}));
     renderOffline();if(!auto)toast('บันทึกไว้ใช้ออฟไลน์แล้ว');
   }catch(e){if(!auto){el.textContent='บันทึกไม่สำเร็จ: '+(e.message||e.code||e);el.dataset.s='err'}}
   b.disabled=false;offBusy=false;
@@ -1334,7 +1358,7 @@ function stopAll(){stops.forEach(f=>f());stops=[];stopToday&&stopToday();stopTod
 function subToday(){
   stopToday&&stopToday();curDay=dayKey(Date.now());
   stopToday=onSnapshot(query(S(),where('ts','>=',dayStart(curDay))),{includeMetadataChanges:true},sn=>{
-    pendS=sn.metadata.hasPendingWrites;todaySales=sn.docs.map(x=>x.data()).sort((a,b)=>b.ts-a.ts);
+    pendS=sn.metadata.hasPendingWrites;todaySales=sn.docs.map(x=>x.data()).sort((a,b)=>b.ts-a.ts);bcPutToday();
     if($('#v-history').classList.contains('on'))renderHistory();if($('#v-dash').classList.contains('on'))renderDash();updSync()},fail);
 }
 function listen(){
