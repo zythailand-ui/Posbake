@@ -52,6 +52,37 @@ h1,.num{font-family:Prompt,Sarabun,sans-serif}
 </section>
 
 <style>
+#cart{background:#fff;color:#4a2508;flex-direction:row;align-items:stretch;justify-content:stretch;padding:0;text-align:left}
+#cart .list{flex:1.45;display:flex;flex-direction:column;padding:3vmin 3vmin 3vmin 4vmin}
+#cart .lhd{font:600 clamp(14px,4vmin,30px) Sarabun,sans-serif;color:#8a6a55;padding-bottom:1vmin;border-bottom:2px solid #eadfd3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#items{flex:1;overflow:hidden;scroll-behavior:smooth}
+#items .it{display:flex;align-items:center;gap:2vmin;padding:1.6vmin 1.5vmin;border-bottom:1px solid #eadfd3;border-radius:1vmin;transition:background .6s}
+#items .it.new{background:#ffe9c9}
+#items .nm{flex:1;font:600 7vmin/1.25 Sarabun,sans-serif;white-space:nowrap;overflow:hidden}
+#items .nm.wrap{white-space:normal;overflow-wrap:anywhere}
+#items .q{flex:none;font:600 5.6vmin Prompt,sans-serif;color:#8a6a55;white-space:nowrap}
+#items .a{flex:none;min-width:17vmin;text-align:right;font:700 8vmin Prompt,sans-serif;white-space:nowrap}
+#cart .side{flex:1;background:#5a2e12;color:#fff;display:flex;flex-direction:column;align-items:center;padding:3.5vmin 3vmin 2.5vmin;gap:1vmin}
+#cart .tl{font:600 clamp(17px,6.25vmin,50px) Sarabun,sans-serif;opacity:.92;white-space:nowrap;max-width:100%;overflow:hidden}
+#ctot{font:700 23.75vmin/1.05 Prompt,sans-serif;white-space:nowrap;max-width:100%;overflow:hidden}
+#cart .tray2{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2vmin;width:100%}
+#cart .tlab2{background:var(--gold);color:#fff;text-shadow:-.06em -.06em 0 #000,.06em -.06em 0 #000,-.06em .06em 0 #000,.06em .06em 0 #000,0 -.07em 0 #000,0 .07em 0 #000,-.07em 0 0 #000,.07em 0 0 #000;font:700 6vmin Prompt,sans-serif;padding:1vmin 3.5vmin;border-radius:999px;white-space:nowrap;max-width:100%;overflow:hidden}
+#cart .arrow2{height:22vmin;width:auto;animation:bob 1.2s ease-in-out infinite}
+@media (orientation:portrait){#cart{flex-direction:column}#cart .side{flex:none}#cart .arrow2{height:14vmin}}
+</style>
+<section class="scr hide" id="cart">
+  <div class="list"><div class="lhd">ร้านขนมปังครัวคำอุ่น ยินดีให้บริการ</div><div id="items"></div></div>
+  <div class="side">
+    <div class="tl" id="ccnt">ยอดรวม</div>
+    <div id="ctot" class="num">฿0</div>
+    <div class="tray2">
+      <div class="tlab2" id="clab">ช่องวางธนบัตรและเหรียญ</div>
+      <svg class="arrow2" viewBox="0 0 100 100" aria-hidden="true"><path d="M35 6h30v44h24L50 94 11 50h24z" fill="#fff"/></svg>
+    </div>
+  </div>
+</section>
+
+<style>
 #pay{background:#fff;gap:1.2vmin}
 #pay .top{font:700 clamp(42px,10.5vmin,84px) Prompt,sans-serif;color:#111}
 #pay .hint{font:700 clamp(31px,6.7vmin,55px) Sarabun,sans-serif;color:#111}
@@ -120,7 +151,7 @@ function drawQR(canvas,text,px){const q=qrcode(0,'M');q.addData(text);q.make();c
 const money=a=>'฿ '+Number(a).toLocaleString('th-TH',{minimumFractionDigits:0,maximumFractionDigits:2});
 
 let idleT=0;
-function show(id){$('dot').style.opacity=id==='off'?'.15':'';$('hint').style.display=id==='off'?'none':'';['idle','pay','cash','off'].forEach(s=>$(s).classList.toggle('hide',s!==id))}
+function show(id){$('dot').style.opacity=id==='off'?'.15':'';$('hint').style.display=id==='off'?'none':'';['idle','cart','pay','cash','off'].forEach(s=>$(s).classList.toggle('hide',s!==id))}
 function idle(){clearTimeout(idleT);show('idle')}
 /* QR ที่ POS ส่งมาพร้อมยอดแล้ว (เลือกได้ 3 QR ในตั้งค่า POS) */
 function payP(p,name,amt){p=String(p||'');const v=parseFloat(amt);if(!/^000201/.test(p)||crc16(p.slice(0,-4))!==p.slice(-4).toUpperCase()||!(v>0))return;
@@ -139,7 +170,27 @@ function cash(amt,got,done,then){const v=parseFloat(amt);if(!(v>0)||v>9999999)re
   $('cTop').textContent=done?'ชำระเรียบร้อย ขอบคุณครับ/ค่ะ':'ชำระด้วยเงินสด';
   show('cash');clearTimeout(idleT);idleT=setTimeout(then==='off'?()=>show('off'):idle,then==='off'?7000:done?20000:IDLE_AFTER)}
 // รับคำสั่งจาก module ด้านล่าง (Firestore)
-window.__cdHandle=d=>{if(d.t==='show'&&d.p)payP(d.p,d.name,d.amt);else if(d.t==='show')pay(d.acc,d.amt);else if(d.t==='cash')cash(d.amt,d.got,d.done,d.then);else if(d.t==='clear')idle();else if(d.t==='off'){clearTimeout(idleT);show('off')}};
+/* รายการสินค้าที่ลูกค้าซื้อ (POS ส่ง {t:'cart',items:[{n,q,a}],amt,cnt}) */
+const escH=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let prevItems={},hlT=0,lastCart=null;
+function fit(el,maxPx,minPx){el.classList.remove('wrap');el.style.fontSize=maxPx+'px';let f=maxPx;while(el.scrollWidth>el.clientWidth+1&&f>minPx){f=Math.max(minPx,f*0.92);el.style.fontSize=f+'px'}if(el.scrollWidth>el.clientWidth+1)el.classList.add('wrap')}
+function cartScr(d,keepHl){lastCart=d;const items=Array.isArray(d.items)?d.items.slice(0,80):[];const v=parseFloat(d.amt)||0;
+  const vm=Math.min(innerWidth,innerHeight)/100;let changed=-1;const now={};
+  $('items').innerHTML=items.map((x,i)=>{const k=String(x.n),q=+x.q||0;now[k]=q;const isNew=!keepHl&&prevItems[k]!==q;if(isNew)changed=i;
+    return `<div class="it${isNew?' new':''}"><div class="nm">${escH(k)}</div><div class="q">×${q}</div><div class="a">${(+x.a||0).toLocaleString('th-TH',{maximumFractionDigits:2})}</div></div>`}).join('');
+  prevItems=now;
+  show('cart');
+  const base=(innerHeight>innerWidth?5.5:7)*vm;
+  $('items').querySelectorAll('.nm').forEach(el=>fit(el,base,base*0.5));
+  $('ccnt').textContent='ยอดรวม · '+(+d.cnt||items.reduce((a,x)=>a+(+x.q||0),0))+' ชิ้น';
+  const t=$('ctot');t.textContent='฿'+v.toLocaleString('th-TH',{maximumFractionDigits:2});
+  fit(t,23.75*vm,6*vm);fit($('ccnt'),6.25*vm,3*vm);fit($('clab'),6*vm,2.5*vm);
+  const box=$('items'),row=changed>=0?box.children[changed]:box.lastElementChild;
+  if(row){const top=row.offsetTop-box.offsetTop,bot=top+row.offsetHeight;if(bot>box.scrollTop+box.clientHeight)box.scrollTop=bot-box.clientHeight;else if(top<box.scrollTop)box.scrollTop=top}
+  clearTimeout(hlT);hlT=setTimeout(()=>box.querySelectorAll('.it.new').forEach(e=>e.classList.remove('new')),2500);
+  clearTimeout(idleT)}
+addEventListener('resize',()=>{if(lastCart&&!$('cart').classList.contains('hide'))cartScr(lastCart,true)});
+window.__cdHandle=d=>{if(d.t==='cart'){cartScr(d);return}if(d.t==='off'||d.t==='clear')prevItems={};if(d.t==='show'&&d.p)payP(d.p,d.name,d.amt);else if(d.t==='show')pay(d.acc,d.amt);else if(d.t==='cash')cash(d.amt,d.got,d.done,d.then);else if(d.t==='clear')idle();else if(d.t==='off'){clearTimeout(idleT);show('off')}};
 window.__cdDot=ok=>$('dot').classList.toggle('ok',ok);
 window.__cdNoShop=()=>{$('idle').querySelector('.sub').textContent='ยังไม่ได้ตั้งค่า: เปิดลิงก์จอลูกค้าจาก POS (ตั้งค่าใบเสร็จ → จอลูกค้า)'};
 let lock=null;
