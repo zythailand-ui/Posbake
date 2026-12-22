@@ -67,7 +67,7 @@ h1,.num{font-family:Prompt,Sarabun,sans-serif}
 #ctot{font:700 23.75vmin/1.05 Prompt,sans-serif;white-space:nowrap;max-width:100%;overflow:hidden}
 #cart .tray2{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2vmin;width:100%}
 #cart .tlab2{background:var(--gold);color:#fff;text-shadow:-.06em -.06em 0 #000,.06em -.06em 0 #000,-.06em .06em 0 #000,.06em .06em 0 #000,0 -.07em 0 #000,0 .07em 0 #000,-.07em 0 0 #000,.07em 0 0 #000;font:700 8.5vmin/1.2 Prompt,sans-serif;padding:1.2vmin 3vmin;border-radius:4vmin;white-space:nowrap;max-width:100%;overflow:hidden;text-align:center}
-#ctot .bt{font-size:.3em;vertical-align:.25em;margin-right:.08em}
+#ctot .bt{font-size:.3em;vertical-align:.25em;margin-left:.1em}
 #cart .arrow2{height:18vmin;width:auto;animation:bob 1.2s ease-in-out infinite}
 @media (orientation:portrait){#cart{flex-direction:column}#cart .side{flex:none}#cart .arrow2{height:14vmin}}
 </style>
@@ -184,7 +184,7 @@ function cartScr(d,keepHl){lastCart=d;const items=Array.isArray(d.items)?d.items
   const base=(innerHeight>innerWidth?5.5:7)*vm;
   $('items').querySelectorAll('.nm').forEach(el=>fit(el,base,base*0.5));
   $('ccnt').textContent='ยอดรวม · '+(+d.cnt||items.reduce((a,x)=>a+(+x.q||0),0))+' ชิ้น';
-  const t=$('ctot');t.innerHTML='<span class="bt">฿</span>'+v.toLocaleString('th-TH',{maximumFractionDigits:2});
+  const t=$('ctot');t.innerHTML=v.toLocaleString('th-TH',{maximumFractionDigits:2})+'<span class="bt">฿</span>';
   fit(t,23.75*vm,6*vm);fit($('ccnt'),6.25*vm,3*vm);fit($('clab'),8.5*vm,3*vm);
   const box=$('items'),row=changed>=0?box.children[changed]:box.lastElementChild;
   if(row){const top=row.offsetTop-box.offsetTop,bot=top+row.offsetHeight;if(bot>box.scrollTop+box.clientHeight)box.scrollTop=bot-box.clientHeight;else if(top<box.scrollTop)box.scrollTop=top}
