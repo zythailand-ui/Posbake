@@ -64,7 +64,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 /* ล็อกหน้า qrgen ด้วย PIN 6 หลัก (ตั้งครั้งแรกในเครื่องนี้ เก็บเป็นค่าแฮช ไม่เก็บตัวเลขจริง) */
 (()=>{const $=id=>document.getElementById(id),K='kk_pin',AWAY=5*60*1000;
   let mode,buf='',first='',fails=0,waitUntil=0,hiddenAt=0;
-  const read=()=>{try{return JSON.parse(localStorage.getItem(K)||'null')}catch(e){return null}};
+  const read=()=>{try{return JSON.parse(localStorage.getItem(K)||'null')}catch(e){return null}},hasPin=()=>{const v=read();return !!(v&&v.h)};
   async function hash(pin,salt){const t=salt+':'+pin;
     if(window.crypto&&crypto.subtle){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
     let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return 'f'+(h>>>0).toString(16)}
@@ -75,13 +75,13 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
     if(m==='unlock')ui('กรอก PIN 6 หลักเพื่อเข้าแอพ','เพื่อความปลอดภัยของ QR รับเงินและยอดเงิน');
     if(m==='set1')ui('ตั้งรหัส PIN 6 หลัก','ใช้ทุกครั้งที่เปิดแอพนี้ในเครื่องนี้');
     if(m==='set2')ui('กรอก PIN อีกครั้งเพื่อยืนยัน','ใส่ 6 หลักเดิมให้ตรงกัน')}
-  function lock(){$('lock').classList.remove('gone');document.body.style.overflow='hidden';setMode(read()?'unlock':'set1')}
+  function lock(){$('lock').classList.remove('gone');document.body.style.overflow='hidden';setMode(hasPin()?'unlock':'set1')}
   function unlock(){$('lock').classList.add('gone');document.body.style.overflow='';fails=0;buf=''}
   async function done(){const pin=buf;
     if(mode==='set1'){first=pin;setMode('set2');return}
     if(mode==='set2'){if(pin!==first){shake();setMode('set1');ui('ตั้งรหัส PIN 6 หลัก','PIN 2 ครั้งไม่ตรงกัน ลองตั้งใหม่',true);return}
-      const salt=Math.random().toString(36).slice(2);try{localStorage.setItem(K,JSON.stringify({s:salt,h:await hash(pin,salt)}))}catch(e){}unlock();return}
-    const v=read();if(v&&await hash(pin,v.s)===v.h){unlock();return}
+      const salt=Math.random().toString(36).slice(2),old=read()||{},em=old.e||String(window.__kkEmail||'').toLowerCase();try{localStorage.setItem(K,JSON.stringify({s:salt,h:await hash(pin,salt),...(em.includes('@')?{e:em}:{})}))}catch(e){}unlock();return}
+    const v=read();if(v&&v.h&&await hash(pin,v.s)===v.h){unlock();return}
     fails++;shake();buf='';dots();
     if(fails>=5){waitUntil=Date.now()+30000;fails=0;tick()}else ui($('ltitle').textContent,'PIN ไม่ถูกต้อง (เหลืออีก '+(5-fails)+' ครั้ง)',true)}
   function tick(){const left=Math.ceil((waitUntil-Date.now())/1000);const bs=$('lpad').querySelectorAll('button');
@@ -93,10 +93,17 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
     if(buf.length>=6)return;buf+=k;dots();if(buf.length===6)setTimeout(done,120)}
   $('lpad').addEventListener('click',e=>{const b=e.target.closest('button');if(b)press(b.dataset.p)});
   addEventListener('keydown',e=>{if($('lock').classList.contains('gone'))return;if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('del')});
-  $('lforgot').onclick=()=>{if(!confirm('ลืม PIN: จะลบ PIN และ QR ออนไลน์/ส่วนตัวที่อัปโหลดไว้ในเครื่องนี้ แล้วตั้ง PIN ใหม่\n(QR หน้าร้าน 3 ช่องไม่หาย)'))return;
-    ['kk_pin','kk_qr_me','kk_qr_on'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});location.reload()};
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>AWAY&&read())lock()});
-  window.KKlock={lock,change:()=>{try{localStorage.removeItem(K)}catch(e){}lock()}};
+  /* ลืม PIN: ต้องล็อกอิน Google บัญชีร้าน (บัญชีเดียวกับที่ผูกไว้ตอนตั้ง PIN) ก่อนตั้ง PIN ใหม่ ไม่ลบข้อมูลใดๆ */
+  $('lforgot').onclick=async()=>{const K2=window.KK;if(!K2||!K2.reauth){ui($('ltitle').textContent,'ระบบยังโหลดไม่เสร็จ ลองใหม่อีกครั้ง',true);return}
+    if(!navigator.onLine){ui($('ltitle').textContent,'ต้องต่อเน็ตเพื่อยืนยันตัวตนด้วยบัญชี Google ของร้าน',true);return}
+    ui($('ltitle').textContent,'กำลังเปิดหน้าล็อกอิน Google...');
+    let email='';try{email=String(await K2.reauth()||'').toLowerCase()}catch(e){ui($('ltitle').textContent,'ยังไม่ได้ยืนยันตัวตน กด "ลืม PIN?" อีกครั้ง',true);return}
+    const v=read()||{};if(v.e&&email!==v.e){ui($('ltitle').textContent,'บัญชีนี้ไม่ใช่บัญชีร้านที่ผูกกับ PIN ใช้บัญชีร้านเท่านั้น',true);return}
+    try{localStorage.setItem(K,JSON.stringify({e:email}))}catch(e){}setMode('set1');ui('ตั้งรหัส PIN ใหม่ 6 หลัก','ยืนยันตัวตนแล้ว ('+email+') ตั้ง PIN ใหม่ได้เลย')};
+  /* ผูกอีเมลบัญชีร้านกับ PIN เมื่อเข้าสู่ระบบ */
+  window.__kkBind=email=>{email=String(email||'').toLowerCase();if(!email||!email.includes('@'))return;const v=read();if(v&&!v.e){v.e=email;try{localStorage.setItem(K,JSON.stringify(v))}catch(e){}}};
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>AWAY&&hasPin())lock()});
+  window.KKlock={lock,change:()=>{const v=read();try{v&&v.e?localStorage.setItem(K,JSON.stringify({e:v.e})):localStorage.removeItem(K)}catch(e){}$('lock').classList.remove('gone');document.body.style.overflow='hidden';setMode('set1')}};
   lock();
 })();
 </script>
@@ -361,7 +368,7 @@ $('logout').onclick=()=>window.KK.logout&&window.KK.logout();
 window.KK={
   onResets(d){resets=[0,1,2].map(j=>+((d.r||[])[j])||0);renderSums()},
   onSales(list){sales=list;renderSums()},
-  onAuth(email){user=email;if(!email)sales=null;if(cur==='shop')setAcc('shop');else renderShop()},
+  onAuth(email){user=email;window.__kkEmail=email||'';if(email&&window.__kkBind)window.__kkBind(email);if(!email)sales=null;if(cur==='shop')setAcc('shop');else renderShop()},
   onPayqr(d){payqr={slots:[0,1,2].map(i=>(d.slots||[])[i]||null),active:+d.active||0,off:!!d.off,ts:d.ts||0};try{localStorage.setItem('kk_payqr',JSON.stringify(payqr))}catch(e){}
     applyPQ();if(cur==='shop')setAcc('shop');else renderShop()},
   err(m){if(/popup-closed|cancelled-popup/.test(m))m='ยังไม่ได้เข้าสู่ระบบ กดปุ่มอีกครั้ง';else if(/popup-blocked/.test(m))m='เบราว์เซอร์บล็อกหน้าต่างเข้าสู่ระบบ กดปุ่มอีกครั้ง';if(user===undefined)user=null;shopMsg(m,'bad');renderShop()}
@@ -427,7 +434,7 @@ const CFG={apiKey:"AIzaSyCzFtR7i3fMCom60MfMLyod52qEv8F5fGQ",authDomain:"posbake-
 const K=window.KK;
 if(!/(^|\.)github\.io$|\.web\.app$|\.firebaseapp\.com$/.test(location.hostname)){
   // หน้าตัวอย่าง: ไม่ต่อ Firebase จริง
-  K.login=()=>{K.onAuth('ตัวอย่าง@ร้าน');K.onSales(window.__demoSales||[])};K.logout=()=>K.onAuth(null);K.save=()=>Promise.resolve();K.saveReset=()=>Promise.resolve();K.onAuth(null);
+  K.reauth=()=>Promise.resolve(window.__demoReauth||'demo@shop.com');K.login=()=>{K.onAuth('demo@shop.com');K.onSales(window.__demoSales||[])};K.logout=()=>K.onAuth(null);K.save=()=>Promise.resolve();K.saveReset=()=>Promise.resolve();K.onAuth(null);
 }else{
   const V='https://www.gstatic.com/firebasejs/10.14.1/';
   try{
@@ -440,6 +447,7 @@ if(!/(^|\.)github\.io$|\.web\.app$|\.firebaseapp\.com$/.test(location.hostname))
       stopS=onSnapshot(query(collection(fs,'users',sid,'sales'),where('ts','>=',from)),sn=>K.onSales(sn.docs.map(x=>x.data())),e=>K.err('อ่านยอดขายไม่ได้: '+(e.code||e.message)))};
     K.login=async()=>{if(!navigator.onLine)return K.err('ต้องต่อเน็ตเพื่อเข้าสู่ระบบ');try{await signInWithPopup(auth,prov)}catch(e){K.err(e.code||e.message)}};
     K.logout=()=>signOut(auth);
+    K.reauth=async()=>{const c=await signInWithPopup(auth,prov);return c.user.email||''};
     K.save=d=>ref?setDoc(ref,d):Promise.reject(new Error('ยังไม่ได้เข้าสู่ระบบ'));
     K.saveReset=r=>rref?setDoc(rref,{r,ts:Date.now()}):Promise.reject(new Error('ยังไม่ได้เข้าสู่ระบบ'));
     onAuthStateChanged(auth,async u=>{if(stop){stop();stop=null}if(stopR){stopR();stopR=null}if(stopS){stopS();stopS=null}qFrom=-1;ref=null;rref=null;
