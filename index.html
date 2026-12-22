@@ -814,7 +814,7 @@ function crc16(x){let c=0xFFFF;for(let i=0;i<x.length;i++){c^=x.charCodeAt(i)<<8
 /* ---------- QR รับเงินหน้าร้าน 3 ช่อง (settings/payqr) เลือกใช้ได้ทีละอัน ---------- */
 const PQ=()=>doc(fs,'users',shop_id,'settings','payqr');
 const PQR=()=>doc(fs,'users',shop_id,'settings','payqrreset');
-let payqr={slots:[null,null,null],active:0},curQR=null;
+let payqr={slots:[null,null,null],active:0,off:false},curQR=null;
 const qrTLV=p=>{const o=[];let i=0;while(i+4<=p.length){const n=parseInt(p.substr(i+2,2),10);if(isNaN(n))return null;o.push([p.substr(i,2),p.substr(i+4,n)]);i+=4+n}return i===p.length?o:null};
 const qrValid=p=>{p=String(p||'').trim();return /^000201/.test(p)&&!!qrTLV(p)&&crc16(p.slice(0,-4))===p.slice(-4).toUpperCase()};
 /* เลขอ้างอิงไว้ดูว่าเป็นบัญชีไหน: K SHOP = tag30/03, พร้อมเพย์ = tag29/01-03 */
@@ -845,7 +845,7 @@ function loadQTot(){const t=$('#qtot');if(!t||!me)return;const act=activeQR(),si
     t.innerHTML='฿'+f(sum)+' <small>/ '+f(QLIMIT)+'</small>';const b=$('#qbar');b.className='lim'+(pc>=100?' full':pc>=90?' warn':'');b.firstElementChild.style.width=pc+'%'})
   .catch(e=>{console.warn('qtot',e);if(my===qtotBusy)t.textContent=''})}
 function renderQSlots(){const n=$('#qnote');if(!n)return;const act=activeQR();
-  n.textContent=act.i<0?'ตอนนี้ใช้ QR K SHOP หน้าร้านตัวเดิมที่ฝังในแอป':'ตอนนี้รับเงินเข้า: '+act.name+(qrRef(act.p)?' ('+qrRef(act.p)+')':'');
+  n.textContent=(payqr.off?'ปิดรับเงินด้วย QR อยู่ · ':'')+(act.i<0?'ตอนนี้ใช้ QR K SHOP หน้าร้านตัวเดิมที่ฝังในแอป':'ตอนนี้รับเงินเข้า: '+act.name+(qrRef(act.p)?' ('+qrRef(act.p)+')':''));
   if($('#v-shop')&&$('#v-shop').classList.contains('on'))loadQTot()}
 /* ---------- PAY (เครื่องคิดเลข) ---------- */
 let entry='';
@@ -854,7 +854,7 @@ function showEntry(){$('#pclr').hidden=!entry;const[i,d]=entry.split('.');$('#re
 let pdExact=false; /* จ่ายด้วย QR ได้เฉพาะหลังแตะปุ่ม “พอดี” */
 function updChange(){
   const t=total(),r=recvVal(),c=$('#chg'),hd=$('.phead');c.className='pchg';
-  $('#pqrbtn').disabled=!(pdExact&&entry);
+  $('#pqrbtn').disabled=payqr.off||!(pdExact&&entry);
   hd.classList.toggle('ok',!!entry&&r>=t);hd.classList.toggle('bad',!!entry&&r<t);
   if(!entry){c.textContent='กรอกยอดรับเงิน หรือแตะยอดด้านขวา';$('#confirm').disabled=true;return}
   if(r>=t){c.textContent='เงินทอน '+baht(r-t);c.classList.add('ok');$('#confirm').disabled=false}
@@ -892,7 +892,10 @@ $('#dpay').addEventListener('keydown',e=>{
 });
 $('#confirm').onclick=()=>{try{doConfirm('cash')}catch(err){console.error(err);toast('ชำระเงินไม่สำเร็จ: '+(err&&err.message||err))}};
 $('#qrok').onclick=()=>{try{doConfirm('transfer')}catch(err){console.error(err);toast('ชำระเงินไม่สำเร็จ: '+(err&&err.message||err))}};
-$('#pqrbtn').onclick=()=>{if(!$('#pqrbtn').disabled)setQrMode(true)};
+$('#pqrbtn').onclick=()=>{if(!$('#pqrbtn').disabled&&!payqr.off)setQrMode(true)};
+/* เจ้าของร้านปิดรับ QR หน้าร้านได้จากแอพ qrgen: ปุ่มจ่ายด้วย QR จะกดไม่ได้ */
+function renderQrOff(){const b=$('#pqrbtn');if(!b)return;b.innerHTML=payqr.off?'ปิดรับ QR<br><small>ชั่วคราว</small>':'จ่ายด้วย QR<br><small>(โอน)</small>';
+  if(payqr.off){b.disabled=true;if(qrMode)setQrMode(false)}else if($('#dpay').open)updChange()}
 $('#pback').onclick=()=>setQrMode(false);
 function doConfirm(m){
   const t=total(),qr=m==='transfer',r=qr?t:recvVal();
@@ -1346,7 +1349,7 @@ function listen(){
   stops.push(onSnapshot(SH(),sn=>{shop={...DEF,...(sn.data()||{})};renderShop()},fail));
   devReady=false;stops.push(onSnapshot(DV(),sn=>{if(sn.metadata&&sn.metadata.fromCache&&!sn.exists())return;applyDev(sn.exists()?sn.data():null)},e=>console.warn('device settings',e)));
   stops.push(onSnapshot(MB(),sn=>{members=(sn.data()?.emails||[]).slice().sort();renderMembers()},()=>{}));
-  stops.push(onSnapshot(PQ(),sn=>{const d=sn.data()||{};payqr={slots:[0,1,2].map(i=>(d.slots||[])[i]||null),active:+d.active||0};renderQSlots()},e=>console.warn('payqr',e)));
+  stops.push(onSnapshot(PQ(),sn=>{const d=sn.data()||{};payqr={slots:[0,1,2].map(i=>(d.slots||[])[i]||null),active:+d.active||0,off:!!d.off};renderQSlots();renderQrOff()},e=>console.warn('payqr',e)));
   stops.push(onSnapshot(PQR(),sn=>{const d=sn.data()||{};qresets=[0,1,2].map(j=>+((d.r||[])[j])||0);renderQSlots()},()=>{}));
   subToday();
 }

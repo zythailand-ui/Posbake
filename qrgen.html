@@ -61,6 +61,10 @@ body.me header,body.me #display,body.me .seg button[aria-pressed=true],body.me .
 .lim{height:8px;border-radius:99px;background:#eadfd3;overflow:hidden;margin-top:4px}.lim i{display:block;height:100%;background:#2f8a3e;border-radius:99px}.lim.warn i{background:#d68a00}.lim.full i{background:#c0392b}
 .qsum .v b small{font:500 14px Sarabun,sans-serif;color:var(--mut)}
 #actSum{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:14px;color:var(--mut)}#actSum b{font:700 20px Prompt,sans-serif;color:var(--ink)}
+.qoff{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:#fff}
+.qoff .t{flex:1;font-size:15px}.qoff.off{border:2px solid #c0392b;background:#fdecea}.qoff.off .t{color:#c0392b;font-weight:600}
+.qoff button{min-height:44px;border-radius:12px;padding:0 14px;font-size:15px;font-weight:600;border:1px solid var(--line);background:var(--card);white-space:nowrap}
+.qoff.off button{background:#2f8a3e;color:#fff;border-color:#2f8a3e}
 .qsum button{background:transparent;border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 12px;font-size:14px;font-weight:600;color:#c0392b;white-space:nowrap}
 #shopBox summary{font-weight:600;cursor:pointer;min-height:44px;display:flex;align-items:center}
 .login{background:var(--brand);color:#fff;font-weight:600;width:100%}
@@ -88,6 +92,7 @@ body.online #display{background:var(--on)}
   <section class="setup hide" id="shopBox">
     <div class="mut" id="shopSt"></div>
     <div id="actSum" class="hide"></div>
+    <div class="qoff hide" id="qoff"><div class="t" id="qoffT"></div><button id="qoffB"></button></div>
     <button class="login hide" id="login">เข้าสู่ระบบด้วยบัญชี Google ของร้าน</button>
     <details id="mg" class="hide"><summary>อัปโหลด / เลือก QR หน้าร้าน (3 ช่อง)</summary>
       <div class="mut" style="margin-bottom:10px">QR ที่กด "ใช้ QR นี้" จะใช้ทั้งในแอพนี้ ในหน้าขาย POS และบนจอลูกค้า</div>
@@ -238,6 +243,8 @@ function renderShop(){
   st.textContent=user===undefined?'กำลังเชื่อมต่อระบบร้าน...':inn?(ACC.shop?'QR หน้าร้านที่ใช้อยู่: '+ACC.shop.holder:'ยังไม่ได้เลือก QR หน้าร้าน อัปโหลดรูป QR ในช่องด้านล่าง'):'เข้าสู่ระบบด้วยบัญชี Google ของร้าน (บัญชีเดียวกับ POS) เพื่ออัปโหลดและเลือก QR หน้าร้าน'+(ACC.shop?' · ตอนนี้สร้าง QR ได้จาก: '+ACC.shop.holder:'');
   $('login').classList.toggle('hide',user!==null);$('mg').classList.toggle('hide',!inn);$('whoRow').classList.toggle('hide',!inn);$('who').textContent=inn?user:'';
   if(inn&&!ACC.shop)$('mg').open=true;
+  const off=!!(payqr&&payqr.off),qo=$('qoff');qo.classList.toggle('hide',!inn);qo.classList.toggle('off',off);
+  $('qoffT').textContent=off?'ปิดรับ QR อยู่ · POS รับได้แค่เงินสด':'POS รับเงินด้วย QR หน้าร้าน: เปิดอยู่';$('qoffB').textContent=off?'เปิดรับ QR':'ปิดรับ QR';
   const sl=slotsOf(),act=ACC.shop?ACC.shop.i:-1;
   $('slots').innerHTML=sl.map((q,i)=>{const has=!!(q&&q.p),on=act===i;
     return `<div class="qslot${on?' on':''}"><div class="qh"><b>ช่อง ${i+1}</b>${on?'<span class="qtag">กำลังใช้</span>':''}</div>
@@ -272,13 +279,14 @@ $('slots').addEventListener('click',e=>{const u=e.target.closest('[data-use]'),d
     if(rstArm!==i||Date.now()-rstT>4000){rstArm=i;rstT=Date.now();rs.textContent='กดอีกครั้ง';setTimeout(()=>{if(rstArm===i&&Date.now()-rstT>=4000){rstArm=-1;rs.textContent='รีเซ็ตยอด'}},4100);return}
     rstArm=-1;rs.textContent='รีเซ็ตยอด';shopMsg('กำลังรีเซ็ต...');
     doReset(i).then(()=>shopMsg('รีเซ็ตยอดช่อง '+(i+1)+' แล้ว เริ่มนับใหม่จาก 0 (บิลในประวัติยังอยู่ครบ)','ok')).catch(e=>shopMsg('รีเซ็ตไม่สำเร็จ: '+(e.code||e.message||e),'bad'))}});
+$('qoffB').onclick=()=>{const off=!(payqr&&payqr.off);payqr={...(payqr||{}),slots:slotsOf(),active:+(payqr&&payqr.active)||0,off};saveQ(off?'ปิดรับ QR แล้ว ปุ่มจ่ายด้วย QR ใน POS จะกดไม่ได้':'เปิดรับ QR แล้ว POS ใช้จ่ายด้วย QR ได้ตามปกติ')};
 $('login').onclick=()=>{shopMsg('');window.KK.login?window.KK.login():shopMsg('ยังโหลดระบบล็อกอินไม่เสร็จ ลองอีกครั้ง','bad')};
 $('logout').onclick=()=>window.KK.logout&&window.KK.logout();
 window.KK={
   onResets(d){resets=[0,1,2].map(j=>+((d.r||[])[j])||0);renderSums()},
   onSales(list){sales=list;renderSums()},
   onAuth(email){user=email;if(!email)sales=null;if(cur==='shop')setAcc('shop');else renderShop()},
-  onPayqr(d){payqr={slots:[0,1,2].map(i=>(d.slots||[])[i]||null),active:+d.active||0,ts:d.ts||0};try{localStorage.setItem('kk_payqr',JSON.stringify(payqr))}catch(e){}
+  onPayqr(d){payqr={slots:[0,1,2].map(i=>(d.slots||[])[i]||null),active:+d.active||0,off:!!d.off,ts:d.ts||0};try{localStorage.setItem('kk_payqr',JSON.stringify(payqr))}catch(e){}
     applyPQ();if(cur==='shop')setAcc('shop');else renderShop()},
   err(m){if(/popup-closed|cancelled-popup/.test(m))m='ยังไม่ได้เข้าสู่ระบบ กดปุ่มอีกครั้ง';else if(/popup-blocked/.test(m))m='เบราว์เซอร์บล็อกหน้าต่างเข้าสู่ระบบ กดปุ่มอีกครั้ง';if(user===undefined)user=null;shopMsg(m,'bad');renderShop()}
 };
