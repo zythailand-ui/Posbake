@@ -38,7 +38,7 @@ header .in{max-width:1100px;margin:auto;display:flex;align-items:center;gap:12px
 header h1{font-size:22px;line-height:1.15;margin:0;flex:1}
 header small{display:block;font-size:13px;opacity:.85;font-weight:400}
 .logo{width:44px;height:44px;border-radius:12px;background:#fff;display:grid;place-items:center;flex:none}
-nav{position:fixed;inset:auto 0 0 0;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));z-index:20;padding-bottom:env(safe-area-inset-bottom)}
+nav{position:fixed;inset:auto 0 0 0;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));z-index:20;padding-bottom:env(safe-area-inset-bottom)}
 nav button{background:none;border-radius:0;min-height:64px;color:var(--mut);font-size:13px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 nav button svg{width:24px;height:24px}
 nav button.on{color:var(--pri2);background:var(--soft)}
@@ -311,7 +311,6 @@ input[data-np].npOn{border-color:var(--pri);box-shadow:0 0 0 3px #9cc7f2}
 
 <nav>
  <button data-v="list" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>ใบสั่งซื้อ</button>
- <button data-v="form"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>สร้างใหม่</button>
  <button data-v="recv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M8 14l3 3 5-6"/></svg>รับเข้า</button>
  <button data-v="sup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v8h14v-8"/><path d="M10 20v-5h4v5"/></svg>ร้านค้า</button>
 </nav>
