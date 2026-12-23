@@ -418,88 +418,6 @@ details.done summary{cursor:pointer;padding:10px 0;color:var(--mute)}
   <button id="cclose">เลือกสินค้าเพิ่ม</button>
 </div></dialog>
 
-<style>
-#lock{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
-#lock.gone{display:none}
-#lock .lc{width:100%;max-width:440px;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:28px 22px 24px;text-align:center}
-#lock .ic{width:56px;height:56px;margin:0 auto 10px;border-radius:16px;background:var(--acc2);color:var(--acc);display:flex;align-items:center;justify-content:center}
-#lock h2{font:700 21px/1.35 Prompt,sans-serif;margin:0 0 4px;color:var(--ink)}
-#lock .sub{color:var(--mute);font-size:15px;margin:0 0 18px;min-height:1.5em}
-#lock .sub.bad{color:#c0392b;font-weight:600}
-#ldots{display:flex;justify-content:center;gap:14px;margin:0 0 22px}
-#ldots i{width:18px;height:18px;border-radius:50%;border:2.5px solid var(--acc);transition:background .1s}
-#ldots i.f{background:var(--acc)}
-#ldots.shake{animation:lsh .4s}
-@keyframes lsh{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
-#lpad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:330px;margin:0 auto}
-#lpad button{min-height:64px;border-radius:18px;border:1px solid var(--line);background:var(--bg);font-family:Prompt,sans-serif;color:var(--ink);font:700 28px Prompt,sans-serif;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-#lpad button:active{background:var(--acc2)}
-#lpad button.fn{font:600 16px 'IBM Plex Sans Thai',sans-serif;color:var(--mute)}
-#lpad button:disabled{opacity:.45}
-#lforgot{margin-top:16px;background:none;border:0;color:var(--mute);text-decoration:underline;font:15px 'IBM Plex Sans Thai',sans-serif;min-height:44px}
-</style>
-<div id="lock" class="gone" role="dialog" aria-modal="true" aria-labelledby="ltitle">
-  <div class="lc">
-    <div class="ic" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
-    <h2 id="ltitle">กรอก PIN 6 หลักเพื่อเข้าหน้าร้าน</h2>
-    <p class="sub" id="lsub" aria-live="polite">เพื่อความปลอดภัยของออเดอร์และการตั้งค่าร้าน</p>
-    <div id="ldots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-    <div id="lpad">
-      <button data-p="1">1</button><button data-p="2">2</button><button data-p="3">3</button>
-      <button data-p="4">4</button><button data-p="5">5</button><button data-p="6">6</button>
-      <button data-p="7">7</button><button data-p="8">8</button><button data-p="9">9</button>
-      <button class="fn" data-p="back">← กลับ</button><button data-p="0">0</button><button class="fn" data-p="del" aria-label="ลบ">⌫ ลบ</button>
-    </div>
-    <button id="lforgot">ลืม PIN?</button>
-  </div>
-</div>
-<script>
-/* ล็อกหน้า qrgen ด้วย PIN 6 หลัก (ตั้งครั้งแรกในเครื่องนี้ เก็บเป็นค่าแฮช ไม่เก็บตัวเลขจริง) */
-(()=>{const $=id=>document.getElementById(id),K='kk_pin_ord',AWAY=5*60*1000;
-  let mode,buf='',first='',fails=0,waitUntil=0,hiddenAt=0;
-  const read=()=>{try{return JSON.parse(localStorage.getItem(K)||'null')}catch(e){return null}},hasPin=()=>{const v=read();return !!(v&&v.h)};
-  async function hash(pin,salt){const t=salt+':'+pin;
-    if(window.crypto&&crypto.subtle){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-    let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return 'f'+(h>>>0).toString(16)}
-  function ui(title,sub,bad){$('ltitle').textContent=title;const s=$('lsub');s.textContent=sub;s.classList.toggle('bad',!!bad)}
-  function dots(){[...$('ldots').children].forEach((d,i)=>d.classList.toggle('f',i<buf.length))}
-  function shake(){const d=$('ldots');d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake');try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}}
-  function setMode(m){mode=m;buf='';dots();$('lforgot').style.display=m==='unlock'?'':'none';
-    if(m==='unlock')ui('กรอก PIN 6 หลักเพื่อเข้าหน้าร้าน','เพื่อความปลอดภัยของออเดอร์และการตั้งค่าร้าน');
-    if(m==='set1')ui('ตั้งรหัส PIN 6 หลัก','ใช้ทุกครั้งที่เปิดหน้าร้านในเครื่องนี้');
-    if(m==='set2')ui('กรอก PIN อีกครั้งเพื่อยืนยัน','ใส่ 6 หลักเดิมให้ตรงกัน')}
-  function lock(){$('lock').classList.remove('gone');document.body.style.overflow='hidden';setMode(hasPin()?'unlock':'set1')}
-  function unlock(){$('lock').classList.add('gone');document.body.style.overflow='';fails=0;buf=''}
-  async function done(){const pin=buf;
-    if(mode==='set1'){first=pin;setMode('set2');return}
-    if(mode==='set2'){if(pin!==first){shake();setMode('set1');ui('ตั้งรหัส PIN 6 หลัก','PIN 2 ครั้งไม่ตรงกัน ลองตั้งใหม่',true);return}
-      const salt=Math.random().toString(36).slice(2),old=read()||{},em=old.e||String(window.__kkEmailOrd||'').toLowerCase();try{localStorage.setItem(K,JSON.stringify({s:salt,h:await hash(pin,salt),...(em.includes('@')?{e:em}:{})}))}catch(e){}unlock();return}
-    const v=read();if(v&&v.h&&await hash(pin,v.s)===v.h){unlock();return}
-    fails++;shake();buf='';dots();
-    if(fails>=5){waitUntil=Date.now()+30000;fails=0;tick()}else ui($('ltitle').textContent,'PIN ไม่ถูกต้อง (เหลืออีก '+(5-fails)+' ครั้ง)',true)}
-  function tick(){const left=Math.ceil((waitUntil-Date.now())/1000);const bs=$('lpad').querySelectorAll('button');
-    if(left>0){bs.forEach(b=>b.disabled=true);ui('กรอก PIN 6 หลักเพื่อเข้าหน้าร้าน','ใส่ผิดหลายครั้ง รออีก '+left+' วินาที',true);setTimeout(tick,500)}
-    else{bs.forEach(b=>b.disabled=false);setMode(mode)}}
-  function press(k){if(Date.now()<waitUntil)return;
-    if(k==='del'){buf=buf.slice(0,-1);dots();return}
-    if(k==='back'){if(mode==='set2'){setMode('set1');return}if(buf){buf='';dots();return}if(history.length>1)history.back();return}
-    if(buf.length>=6)return;buf+=k;dots();if(buf.length===6)setTimeout(done,120)}
-  $('lpad').addEventListener('click',e=>{const b=e.target.closest('button');if(b)press(b.dataset.p)});
-  addEventListener('keydown',e=>{if($('lock').classList.contains('gone'))return;if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('del')});
-  /* ลืม PIN: ต้องล็อกอิน Google บัญชีร้าน (บัญชีเดียวกับที่ผูกไว้ตอนตั้ง PIN) ก่อนตั้ง PIN ใหม่ ไม่ลบข้อมูลใดๆ */
-  $('lforgot').onclick=async()=>{const K2=window.KKord;if(!K2||!K2.reauth){ui($('ltitle').textContent,'ระบบยังโหลดไม่เสร็จ ลองใหม่อีกครั้ง',true);return}
-    if(!navigator.onLine){ui($('ltitle').textContent,'ต้องต่อเน็ตเพื่อยืนยันตัวตนด้วยบัญชี Google ของร้าน',true);return}
-    ui($('ltitle').textContent,'กำลังเปิดหน้าล็อกอิน Google...');
-    let email='';try{email=String(await K2.reauth()||'').toLowerCase()}catch(e){ui($('ltitle').textContent,'ยังไม่ได้ยืนยันตัวตน กด "ลืม PIN?" อีกครั้ง',true);return}
-    const v=read()||{};if(v.e&&email!==v.e){ui($('ltitle').textContent,'บัญชีนี้ไม่ใช่บัญชีร้านที่ผูกกับ PIN ใช้บัญชีร้านเท่านั้น',true);return}
-    try{localStorage.setItem(K,JSON.stringify({e:email}))}catch(e){}setMode('set1');ui('ตั้งรหัส PIN ใหม่ 6 หลัก','ยืนยันตัวตนแล้ว ('+email+') ตั้ง PIN ใหม่ได้เลย')};
-  /* ผูกอีเมลบัญชีร้านกับ PIN เมื่อเข้าสู่ระบบ */
-  window.__kkBindOrd=email=>{email=String(email||'').toLowerCase();if(!email||!email.includes('@'))return;const v=read();if(v&&!v.e){v.e=email;try{localStorage.setItem(K,JSON.stringify(v))}catch(e){}}};
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>AWAY&&hasPin()&&!$('staff').hidden)lock()});
-  window.KKlockOrd={lock,change:()=>{const v=read();try{v&&v.e?localStorage.setItem(K,JSON.stringify({e:v.e})):localStorage.removeItem(K)}catch(e){}$('lock').classList.remove('gone');document.body.style.overflow='hidden';setMode('set1')}};
-  window.__kkLockStart=lock;
-})();
-</script>
 <!-- ================= ฝั่งร้าน ================= -->
 <div id="staff" hidden>
   <section class="gate" id="sgate"><div class="gcard"><i class="logo"></i><h1>รับออเดอร์ QR</h1><p id="sgmsg">กำลังเปิดระบบ…</p><button class="pri" id="slogin" hidden>เข้าสู่ระบบด้วย Google</button></div></section>
@@ -507,7 +425,6 @@ details.done summary{cursor:pointer;padding:10px 0;color:var(--mute)}
     <h1><i class="logo" aria-hidden="true"></i><span>ออเดอร์ <span id="sname"></span></span></h1>
     <nav><button data-t="board" aria-pressed="true">ออเดอร์</button><button data-t="menu" aria-pressed="false">เมนูออนไลน์</button><button data-t="set" aria-pressed="false">QR ร้าน &amp; ตั้งค่า</button></nav>
     <button id="snd" data-on="false">แตะเพื่อเปิดเสียงเตือน</button>
-    <button id="lockb" onclick="KKlockOrd.lock()">ล็อก</button>
     <button id="logout">ออก</button>
     <label class="mflt" id="mfltw" hidden><select id="mflt" aria-label="ตัวกรองสินค้า">
       <option value="all">ทั้งหมด</option><option value="on">ขายออนไลน์</option><option value="pre">สั่งล่วงหน้า</option><option value="both">เปิด 2 สถานะ</option><option value="off">ปิด 2 สถานะ</option></select></label>
@@ -584,7 +501,6 @@ details.done summary{cursor:pointer;padding:10px 0;color:var(--mute)}
         <div class="acts" style="justify-content:stretch"><button id="s-copy" style="flex:1">คัดลอกลิงก์</button><button id="s-open-link" style="flex:1">ลองเปิดหน้าลูกค้า</button></div>
         <button class="pri" id="s-print">พิมพ์ป้าย QR</button>
         <small>เคล็ดลับ: เปิดหน้านี้ค้างไว้บน iPad ที่ร้าน เปิดเสียงเตือน แล้วออเดอร์ใหม่จะเด้งพร้อมเสียง</small>
-        <p style="margin:8px 0 0"><button type="button" onclick="KKlockOrd.change()">เปลี่ยน PIN หน้าร้าน</button></p>
       </div>
     </div>
   </section>
@@ -872,10 +788,10 @@ if(PREVIEW){
   await b.commit();
   $('#pvbar').hidden=false;
   const show=w=>{$('#cust').hidden=w!=='c';$('#staff').hidden=w!=='s';$('#pv-c').setAttribute('aria-pressed',w==='c');$('#pv-s').setAttribute('aria-pressed',w==='s');scrollTo(0,0)};
-  $('#pv-c').onclick=()=>show('c');$('#pv-s').onclick=()=>{show('s');window.__kkLockStart()};
+  $('#pv-c').onclick=()=>show('c');$('#pv-s').onclick=()=>show('s');
   custInit('demo');staffInit();show('c');
 }else if(SHOP){$('#cust').hidden=false;custInit(SHOP)}
-else{$('#staff').hidden=false;staffInit();window.__kkLockStart()}
+else{$('#staff').hidden=false;staffInit()}
 
 /* =====================================================
    ฝั่งลูกค้า
@@ -1222,7 +1138,6 @@ function staffInit(){
   const gate=(m,btn)=>{$('#sgate').hidden=false;$('#sgmsg').textContent=m;$('#slogin').hidden=!btn};
   $('#slogin').onclick=async()=>{try{await signInWithPopup(auth,prov)}catch(e){const c=e.code||'';
     gate(/unauthorized-domain/.test(c)?'ยังไม่ได้อนุญาตโดเมนนี้ใน Firebase: เพิ่ม '+location.hostname+' ที่ Authentication → Settings → Authorized domains':'เข้าสู่ระบบไม่สำเร็จ กดอีกครั้ง ('+c+')',true)}};
-  window.KKord={reauth:async()=>{const c=await signInWithPopup(auth,prov);return (c&&c.user&&c.user.email)||S.email||''}};
   $('#logout').onclick=()=>ask('ออกจากระบบ?','จะไม่ได้รับแจ้งเตือนออเดอร์ใหม่บนเครื่องนี้',()=>signOut(auth));
   const stopAll=()=>{S.stops.forEach(f=>f());S.stops=[];stopDay&&stopDay();stopDay=null};
 
@@ -1235,7 +1150,7 @@ function staffInit(){
   onAuthStateChanged(auth,u=>{
     stopAll();S.seen=null;
     if(!u){S.me=null;gate('เข้าสู่ระบบด้วยบัญชี Google เดียวกับระบบ POS',true);return}
-    S.me=u.uid;S.email=(u.email||'').toLowerCase();window.__kkEmailOrd=S.email;window.__kkBindOrd&&window.__kkBindOrd(S.email);gate('กำลังโหลดร้าน…',false);
+    S.me=u.uid;S.email=(u.email||'').toLowerCase();gate('กำลังโหลดร้าน…',false);
     resolveShop().then(id=>{if(S.me!==u.uid)return;S.shop=id;$('#sgate').hidden=true;listen();renderLink()});
   });
   function listen(){
