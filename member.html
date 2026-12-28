@@ -402,7 +402,7 @@ function showJoin(api,cfg){
       let m;try{m=await api.get(p)}catch(x){console.warn(x);last='';$('c_go').disabled=false;$('c_res').innerHTML='';return toast(err(x))}
       if(p!==ph($('c_p').value))return;
       if(m){const pts=Math.max(0,+m.points||0);$('c_res').innerHTML=`<div class="ok" style="padding-top:8px"><p>สวัสดีคุณ ${esc(m.name)}</p><p class="num" style="font-size:58px;line-height:1;color:#85200f">${n(pts)}</p><p>แต้ม · ใช้ลดได้ ${n(pts*c.value)} บาท</p><p class="mute">บอกเบอร์นี้ที่เคาน์เตอร์ทุกครั้งที่ซื้อ เพื่อสะสมและใช้แต้ม</p></div>`}
-      else $('c_res').innerHTML=`<div class="stackv" style="padding-top:6px"><p class="red" style="font-weight:600">เบอร์นี้ยังไม่เป็นสมาชิก</p><button class="go" id="c_reg" type="button">สมัครสมาชิกด้วยเบอร์นี้</button></div>`,$('c_reg').onclick=()=>tab('reg',p)};
+      else $('c_res').innerHTML=`<div class="stackv" style="padding-top:6px"><p class="red" style="font-weight:600">เบอร์นี้ยังไม่เป็นสมาชิก</p><button class="go" id="c_reg" type="button">สมัครสมาชิกด้วยเบอร์นี้</button></div>`,$('c_reg').onclick=()=>{chk('');tab('reg',p)} /* ย้ายเบอร์ไปช่องสมัคร แล้วล้างช่องเช็คแต้ม */};
     $('cf').onsubmit=e=>{e.preventDefault();go()};
     $('c_p').addEventListener('input',()=>{const p=ph($('c_p').value);if(p!==last){last='';$('c_res').innerHTML=''}$('c_go').disabled=!valid(p);if(valid(p))go()});
     if(valid(ph(pre))){$('c_go').disabled=false;go()}
@@ -419,6 +419,7 @@ function showJoin(api,cfg){
       const p=ph($('j_p').value),nm=$('j_n').value.trim(),t=Date.now();$('j_go').disabled=true;$('j_go').textContent='กำลังสมัคร…';
       try{if(await api.get(p).catch(()=>null)){$('j_go').textContent='สมัครสมาชิก';ok();return toast('เบอร์นี้เป็นสมาชิกอยู่แล้ว กดเช็คแต้มได้เลย')}
         await api.save({mid:uid(),phone:p,name:nm,points:0,spent:0,visits:0,createdAt:t,consentAt:t,src:'self'});
+        chk(''); /* สมัครเสร็จ ล้างช่องเช็คแต้มที่อาจค้างอยู่ */
         $('jreg').innerHTML=`<div class="ok"><div class="tick"><svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h2>สมัครเรียบร้อย</h2><p>ยินดีต้อนรับคุณ ${esc(nm)}</p><p>บอกเบอร์นี้ที่เคาน์เตอร์ทุกครั้งที่ซื้อ เพื่อสะสมแต้ม</p><p class="num">${esc(fmt(p))}</p></div>`}
       catch(x){console.warn(x);$('j_go').textContent='สมัครสมาชิก';ok();toast(x.code==='permission-denied'?'เบอร์นี้เป็นสมาชิกอยู่แล้ว หรือร้านยังไม่เปิดรับสมัคร':err(x))}};
   }
