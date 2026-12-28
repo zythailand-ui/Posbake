@@ -382,7 +382,7 @@ function showJoin(api,cfg){
   /* โหมดทดลอง: มีสมาชิกตัวอย่าง 080-555-0142 */
   api=api||{get:async p=>p==='0805550142'?{name:'น้ำฝน',points:38}:null,save:async()=>{}};
   $('join').hidden=false;$('join').innerHTML=`<div class="jbar"><button class="jlogo" id="jlogo" aria-label="ครัวคำอุ่น">${LOGO}</button>
-    <div class="jtabs"><button data-jt="reg">สมัครสมาชิก</button><button data-jt="chk">เช็คแต้ม</button></div></div>
+    <div class="jtabs"><button id="jhome" aria-label="กลับหน้าแรก"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="currentColor"/></svg>Home</button></div></div>
     <div id="jbody"></div>`;
   $('jlogo').onclick=logoTap;
   const ph=v=>digits(v),valid=p=>okPhone(p)&&p.length===10;
@@ -391,7 +391,8 @@ function showJoin(api,cfg){
   $('jbody').innerHTML='<section id="jreg"></section><section id="jchk"></section><div id="jnote"></div>';
   const go2=t=>{padClose();$(t==='chk'?'jchk':'jreg').scrollIntoView({behavior:'smooth',block:'start'})};
   const tab=(t,pre='')=>{if(t==='reg')reg(pre);else chk(pre);go2(t)};
-  document.querySelector('.jtabs').onclick=e=>{const b=e.target.closest('[data-jt]');if(b)go2(b.dataset.jt)};
+  /* ปุ่ม Home: กลับหน้าแรก ล้างทุกช่อง เลื่อนขึ้นบนสุด */
+  $('jhome').onclick=()=>{padClose();reg('');chk('');scrollTo({top:0,behavior:'smooth'})};
   const demoNote=demo?'<p class="mute">โหมดทดลอง ไม่บันทึกจริง ลองเบอร์ 080-555-0142</p>':'';
   function chk(pre){
     $('jchk').innerHTML=`<form id="cf" class="stackv"><h2>เช็คแต้มสะสม</h2>
