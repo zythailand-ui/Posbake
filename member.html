@@ -133,7 +133,9 @@ dialog{width:min(480px,calc(100% - 24px));max-height:90dvh;overflow:auto;border:
 #keys button:active{background:#ffe3a3}#keys .fn{background:#7a5545;color:#fff}#keys .ok{grid-area:3/4/5/5;background:var(--butter);font-size:20px}
 body.cust #keys{grid-auto-rows:44px;gap:6px}body.cust #keys button{font-size:20px}body.cust #padV{font-size:26px}body.cust #padTop{min-height:38px}
 #keys.tel [data-k="00"],#keys.tel [data-k="."]{display:none}#keys.tel [data-k="0"]{grid-column:1/4}
-body.padded{padding-bottom:340px}body.padded dialog{margin-top:8px;max-height:calc(100dvh - 350px)}body.padded #toast{bottom:auto;top:16px}
+body.padded{padding-bottom:340px}
+/* ในหน้าต่าง (dialog) ให้แป้นติดอยู่ท้ายหน้าต่าง แทนการลอยบนจอ: Safari บน iPhone ซ่อนแป้นแบบลอยที่อยู่ในหน้าต่าง */
+#pad.inl{position:sticky;bottom:-22px;left:auto;right:auto;margin:16px -22px -22px;max-width:none;box-shadow:0 -6px 18px #1c110c30}body.padded #toast{bottom:auto;top:16px}
 </style>
 <div id="pad" role="group" aria-label="แป้นตัวเลข" hidden><div id="padTop"><span id="padL"></span><b class="num" id="padV"></b></div><div id="keys"></div></div>
 <dialog id="dlg"></dialog><div id="toast" role="status" hidden></div>
@@ -336,7 +338,7 @@ $('keys').innerHTML=['7','8','9','del','4','5','6','C','1','2','3','ok','0','00'
 const padShow=()=>{if(fld){padV.textContent=fld.value||'0';padV.classList.toggle('fresh',fresh&&!!fld.value)}};
 function padOpen(f){
   fld=f;fresh=f.dataset.pad!=='tel'; // เบอร์โทรพิมพ์ต่อท้าย ช่องจำนวนพิมพ์ใหม่ทับค่าเดิม
-  (f.closest('dialog')||document.body).append(pad);pad.hidden=false;document.body.classList.add('padded');
+  const dl=f.closest('dialog');(dl||document.body).append(pad);pad.classList.toggle('inl',!!dl);pad.hidden=false;document.body.classList.add('padded');
   $('padL').textContent=f.getAttribute('aria-label')||f.labels?.[0]?.firstChild?.textContent.trim()||'';
   pad.querySelector('[data-k="."]').disabled=f.dataset.pad!=='dec';$('keys').classList.toggle('tel',f.dataset.pad==='tel'); /* ช่องเบอร์โทร ไม่มีปุ่ม 00 และจุด */padShow();f.scrollIntoView({block:'center'});
 }
