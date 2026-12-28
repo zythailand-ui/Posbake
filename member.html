@@ -137,6 +137,7 @@ dialog{width:min(480px,calc(100% - 24px));max-height:90dvh;overflow:auto;border:
 #keys button:active{background:#ffe3a3}#keys .fn{background:#7a5545;color:#fff}#keys .ok{grid-area:3/4/5/5;background:var(--butter);font-size:20px}
 body.cust #keys{grid-auto-rows:44px;gap:6px}body.cust #keys button{font-size:20px}body.cust #padV{font-size:26px}body.cust #padTop{min-height:38px}
 #keys.tel [data-k="00"],#keys.tel [data-k="."]{display:none}#keys.tel [data-k="0"]{grid-column:1/4}
+/* ช่องเบอร์โทร: เรียงแบบแป้นโทรศัพท์ 1-2-3 อยู่บน (คนกดเบอร์ด้วยความเคยชินแบบนี้) */#keys.tel [data-k="1"]{order:1}#keys.tel [data-k="2"]{order:2}#keys.tel [data-k="3"]{order:3}#keys.tel [data-k="del"]{order:4}#keys.tel [data-k="4"]{order:5}#keys.tel [data-k="5"]{order:6}#keys.tel [data-k="6"]{order:7}#keys.tel [data-k="C"]{order:8}#keys.tel [data-k="7"]{order:9}#keys.tel [data-k="8"]{order:10}#keys.tel [data-k="9"]{order:11}#keys.tel [data-k="ok"]{order:12}#keys.tel [data-k="0"]{order:13}
 body.padded{padding-bottom:340px}
 /* ในหน้าต่าง (dialog) ให้แป้นติดอยู่ท้ายหน้าต่าง แทนการลอยบนจอ: Safari บน iPhone ซ่อนแป้นแบบลอยที่อยู่ในหน้าต่าง */
 #pad.inl{position:sticky;bottom:-22px;left:auto;right:auto;margin:16px -22px -22px;max-width:none;box-shadow:0 -6px 18px #1c110c30}body.padded #toast{bottom:auto;top:16px}
@@ -367,7 +368,9 @@ function press(k){
   fresh=false;f.value=v;f.dispatchEvent(new Event('input',{bubbles:true}));padShow();
 }
 pad.addEventListener('mousedown',e=>e.preventDefault());
-pad.addEventListener('click',e=>{const k=e.target.closest('[data-k]');if(k)press(k.dataset.k)});
+/* กดแล้วติดทันทีตอนนิ้วแตะ (pointerdown) ไม่รอ click: กดเร็วๆ เลขซ้ำ เช่น 22 ไม่หาย นิ้วเลื่อนนิดหน่อยก็ไม่หลุด */
+let padPD=0;pad.addEventListener('pointerdown',e=>{const k=e.target.closest('[data-k]');if(!k||k.disabled)return;e.preventDefault();padPD=e.timeStamp;press(k.dataset.k);if(navigator.vibrate)navigator.vibrate(8)});
+pad.addEventListener('click',e=>{const k=e.target.closest('[data-k]');if(!k)return;if(e.timeStamp-padPD<800&&e.detail)return;press(k.dataset.k)});
 document.addEventListener('focusin',e=>{const t=e.target;if(t.matches('[data-pad]'))padOpen(t);else if(t.matches('input,select')&&fld)padClose()});
 document.addEventListener('input',e=>{if(e.target===fld&&e.isTrusted){fresh=false;padShow()}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target===fld&&!fld.form)padClose()});
