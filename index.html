@@ -908,7 +908,7 @@ function renderMem(){
 `}
   else if(mState==='look')i.textContent='กำลังค้นหาสมาชิก…';
   else if(mState==='err')i.innerHTML='<span class="bad">ค้นหาไม่ได้ (เน็ตหลุด?)</span><div class="pmact"><button data-m="retry">ลองใหม่</button></div>';
-  else if(mState==='none')i.innerHTML=`<div class="pmreg"><div class="pmtop"><span class="bad">ยังไม่เป็นสมาชิก</span><label for="pmname" class="pmlab">ชื่อเล่นลูกค้า <span class="req" aria-hidden="true">*</span></label></div><input id="pmname" maxlength="60" placeholder="จำเป็นต้องกรอก" required aria-required="true" autocomplete="off"><label class="chk"><input type="checkbox" id="pmok"> ลูกค้ายินยอมให้ร้านเก็บชื่อและเบอร์เพื่อสะสมแต้ม</label><div class="pmact"><button class="pri" data-m="reg" id="pmreg" disabled>สมัครสมาชิก</button></div></div>`;
+  else if(mState==='none')i.innerHTML='<span class="bad">ยังไม่เป็นสมาชิก</span> · ให้ลูกค้าสมัครเองทาง LINE ร้าน แล้วค่อยสะสมแต้มบิลถัดไป'; /* สมัครสมาชิกทำที่หน้าลูกค้าใน LINE เท่านั้น */
   else i.innerHTML=kt==='phone'?(mPhone.length&&mPhone[0]!=='0'?'<span class="bad">เบอร์ต้องขึ้นต้นด้วย 0</span>':'พิมพ์เบอร์ 10 หลักด้วยแป้นด้านล่าง'):'';
 }
 function lookMem(){
