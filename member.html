@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>สมาชิกครัวคำอุ่น</title>
+<meta name="claude:search" content="แอปสะสมแต้มสมาชิกสำหรับร้านกาแฟและเบเกอรี่ พนักงานค้นลูกค้าด้วยเบอร์โทร ใส่ยอดบิล ใช้แต้มเป็นส่วนลด และดูรายการวันนี้ ลูกค้าสแกน QR หรือกดจาก LINE เพื่อเช็คแต้มและสมัครสมาชิกเองได้ มีหน้าสมาชิกและหน้าตั้งค่าแต้ม โทนสีโกโก้กับเนย Loyalty points, membership app.">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600&family=Mitr:wght@400;500&display=swap">
+<style>
+:root{color-scheme:only light;--bg:#fff;--ink:#2c1810;--mute:#745f54;--line:#e6dcd5;--soft:#fff3d2;--cocoa:#3b2118;--butter:#ffc94d;--hot:#b81f4e}
+*{box-sizing:border-box;min-width:0;touch-action:pan-x pan-y}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}button,nav,label,.sum,.slice{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Anuphan,"Noto Sans Thai",sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:Mitr,"Noto Sans Thai",sans-serif;font-weight:500;line-height:1.25;margin:0}
+h2{font-size:22px}h3{font-size:17px}p{margin:0}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+.go{background:var(--butter);border-color:var(--butter);color:#2c1810;font-weight:600}
+.red{color:var(--hot)}.mute{color:var(--mute);font-size:14px}
+input,select{width:100%;min-height:48px;padding:8px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg)}
+input[type=checkbox]{width:22px;min-height:22px;height:22px;flex:none;accent-color:#85200f}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+label{display:block;font-weight:500}label input,label select{margin-top:4px;font-weight:400}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sp{justify-content:space-between}.stackv{display:grid;gap:14px}
+main{max-width:1100px;margin:auto;padding:20px 16px 48px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--cocoa);color:#fff;padding:14px 16px 0}
+.in{max-width:1068px;margin:auto}header h1{font-size:22px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:10px}
+nav button{border:0;border-radius:10px 10px 0 0;background:none;color:#f3dccb;padding:8px 4px}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink);font-weight:600}
+#demo{background:var(--butter);color:#2c1810;padding:8px 16px;text-align:center;font-size:14px}
+</style>
+<header><div class="in"><div class="row sp"><h1>สมาชิกครัวคำอุ่น</h1><span id="who" style="font-size:14px;color:#f3dccb"></span></div>
+<nav role="tablist"><button role="tab" data-tab="sell" aria-selected="true">หน้าร้าน</button><button role="tab" data-tab="people" aria-selected="false">สมาชิก</button><button role="tab" data-tab="today" aria-selected="false">รายการ</button><button role="tab" data-tab="setup" aria-selected="false">ตั้งค่า</button></nav></div></header>
+<div id="demo" hidden>โหมดทดลอง ชื่อและยอดเป็นข้อมูลตัวอย่าง ไม่ถูกบันทึกจริง</div>
+
+<style>
+/* หน้าลูกค้า: แถบบนมีโลโก้ (แตะ 3 ครั้ง = เข้าระบบพนักงาน) และปุ่มเช็คแต้ม / สมัครสมาชิก */
+body.cust>header,body.cust>#demo{display:none!important}body.cust{background:#fff}
+.jbar{background:#fff;border-bottom:3px solid #f5b400;padding:12px max(16px,env(safe-area-inset-left,0px));padding-top:max(12px,env(safe-area-inset-top,0px));display:flex;align-items:center;gap:10px}
+.jlogo{height:56px;min-height:56px;padding:0;border:0;background:none;flex:none;-webkit-tap-highlight-color:transparent}
+.jlogo img{display:block;height:56px;width:auto;border-radius:6px;-webkit-user-drag:none;pointer-events:none}
+.jtabs{margin-left:auto;display:flex;gap:4px}
+.jtabs button{min-height:48px;padding:6px 10px;border:0;border-radius:12px;background:none;color:#85200f;font:500 16px Mitr,sans-serif;white-space:nowrap}
+.jtabs button[aria-selected=true]{background:#85200f;color:#ffd24a}
+#jbody{max-width:520px;margin:auto;padding:28px 20px 360px}
+#jbody h2{font:600 30px/1.2 Mitr,sans-serif;color:#85200f;margin-bottom:6px}
+#jbody .go{background:#85200f;border-color:#85200f;color:#ffd24a;min-height:58px;font-size:19px;border-radius:14px}
+#jbody input:not([type=checkbox]){min-height:58px;font-size:20px;border-radius:14px;border-color:#ead6ca}
+#join{padding:0}
+#join .rule{background:var(--soft);border-radius:14px;padding:14px 18px}
+#join .rule b{font:500 22px Mitr,sans-serif}
+.lab{display:flex;gap:4px;align-items:baseline}.req{color:#d62f1f;font-weight:700}
+.ok{text-align:center;display:grid;gap:12px;justify-items:center;padding-top:20px}
+.ok .tick{width:84px;height:84px;border-radius:50%;background:#2e8540;color:#fff;display:grid;place-items:center}
+.ok .num{font-size:30px}
+#shareQR svg{width:220px;height:220px;display:block;background:#fff;border-radius:12px}
+</style>
+<main id="join" hidden></main>
+<main id="gate" hidden></main>
+<main id="app" hidden>
+<style>
+#sell{display:grid;gap:24px}@media(min-width:760px){#sell{grid-template-columns:1fr 1fr;gap:36px}}
+.hit{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:start;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 4px;background:none}
+.hit b{display:block;font-weight:600}.hit .num{font-size:19px;white-space:nowrap}
+.slice{position:relative;max-width:340px;margin:auto;width:100%}.slice svg{display:block;width:100%}
+.slice div{position:absolute;inset:20% 14% 8%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#2c1810}
+.slice .num{font-size:68px;line-height:1.05}.slice b{font-size:19px;overflow-wrap:anywhere}
+#bill{font:500 34px Mitr,sans-serif;text-align:end;min-height:64px}
+.sum{background:var(--soft);border-radius:14px;padding:14px 18px}.sum div{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
+.sum .pay{align-items:baseline;border-top:1px solid var(--line);margin-top:6px;padding-top:8px}.pay .num{font-size:38px}
+</style>
+<section id="sell">
+ <div class="stackv" style="align-content:start">
+  <div id="find" class="stackv"><label for="q" style="font:500 22px Mitr,sans-serif">เบอร์โทรลูกค้า<input id="q" type="search" inputmode="none" data-pad="tel" autocomplete="off" placeholder="เบอร์เต็ม หรือ 4 ตัวท้าย" style="font-size:22px;min-height:58px"></label>
+  <button id="abc" style="justify-self:start">ค้นด้วยชื่อแทน</button><div id="hits"></div></div>
+  <div id="card" class="stackv" hidden></div>
+ </div>
+ <div class="stackv" style="align-content:start">
+  <label for="bill" style="font:500 22px Mitr,sans-serif">ยอดบิล (บาท)<input id="bill" inputmode="none" data-pad="dec" autocomplete="off" placeholder="0"></label>
+  <div class="stackv" style="gap:8px"><label for="use">ใช้แต้มลดราคา<input id="use" inputmode="none" data-pad="int" autocomplete="off" placeholder="0"></label>
+  <div class="row"><button id="useAll">ใช้สูงสุด</button><button id="useNo">ไม่ใช้แต้ม</button></div><p class="mute" id="useMsg"></p></div>
+  <div class="sum" id="sum"></div>
+  <button class="go" id="save" style="min-height:58px;font-size:19px">บันทึกแต้ม</button>
+ </div>
+</section>
+<section id="people" class="stackv" hidden>
+ <div class="row sp"><h2 id="pcount"></h2><div class="row"><button id="csv">ส่งออก CSV</button><button class="go" id="addNew">เพิ่มสมาชิก</button></div></div>
+ <input id="pq" type="search" aria-label="ค้นหาสมาชิก" placeholder="ค้นชื่อหรือเบอร์โทร"><div id="plist"></div>
+</section>
+<style>.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));background:var(--soft);border-radius:14px;padding:8px}.stats div{padding:10px 12px}.stats .num{font-size:28px}
+.tx{display:flex;justify-content:space-between;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0}.off{text-decoration:line-through;opacity:.6}</style>
+<section id="today" class="stackv" hidden><h2>วันนี้</h2><div class="stats" id="stats"></div><h2>รายการล่าสุด</h2><div id="txs"></div></section>
+<section id="setup" class="stackv" style="max-width:560px" hidden>
+ <h2>กติกาแต้ม</h2>
+ <label>ซื้อครบกี่บาทได้ 1 แต้ม<input id="c_every" inputmode="none" data-pad="dec"></label>
+ <label>1 แต้มลดได้กี่บาท<input id="c_value" inputmode="none" data-pad="dec"></label>
+ <label>ใช้แต้มขั้นต่ำครั้งละ<input id="c_min" inputmode="none" data-pad="int"></label>
+ <label>ใช้แต้มลดได้สูงสุดกี่ % ของบิล<input id="c_pct" inputmode="none" data-pad="int"></label>
+ <label>คิดแต้มใหม่จาก<select id="c_basis"><option value="net">ยอดหลังหักส่วนลดแต้ม</option><option value="bill">ยอดเต็มก่อนหักส่วนลด</option></select></label>
+ <div class="sum" id="eg"></div><button class="go" id="saveCfg">บันทึกกติกา</button>
+ <p class="mute">กติกาใหม่มีผลกับบิลต่อไปทั้งในหน้านี้และหน้าขาย POS แต้มที่ลูกค้ามีอยู่ไม่เปลี่ยน</p>
+ <h2 style="margin-top:12px">ลิงก์ลูกค้า: เช็คแต้ม / สมัครสมาชิก</h2>
+ <p>ลูกค้าสแกน QR นี้หรือกดจากริชเมนู LINE เพื่อเช็คแต้มหรือสมัครสมาชิกเองได้ โดยไม่ต้องล็อกอิน (กรอกเบอร์แล้วเห็นชื่อเล่นและแต้มของเบอร์นั้น)</p>
+ <div id="shareQR"></div><p class="mute" id="shareUrl" style="overflow-wrap:anywhere"></p>
+ <div class="row"><button id="copyJoin">คัดลอกลิงก์</button><button id="openJoin">ดูหน้าของลูกค้า</button></div><button id="out" hidden>ออกจากระบบ</button>
+</section>
+</main>
+<style>
+dialog{width:min(480px,calc(100% - 24px));max-height:90dvh;overflow:auto;border:0;border-radius:18px;padding:22px;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#1c110cb0}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--cocoa);color:#fff;border-radius:12px;padding:12px 18px;width:max-content;max-width:calc(100% - 32px);z-index:9;border:1px solid #7a5545}
+</style>
+<style>
+#pad{position:fixed;z-index:8;left:0;right:0;bottom:0;margin:auto;max-width:520px;background:var(--cocoa);color:#fff;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));border-radius:18px 18px 0 0;box-shadow:0 -6px 24px #1c110c40}
+#padTop{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;padding:0 6px 8px}#padTop span{font-size:15px;color:#f3dccb}
+#padV{font-size:32px;white-space:nowrap}#padV.fresh{background:#7a5545;border-radius:6px;padding:0 8px}
+#keys{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:54px;gap:8px}
+#keys button{font:500 25px Mitr,sans-serif;padding:0;border:0;background:#fff;color:#2c1810;border-radius:12px;touch-action:none}
+#keys button:active{background:#ffe3a3}#keys .fn{background:#7a5545;color:#fff}#keys .ok{grid-area:3/4/5/5;background:var(--butter);font-size:20px}
+body.padded{padding-bottom:340px}body.padded dialog{margin-top:8px;max-height:calc(100dvh - 350px)}body.padded #toast{bottom:auto;top:16px}
+</style>
+<div id="pad" role="group" aria-label="แป้นตัวเลข" hidden><div id="padTop"><span id="padL"></span><b class="num" id="padV"></b></div><div id="keys"></div></div>
+<dialog id="dlg"></dialog><div id="toast" role="status" hidden></div>
+
+<script type="module">
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const n=x=>Number(x||0).toLocaleString('th-TH',{maximumFractionDigits:2});
+const digits=s=>{let d=String(s).replace(/\D/g,'');return /^66\d{8,9}$/.test(d)?'0'+d.slice(2):d};
+const okPhone=p=>/^0\d{8,9}$/.test(p);
+const fmt=p=>p.length===10?p.slice(0,3)+'-'+p.slice(3,6)+'-'+p.slice(6):p;
+const num=s=>{const t=String(s).replace(/,/g,'').trim();return /^\d+(\.\d{1,2})?$/.test(t)?+t:t===''?0:NaN};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+const when=t=>new Date(t).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const DEF={every:50,value:1,min:1,pct:100,basis:'net'};
+const S={members:[],tx:[],cfg:{...DEF},sel:null,saleId:uid(),busy:false};
+let store;
+
+/* ---------- คำนวณแต้ม (คิดเป็นสตางค์เพื่อไม่ให้เศษเพี้ยน) ---------- */
+function calc(bill,use,c){
+  const b=Math.round(bill*100),disc=Math.round(use*c.value*100),net=b-disc;
+  const earn=Math.floor((c.basis==='bill'?b:net)/Math.round(c.every*100));
+  return{bill:b/100,discount:disc/100,net:net/100,earn:Math.max(0,earn)};
+}
+const maxUse=(bill,pts,c)=>{const m=Math.max(0,Math.min(pts,Math.floor(Math.round(bill*100)*c.pct/100/Math.round(c.value*100))));return m<c.min?0:m};
+
+/* ---------- ที่เก็บข้อมูล: ทุกคำสั่งรับ fn ที่ทำงานแบบ transaction ---------- */
+const fail=m=>{throw Object.assign(new Error(m),{own:true})};
+function demoStore(){
+  const now=Date.now(),H=36e5;
+  const mk=(phone,name,points,spent,visits)=>({mid:phone,phone,name,points,spent,visits,createdAt:now-30*24*H});
+  const M=new Map([mk('0805550142','คุณน้ำฝน',38,2140,17),mk('0815550178','พี่ต้น',12,690,6),mk('0895550119','ป้าสมใจ',74,4310,31),mk('0625550163','น้องมายด์',3,185,2)].map(m=>[m.phone,m]));
+  const T=new Map([['a',{id:'a',mid:'0895550119',name:'ป้าสมใจ',type:'sale',bill:220,use:20,discount:20,net:200,earn:4,delta:-16,at:now-6e5}],['b',{id:'b',mid:'0805550142',name:'คุณน้ำฝน',type:'sale',bill:135,use:0,discount:0,net:135,earn:2,delta:2,at:now-24e5}]]);
+  let cfg={...DEF};const push=()=>{S.members=[...M.values()];S.tx=[...T.values()].sort((a,b)=>b.at-a.at);S.cfg=cfg;draw()};
+  return{start:push,async run(fn){
+    const w=[];await fn({member:async p=>M.has(p)?{...M.get(p)}:null,tx:async i=>T.has(i)?{...T.get(i)}:null,
+      setMember:m=>w.push(()=>M.set(m.phone,m)),delMember:p=>w.push(()=>M.delete(p)),setTx:t=>w.push(()=>T.set(t.id,t))});
+    w.forEach(f=>f());push()},
+    async saveCfg(c){cfg=c;push()},async history(mid){return[...T.values()].filter(t=>t.mid===mid)}};
+}
+/* ข้อมูลสมาชิกเก็บใต้ร้านเดียวกับ POS: users/{ร้าน}/loyaltyMembers, loyaltyTx, loyaltyConfig */
+async function fireStore(F,db,shop){
+  const M=F.collection(db,'users',shop,'loyaltyMembers'),T=F.collection(db,'users',shop,'loyaltyTx');
+  const m=p=>F.doc(M,p),t=i=>F.doc(T,i),c=F.doc(db,'users',shop,'loyaltyConfig','main');
+  /* ย้ายข้อมูลจากที่เก็บชุดแรก (ถ้าเคยใช้) มาไว้ใต้ร้าน ทำครั้งเดียวตอนที่ใหม่ยังว่าง */
+  try{if((await F.getDocs(F.query(M,F.limit(1)))).empty){
+    const old=[...(await F.getDocs(F.collection(db,'loyaltyMembers'))).docs.map(d=>[m(d.id),d.data()]),...(await F.getDocs(F.collection(db,'loyaltyTx'))).docs.map(d=>[t(d.id),d.data()])];
+    const oc=await F.getDoc(F.doc(db,'loyaltyConfig','main')).catch(()=>null);if(oc&&oc.exists())old.push([c,oc.data()]);
+    for(let i=0;i<old.length;i+=400){const b=F.writeBatch(db);old.slice(i,i+400).forEach(([r,v])=>b.set(r,v));await b.commit()}
+    if(old.length)toast('ย้ายข้อมูลสมาชิกเดิมมาแล้ว '+old.length+' รายการ')}}catch(e){console.warn('migrate',e)}
+  return{start(){
+      let got=0;const first=()=>{if(++got===3){$('gate').hidden=true;$('app').hidden=false}draw()};
+      const sub=(q,set)=>{let f=true;F.onSnapshot(q,s=>{set(s);if(f){f=false;first()}else draw()},e=>blocked(e))};
+      sub(M,s=>S.members=s.docs.map(d=>d.data()));
+      sub(F.query(T,F.orderBy('at','desc'),F.limit(300)),s=>S.tx=s.docs.map(d=>d.data()));
+      sub(c,s=>S.cfg={...DEF,...s.data()});
+    },
+    run:fn=>F.runTransaction(db,x=>fn({member:async p=>(await x.get(m(p))).data()||null,tx:async i=>(await x.get(t(i))).data()||null,
+      setMember:o=>x.set(m(o.phone),o),delMember:p=>x.delete(m(p)),setTx:o=>x.set(t(o.id),o)})),
+    saveCfg:o=>F.setDoc(c,o),
+    history:async mid=>(await F.getDocs(F.query(T,F.where('mid','==',mid)))).docs.map(d=>d.data())};
+}
+
+/* ---------- งานหลัก ---------- */
+const sale=(phone,bill,use,id,c)=>store.run(async x=>{
+  const old=await x.tx(id),m=await x.member(phone);
+  if(old)return; if(!m)fail('ไม่พบสมาชิกนี้แล้ว');
+  if(use>maxUse(bill,m.points,c)||(use&&use<c.min))fail('แต้มของลูกค้าเปลี่ยนไป ลองตรวจแต้มอีกครั้ง');
+  const r=calc(bill,use,c),delta=r.earn-use;
+  x.setMember({...m,points:m.points+delta,spent:Math.round((m.spent+r.net)*100)/100,visits:m.visits+1,lastAt:Date.now()});
+  x.setTx({id,mid:m.mid,name:m.name,type:'sale',...r,use,delta,at:Date.now()});
+});
+const voidTx=id=>store.run(async x=>{
+  const t=await x.tx(id);if(!t||t.voided)fail('รายการนี้ยกเลิกไปแล้ว');
+  const p=S.members.find(m=>m.mid===t.mid)?.phone,m=p&&await x.member(p);if(!m)fail('ไม่พบสมาชิกของรายการนี้');
+  const s=t.type==='sale';
+  x.setMember({...m,points:m.points-t.delta,spent:Math.round((m.spent-(s?t.net:0))*100)/100,visits:m.visits-(s?1:0)});
+  x.setTx({...t,voided:true,voidedAt:Date.now()});
+});
+const adjust=(phone,delta,reason,id)=>store.run(async x=>{
+  const old=await x.tx(id),m=await x.member(phone);if(old)return;if(!m)fail('ไม่พบสมาชิกนี้แล้ว');
+  if(m.points+delta<0)fail('แต้มไม่พอให้หัก');
+  x.setMember({...m,points:m.points+delta});x.setTx({id,mid:m.mid,name:m.name,type:'adjust',delta,reason,at:Date.now()});
+});
+const register=(phone,name)=>store.run(async x=>{
+  if(await x.member(phone))fail('เบอร์นี้เป็นสมาชิกอยู่แล้ว');
+  const t=Date.now();x.setMember({mid:uid(),phone,name,points:0,spent:0,visits:0,createdAt:t,consentAt:t});
+});
+const edit=(from,to,name)=>store.run(async x=>{
+  const m=await x.member(from),o=to!==from&&await x.member(to);if(!m)fail('ไม่พบสมาชิกนี้แล้ว');if(o)fail('เบอร์ใหม่มีสมาชิกใช้อยู่แล้ว');
+  if(to!==from)x.delMember(from);x.setMember({...m,phone:to,name});
+});
+async function act(fn,done){
+  if(S.busy)return;S.busy=true;document.querySelectorAll('.go,[data-lock]').forEach(b=>b.disabled=true);
+  let ok=false;try{await fn();ok=true}catch(e){toast(errText(e))}
+  S.busy=false;document.querySelectorAll('.go,[data-lock]').forEach(b=>b.disabled=false);
+  if(ok)done?.();drawSum();
+}
+const errText=e=>e.own?e.message:e.code==='permission-denied'?'ฐานข้อมูลไม่อนุญาต ตรวจ Rules ใน Firebase':/unavailable|network|offline/i.test(e.code+e.message)?'เน็ตหลุด ยังไม่ได้บันทึก กดใหม่อีกครั้งได้':'บันทึกไม่สำเร็จ: '+(e.code||e.message);
+let tt;const toast=m=>{const o=$('toast');o.textContent=m;o.hidden=false;clearTimeout(tt);tt=setTimeout(()=>o.hidden=true,4500)};
+const dlg=h=>{$('dlg').innerHTML=h;if(!$('dlg').open)$('dlg').showModal()};
+const close=()=>$('dlg').close();
+const X='<button data-do="close">ปิด</button>';
+
+/* ---------- วาดหน้าจอ ---------- */
+const search=q=>{const d=digits(q),s=q.trim().toLowerCase();if(!s)return S.members;return S.members.filter(m=>(d&&m.phone.includes(d))||m.name.toLowerCase().includes(s))};
+const hit=m=>`<button class="hit" data-phone="${esc(m.phone)}"><span><b>${esc(m.name)}</b><span class="mute">${esc(fmt(m.phone))}</span></span><span class="num">${n(m.points)} แต้ม</span></button>`;
+const cur=()=>S.members.find(m=>m.mid===S.sel);
+function drawFind(){
+  const m=cur();$('find').hidden=!!m;$('card').hidden=!m;
+  if(m){$('card').innerHTML=`<div class="slice"><svg viewBox="0 0 340 300" aria-hidden="true"><path d="M62 284q-18 0-18-18V150C-8 128 2 14 100 14h140c98 0 108 114 56 136v116q0 18-18 18z" fill="#a9622c"/><path d="M74 270q-14 0-14-14V139C14 122 22 30 102 30h136c80 0 88 92 42 109v117q0 14-14 14z" fill="#ffe3a3"/></svg><div><b>${esc(m.name)}</b><span class="num">${n(m.points)}</span><span>แต้ม ลดได้ ${n(Math.max(0,m.points)*S.cfg.value)} บาท</span></div></div>
+    <div class="row sp"><span class="mute">${esc(fmt(m.phone))} มาแล้ว ${n(m.visits)} ครั้ง</span><button data-do="change">เปลี่ยนลูกค้า</button></div>`;return}
+  const q=$('q').value,r=search(q),d=digits(q);
+  if(!q.trim()){const seen=new Set,rec=S.tx.map(t=>S.members.find(m=>m.mid===t.mid)).filter(m=>m&&!seen.has(m.mid)&&seen.add(m.mid)).slice(0,4);
+    $('hits').innerHTML=rec.length?'<h3>เพิ่งมาล่าสุด</h3>'+rec.map(hit).join(''):'<p class="mute">พิมพ์เบอร์โทรลูกค้า ถ้ายังไม่เป็นสมาชิก สมัครได้ตรงนี้เลย</p>';return}
+  $('hits').innerHTML=r.slice(0,8).map(hit).join('')+(r.length?'':`<p style="margin-bottom:10px">ไม่พบสมาชิก</p><button class="go" data-do="reg" data-p="${esc(d)}">สมัครสมาชิกใหม่</button>`);
+}
+function drawSum(){
+  const m=cur(),c=S.cfg,bill=num($('bill').value),use=num($('use').value);let msg='',ok=!!m&&bill>0;
+  const mx=m&&bill>0?maxUse(bill,m.points,c):0;
+  if(Number.isNaN(bill)){msg='ยอดบิลไม่ถูกต้อง';ok=false}
+  else if(!Number.isInteger(use)){msg='แต้มต้องเป็นจำนวนเต็ม';ok=false}
+  else if(use>mx&&m){msg=`บิลนี้ใช้ได้สูงสุด ${n(mx)} แต้ม`;ok=false}
+  else if(use&&use<c.min){msg=`ใช้ขั้นต่ำ ${n(c.min)} แต้ม`;ok=false}
+  else if(m&&bill>0)msg=mx?`บิลนี้ใช้ได้สูงสุด ${n(mx)} แต้ม`:'บิลนี้ยังใช้แต้มไม่ได้';
+  $('useMsg').textContent=msg;$('useMsg').classList.toggle('red',!!m&&bill>0&&!ok);
+  const r=ok?calc(bill,use,c):{discount:0,net:bill>0?bill:0,earn:bill>0?calc(bill,0,c).earn:0};
+  $('sum').innerHTML=`<div><span>ส่วนลดจากแต้ม</span><span>${r.discount?'-':''}${n(r.discount)} บาท</span></div><div><span>ได้แต้มใหม่</span><span>${n(r.earn)} แต้ม</span></div>${m?`<div><span>แต้มหลังจบบิล</span><span>${n(m.points+(ok?r.earn-use:0))} แต้ม</span></div>`:''}<div class="pay"><span>ลูกค้าจ่าย</span><span class="num">${n(r.net)} ฿</span></div>`;
+  $('save').disabled=!ok||S.busy;$('save').textContent=m?'บันทึกแต้ม':'เลือกลูกค้าก่อน';$('useAll').disabled=!mx;
+  return{ok,m,bill,use,r};
+}
+const txRow=(t,btn)=>`<div class="tx"><div class="${t.voided?'off':''}"><b>${esc(t.name)}</b><br><span class="mute">${when(t.at)} ${t.type==='sale'?`${t.src==='pos'?'POS ':''}จ่าย ${n(t.net)} บาท${t.use?` ใช้ ${n(t.use)} แต้ม`:''}`:'ปรับแต้ม: '+esc(t.reason)}</span></div><div class="row" style="justify-content:flex-end"><span class="num">${t.delta>0?'+':''}${n(t.delta)}</span>${t.voided?'<span class="mute">ยกเลิกแล้ว</span>':btn&&t.src==='pos'?'<span class="mute">ยกเลิกที่บิลใน POS</span>':btn?`<button data-void="${esc(t.id)}">ยกเลิก</button>`:''}</div></div>`;
+let shown=100;
+function draw(){
+  drawFind();drawSum();
+  $('pcount').textContent=`สมาชิก ${n(S.members.length)} คน`;
+  const L=search($('pq').value).sort((a,b)=>(b.lastAt||b.createdAt)-(a.lastAt||a.createdAt));
+  $('plist').innerHTML=L.slice(0,shown).map(hit).join('')+(L.length>shown?'<button data-do="more" style="margin-top:12px">แสดงเพิ่ม</button>':'')||'<p class="mute">ไม่พบสมาชิก</p>';
+  const d0=new Date().setHours(0,0,0,0),T=S.tx.filter(t=>t.at>=d0&&!t.voided&&t.type==='sale'),sum=k=>T.reduce((a,t)=>a+t[k],0);
+  $('stats').innerHTML=[['บิลสมาชิก',n(T.length)],['ยอดรับจริง',n(sum('net'))+' ฿'],['แจกแต้ม',n(sum('earn'))],['ลดจากแต้ม',n(sum('discount'))+' ฿'],['แต้มค้างทั้งร้าน',n(S.members.reduce((a,m)=>a+Math.max(0,m.points),0))]].map(([a,b])=>`<div><span class="mute">${a}</span><div class="num" style="padding:0">${b}</div></div>`).join('');
+  $('txs').innerHTML=S.tx.slice(0,100).map(t=>txRow(t,1)).join('')||'<p class="mute">ยังไม่มีรายการ</p>';
+  if($('setup').hidden)fillCfg();
+}
+const K=['every','value','min','pct','basis'];
+const fillCfg=()=>{K.forEach(k=>$('c_'+k).value=S.cfg[k]);eg()};
+function readCfg(){const c={};K.forEach(k=>c[k]=k==='basis'?$('c_'+k).value:num($('c_'+k).value));
+  return c.every>0&&c.value>0&&Number.isInteger(c.min)&&c.min>=1&&c.pct>=1&&c.pct<=100?c:null}
+function eg(){const c=readCfg();$('saveCfg').disabled=!c;$('eg').textContent=c?`ซื้อ 120 บาท ได้ ${n(calc(120,0,c).earn)} แต้ม คิดเป็นส่วนลดคืนลูกค้าไม่เกิน ${n(c.value/c.every*100)}% ของยอดซื้อ`:'กรอกตัวเลขให้ครบ: บาทต้องมากกว่า 0, แต้มขั้นต่ำเป็นจำนวนเต็ม, เปอร์เซ็นต์ 1 ถึง 100'}
+
+/* ---------- หน้าต่าง ---------- */
+function regDlg(p=''){dlg(`<form id="regF" class="stackv"><h2>สมัครสมาชิก</h2><label>เบอร์โทร<input id="r_p" inputmode="none" data-pad="tel" value="${esc(p)}" required></label><label>ชื่อเล่น<input id="r_n" maxlength="60" required></label><label class="row" style="flex-wrap:nowrap;font-weight:400"><input id="r_c" type="checkbox" required style="margin:0"><span>ลูกค้ายินยอมให้ร้านเก็บชื่อและเบอร์โทรเพื่อสะสมแต้ม</span></label><div class="row"><button class="go">สมัคร</button><button type="button" data-do="close">ปิด</button></div></form>`);$(p?'r_n':'r_p').focus()}
+async function memberDlg(p){
+  const m=S.members.find(m=>m.phone===p);if(!m)return;
+  dlg(`<div class="stackv" data-mid="${esc(m.mid)}"><div class="row sp"><h2>${esc(m.name)}</h2>${X}</div><p>มี <b>${n(m.points)} แต้ม</b> ซื้อรวม ${n(m.spent)} บาท ใน ${n(m.visits)} ครั้ง</p>
+  <form id="edF" data-p="${esc(p)}" class="stackv"><label>ชื่อ<input id="e_n" maxlength="60" value="${esc(m.name)}" required></label><label>เบอร์โทร<input id="e_p" inputmode="none" data-pad="tel" value="${esc(p)}" required></label><button class="go">บันทึกชื่อและเบอร์</button></form>
+  <form id="adF" data-p="${esc(p)}" data-id="${uid()}" class="stackv"><h3>ปรับแต้มเอง</h3><div class="row" style="flex-wrap:nowrap"><select id="a_s" aria-label="เพิ่มหรือหัก" style="width:110px"><option value="1">เพิ่ม</option><option value="-1">หัก</option></select><input id="a_n" inputmode="none" data-pad="int" aria-label="จำนวนแต้ม" placeholder="จำนวนแต้ม" required></div><input id="a_r" aria-label="เหตุผล" maxlength="80" placeholder="เหตุผล เช่น ลืมให้แต้มเมื่อวาน" required><button class="go">ปรับแต้ม</button></form>
+  <h3>ประวัติ</h3><div id="hist" class="mute">กำลังโหลด</div><button class="red" data-do="del" data-p="${esc(p)}">ลบสมาชิก</button></div>`);
+  try{const h=(await store.history(m.mid)).sort((a,b)=>b.at-a.at).slice(0,50),o=$('hist');if(o&&o.closest('[data-mid]').dataset.mid===m.mid){o.className='';o.innerHTML=h.map(t=>txRow(t)).join('')||'ยังไม่มีรายการ'}}catch(e){if($('hist'))$('hist').textContent='โหลดประวัติไม่ได้'}
+}
+const pick=m=>{S.sel=m.mid;$('q').value='';S.saleId=uid();draw();$('bill').focus()};
+const reset=()=>{S.sel=null;S.saleId=uid();['q','bill','use'].forEach(i=>$(i).value='');draw()};
+
+/* ---------- ปุ่ม ---------- */
+document.querySelector('nav').onclick=e=>{const t=e.target.dataset.tab;if(!t)return;document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));['sell','people','today','setup'].forEach(i=>$(i).hidden=i!==t);if(t==='setup')fillCfg()};
+$('q').oninput=()=>{const d=digits($('q').value),m=okPhone(d)&&d.length===10&&S.members.find(m=>m.phone===d);m?pick(m):drawFind()};
+$('abc').onclick=()=>{const t=$('q').inputMode==='none';$('q').blur();$('q').value='';$('q').inputMode=t?'text':'none';t?delete $('q').dataset.pad:$('q').dataset.pad='tel';drawFind();$('q').placeholder=t?'ชื่อลูกค้า':'เบอร์เต็ม หรือ 4 ตัวท้าย';$('abc').textContent=t?'ค้นด้วยเบอร์แทน':'ค้นด้วยชื่อแทน';$('q').focus()};
+$('bill').oninput=$('use').oninput=drawSum;
+$('useAll').onclick=()=>{const{m,bill}=drawSum();if(m)$('use').value=maxUse(bill,m.points,S.cfg);drawSum()};
+$('useNo').onclick=()=>{$('use').value='';drawSum()};
+$('save').onclick=()=>{const{ok,m,bill,use,r}=drawSum();if(!ok)return;const id=S.saleId,left=m.points+r.earn-use;
+  act(()=>sale(m.phone,bill,use,id,{...S.cfg}),()=>{reset();dlg(`<div class="stackv"><h2>บันทึกแล้ว</h2><p class="num" style="font-size:44px">เก็บ ${n(r.net)} ฿</p>${r.discount?`<p class="sum">อย่าลืมใส่ส่วนลด <b>${n(r.discount)} บาท</b> ในบิล POS ด้วย</p>`:''}<p>${esc(m.name)} ได้ ${n(r.earn)} แต้ม ตอนนี้มี ${n(left)} แต้ม</p><div class="row"><button class="go" data-do="close">ลูกค้าคนต่อไป</button><button data-void="${esc(id)}">ยกเลิกรายการนี้</button></div></div>`)})};
+$('pq').oninput=()=>{shown=100;draw()};$('addNew').onclick=()=>regDlg();
+$('setup').oninput=eg;$('saveCfg').onclick=()=>{const c=readCfg();if(c)act(()=>store.saveCfg(c),()=>toast('บันทึกกติกาแล้ว'))};
+$('csv').onclick=()=>{const q=s=>{s=String(s??'');if(/^[=+\-@]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'};
+  const t='\ufeff'+[['เบอร์โทร','ชื่อ','แต้ม','ซื้อรวม','จำนวนครั้ง'],...S.members.map(m=>[fmt(m.phone),m.name,m.points,m.spent,m.visits])].map(r=>r.map(q).join(',')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='members.csv';a.click()};
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-phone],[data-do],[data-void]');if(!b)return;const d=b.dataset;
+  if(d.phone){const m=S.members.find(m=>m.phone===d.phone);if(!m)return;b.closest('#people')?memberDlg(d.phone):pick(m)}
+  else if(d.void){const t=S.tx.find(t=>t.id===d.void);dlg(`<div class="stackv"><h2>ยกเลิกรายการนี้?</h2><p>${esc(t?.name)} แต้มจะกลับไปเท่าก่อนทำรายการ</p><div class="row"><button class="red" data-lock data-do="voidok" data-id="${esc(d.void)}">ยกเลิกรายการ</button>${X}</div></div>`)}
+  else if(d.do==='voidok')act(()=>voidTx(d.id),()=>{close();toast('ยกเลิกแล้ว คืนแต้มเรียบร้อย')});
+  else if(d.do==='close')close();
+  else if(d.do==='change')reset();
+  else if(d.do==='more'){shown+=100;draw()}
+  else if(d.do==='reg')regDlg(d.p);
+  else if(d.do==='del')dlg(`<div class="stackv"><h2>ลบสมาชิก?</h2><p>แต้มของลูกค้าคนนี้จะหายและกู้คืนไม่ได้</p><div class="row"><button class="red" data-lock data-do="delok" data-p="${esc(d.p)}">ลบถาวร</button>${X}</div></div>`);
+  else if(d.do==='delok')act(()=>store.run(async x=>x.delMember(d.p)),()=>{close();toast('ลบสมาชิกแล้ว')});
+});
+$('dlg').addEventListener('submit',e=>{e.preventDefault();const f=e.target;
+  if(f.id==='regF'){const p=digits($('r_p').value),nm=$('r_n').value.trim();if(!okPhone(p))return toast('เบอร์โทรไม่ถูกต้อง');if(!nm)return toast('ใส่ชื่อด้วย');
+    act(()=>register(p,nm),()=>{close();toast('สมัครแล้ว');const go=()=>{const m=S.members.find(m=>m.phone===p);if(m&&!$('sell').hidden)pick(m)};S.members.some(m=>m.phone===p)?go():setTimeout(go,600)})}
+  if(f.id==='edF'){const p=digits($('e_p').value),nm=$('e_n').value.trim();if(!okPhone(p)||!nm)return toast('ตรวจชื่อและเบอร์อีกครั้ง');act(()=>edit(f.dataset.p,p,nm),()=>{close();toast('บันทึกแล้ว')})}
+  if(f.id==='adF'){const v=num($('a_n').value),r=$('a_r').value.trim();if(!Number.isInteger(v)||v<1||!r)return toast('ใส่จำนวนแต้มเต็มและเหตุผล');act(()=>adjust(f.dataset.p,v*$('a_s').value,r,f.dataset.id),()=>{close();toast('ปรับแต้มแล้ว')})}
+});
+addEventListener('claude:export',e=>e.detail.setRows('#plist',S.members.map(m=>({ชื่อ:m.name,เบอร์โทร:m.phone,แต้ม:m.points}))));
+
+/* ---------- แป้นเครื่องคิดเลข ---------- */
+const pad=$('pad'),padV=$('padV');let fld=null,fresh=false;
+$('keys').innerHTML=['7','8','9','del','4','5','6','C','1','2','3','ok','0','00','.'].map(k=>`<button type="button" tabindex="-1" data-k="${k}" class="${k==='ok'?'ok':k==='del'||k==='C'?'fn':''}" aria-label="${k==='del'?'ลบตัวท้าย':k==='C'?'ล้าง':k==='ok'?'ตกลง':k}">${k==='del'?'ลบ':k==='ok'?'ตกลง':k}</button>`).join('');
+const padShow=()=>{if(fld){padV.textContent=fld.value||'0';padV.classList.toggle('fresh',fresh&&!!fld.value)}};
+function padOpen(f){
+  fld=f;fresh=f.dataset.pad!=='tel'; // เบอร์โทรพิมพ์ต่อท้าย ช่องจำนวนพิมพ์ใหม่ทับค่าเดิม
+  (f.closest('dialog')||document.body).append(pad);pad.hidden=false;document.body.classList.add('padded');
+  $('padL').textContent=f.getAttribute('aria-label')||f.labels?.[0]?.firstChild?.textContent.trim()||'';
+  pad.querySelector('[data-k="."]').disabled=f.dataset.pad!=='dec';padShow();f.scrollIntoView({block:'center'});
+}
+function padClose(){const f=fld;fld=null;pad.hidden=true;document.body.classList.remove('padded');if(f&&document.activeElement===f)f.blur()}
+function press(k){
+  if(!fld)return;if(k==='ok')return padClose();
+  const f=fld,t=f.dataset.pad;let v=f.value;
+  if(k==='C')v='';else if(k==='del')v=v.slice(0,-1);
+  else{if(fresh)v='';
+    if(k==='.')v=v.includes('.')?v:(v||'0')+'.';
+    else v=t==='tel'?v+k:(v==='0'?'':v)+k;
+    if(t!=='tel')v=v.replace(/^0+(?=\d)/,'');
+    if(t==='tel'?digits(v).length>10:!/^\d{0,7}(\.\d{0,2})?$/.test(v)){if(k!=='00')return;v=f.value}
+  }
+  fresh=false;f.value=v;f.dispatchEvent(new Event('input',{bubbles:true}));padShow();
+}
+pad.addEventListener('mousedown',e=>e.preventDefault());
+pad.addEventListener('click',e=>{const k=e.target.closest('[data-k]');if(k)press(k.dataset.k)});
+document.addEventListener('focusin',e=>{const t=e.target;if(t.matches('[data-pad]'))padOpen(t);else if(t.matches('input,select')&&fld)padClose()});
+document.addEventListener('input',e=>{if(e.target===fld&&e.isTrusted){fresh=false;padShow()}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target===fld&&!fld.form)padClose()});
+$('dlg').addEventListener('close',()=>{if(fld?.closest('dialog'))padClose()});
+let was=null;document.addEventListener('pointerdown',()=>was=fld,true);
+document.addEventListener('click',e=>{const t=e.target;if(fld&&fld===was&&!pad.contains(t)&&!t.closest('[data-pad]')&&!t.querySelector?.(':scope>[data-pad]'))setTimeout(()=>{if(fld===was)padClose()})});
+
+/* ---------- กันซูม และกันกดเบิ้ล ---------- */
+for(const t of['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},{passive:false});
+let lastTap=-1e9;document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||pad.contains(b)||b.id==='jlogo')return;
+  if(e.timeStamp-lastTap<400){e.preventDefault();e.stopImmediatePropagation();return}lastTap=e.timeStamp},true);
+
+/* ---------- หน้าสมัครสมาชิกสำหรับลูกค้า (ไม่ต้องล็อกอิน) ----------
+   ลิงก์: member.html?join=<รหัสร้าน> เขียนได้อย่างเดียว (สร้างสมาชิกใหม่ แต้ม 0) ตาม Firestore Rules */
+let SHOP=null;
+const joinUrl=()=>location.origin+location.pathname+'?join='+encodeURIComponent(SHOP||'demo');
+function drawShare(){
+  if(!$('shareQR'))return;const u=joinUrl();$('shareUrl').textContent=u;
+  try{const q=qrcode(0,'M');q.addData(u);q.make();$('shareQR').innerHTML=q.createSvgTag({cellSize:6,margin:3})}catch{$('shareQR').textContent=''}
+}
+$('copyJoin').onclick=async()=>{try{await navigator.clipboard.writeText(joinUrl());toast('คัดลอกลิงก์แล้ว')}catch{toast('คัดลอกไม่ได้ กดค้างที่ลิงก์เพื่อคัดลอกเอง')}};
+$('openJoin').onclick=()=>{if(live)location.href=joinUrl();else showJoin(null)};
+const LOGO=`<img src="data:image/jpeg;base64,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" alt="ครัวคำอุ่น" width="180" height="60">`;
+/* แตะโลโก้ 3 ครั้งติดกัน = ไปหน้าล็อกอินพนักงาน (ลูกค้าไม่เห็นปุ่มล็อกอิน) */
+let lt=[];function logoTap(){const t=Date.now();lt=lt.filter(x=>t-x<1500);lt.push(t);if(lt.length>=3){lt=[];goStaff()}}
+function goStaff(){if(live){location.href=location.pathname+'?shop='+encodeURIComponent(SHOP||'')}else{document.body.classList.remove('cust');$('join').hidden=true;document.querySelector('nav').hidden=false;$('app').hidden=false;$('demo').hidden=false;document.querySelector('header h1').textContent='สมาชิกครัวคำอุ่น'}}
+function showJoin(api,cfg){
+  document.body.classList.add('cust');$('app').hidden=true;$('gate').hidden=true;
+  const c={...DEF,...(cfg||{})},demo=!api;
+  /* โหมดทดลอง: มีสมาชิกตัวอย่าง 080-555-0142 */
+  api=api||{get:async p=>p==='0805550142'?{name:'น้ำฝน',points:38}:null,save:async()=>{}};
+  $('join').hidden=false;$('join').innerHTML=`<div class="jbar"><button class="jlogo" id="jlogo" aria-label="ครัวคำอุ่น">${LOGO}</button>
+    <div class="jtabs" role="tablist"><button role="tab" data-jt="reg" aria-selected="false">สมัครสมาชิก</button><button role="tab" data-jt="chk" aria-selected="true">เช็คแต้ม</button></div></div>
+    <div id="jbody"></div>`;
+  $('jlogo').onclick=logoTap;
+  const ph=v=>digits(v),valid=p=>okPhone(p)&&p.length===10;
+  const err=x=>x.code==='permission-denied'?'ร้านยังไม่เปิดระบบนี้ สอบถามพนักงานได้เลย':/unavailable|network/i.test(x.code+x.message)?'เน็ตมีปัญหา ลองใหม่อีกครั้ง':'ทำรายการไม่สำเร็จ ลองใหม่อีกครั้ง';
+  const tab=(t,pre='')=>{document.querySelectorAll('[data-jt]').forEach(b=>b.setAttribute('aria-selected',b.dataset.jt===t));padClose();t==='chk'?chk(pre):reg(pre)};
+  document.querySelector('.jtabs').onclick=e=>{const b=e.target.closest('[data-jt]');if(b)tab(b.dataset.jt)};
+  const demoNote=demo?'<p class="mute">โหมดทดลอง ไม่บันทึกจริง ลองเบอร์ 080-555-0142</p>':'';
+  function chk(pre){
+    $('jbody').innerHTML=`<form id="cf" class="stackv"><h2>เช็คแต้มสะสม</h2>
+      <label for="c_p"><span class="lab">เบอร์โทรที่สมัครสมาชิก <span class="req" aria-hidden="true">*</span></span><input id="c_p" inputmode="none" data-pad="tel" aria-label="เบอร์โทรที่สมัครสมาชิก" autocomplete="off" value="${esc(pre)}"></label>
+      <button class="go" id="c_go" disabled>ค้นหา</button><div id="c_res" aria-live="polite"></div>${demoNote}</form>`;
+    let last='';
+    const go=async()=>{const p=ph($('c_p').value);if(!valid(p)||p===last)return;last=p;padClose();$('c_go').disabled=true;$('c_res').innerHTML='<p class="mute">กำลังค้นหา…</p>';
+      let m;try{m=await api.get(p)}catch(x){console.warn(x);last='';$('c_go').disabled=false;$('c_res').innerHTML='';return toast(err(x))}
+      if(p!==ph($('c_p').value))return;
+      if(m){const pts=Math.max(0,+m.points||0);$('c_res').innerHTML=`<div class="ok" style="padding-top:8px"><p>สวัสดีคุณ ${esc(m.name)}</p><p class="num" style="font-size:72px;line-height:1;color:#85200f">${n(pts)}</p><p>แต้ม · ใช้ลดได้ ${n(pts*c.value)} บาท</p><p class="mute">บอกเบอร์นี้ที่เคาน์เตอร์ทุกครั้งที่ซื้อ เพื่อสะสมและใช้แต้ม</p></div>`}
+      else $('c_res').innerHTML=`<div class="stackv" style="padding-top:6px"><p class="red" style="font-weight:600">เบอร์นี้ยังไม่เป็นสมาชิก</p><button class="go" id="c_reg" type="button">สมัครสมาชิกด้วยเบอร์นี้</button></div>`,$('c_reg').onclick=()=>tab('reg',p)};
+    $('cf').onsubmit=e=>{e.preventDefault();go()};
+    $('c_p').addEventListener('input',()=>{const p=ph($('c_p').value);if(p!==last){last='';$('c_res').innerHTML=''}$('c_go').disabled=!valid(p);if(valid(p))go()});
+    if(valid(ph(pre))){$('c_go').disabled=false;go()}
+  }
+  function reg(pre){
+    $('jbody').innerHTML=`<form id="jf" class="stackv"><h2>สมัครสมาชิก</h2>
+      <div class="rule">ซื้อทุก <b>${n(c.every)}</b> บาท ได้ <b>1</b> แต้ม<br>1 แต้ม ใช้ลดได้ <b>${n(c.value)}</b> บาท</div>
+      <label for="j_p"><span class="lab">เบอร์โทรศัพท์ <span class="req" aria-hidden="true">*</span></span><input id="j_p" inputmode="none" data-pad="tel" aria-label="เบอร์โทรศัพท์" autocomplete="off" value="${esc(pre)}"></label>
+      <label for="j_n"><span class="lab">ชื่อเล่น <span class="req" aria-hidden="true">*</span></span><input id="j_n" maxlength="60" autocomplete="nickname"></label>
+      <label class="row" style="flex-wrap:nowrap;font-weight:400"><input id="j_c" type="checkbox" style="margin:0"><span>ยินยอมให้ร้านเก็บชื่อและเบอร์โทรเพื่อสะสมแต้ม</span></label>
+      <button class="go" id="j_go" disabled>สมัครสมาชิก</button>${demoNote}</form>`;
+    const ok=()=>$('j_go').disabled=!(valid(ph($('j_p').value))&&$('j_n').value.trim()&&$('j_c').checked);$('jf').oninput=ok;$('jf').onchange=ok;
+    $('jf').onsubmit=async e=>{e.preventDefault();if($('j_go').disabled)return;padClose();
+      const p=ph($('j_p').value),nm=$('j_n').value.trim(),t=Date.now();$('j_go').disabled=true;$('j_go').textContent='กำลังสมัคร…';
+      try{if(await api.get(p).catch(()=>null)){$('j_go').textContent='สมัครสมาชิก';ok();return toast('เบอร์นี้เป็นสมาชิกอยู่แล้ว กดเช็คแต้มได้เลย')}
+        await api.save({mid:uid(),phone:p,name:nm,points:0,spent:0,visits:0,createdAt:t,consentAt:t,src:'self'});
+        $('jbody').innerHTML=`<div class="ok"><div class="tick"><svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h2>สมัครเรียบร้อย</h2><p>ยินดีต้อนรับคุณ ${esc(nm)}</p><p>บอกเบอร์นี้ที่เคาน์เตอร์ทุกครั้งที่ซื้อ เพื่อสะสมแต้ม</p><p class="num">${esc(fmt(p))}</p></div>`}
+      catch(x){console.warn(x);$('j_go').textContent='สมัครสมาชิก';ok();toast(x.code==='permission-denied'?'เบอร์นี้เป็นสมาชิกอยู่แล้ว หรือร้านยังไม่เปิดรับสมัคร':err(x))}};
+  }
+  tab('chk');
+}
+async function bootJoin(shop,cfg){
+  SHOP=shop;
+  const A=await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js'),F=await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js');
+  const db=F.getFirestore(A.initializeApp(cfg,'join'));let c=null;
+  try{c=(await F.getDoc(F.doc(db,'users',shop,'loyaltyConfig','main'))).data()}catch{}
+  /* setDoc กับเอกสารที่มีอยู่แล้ว = แก้ไข ซึ่ง Rules ไม่อนุญาต จึงสมัครทับสมาชิกเดิมไม่ได้ */
+  const ref=p=>F.doc(db,'users',shop,'loyaltyMembers',p);
+  showJoin({get:async p=>{const d=await F.getDoc(ref(p));return d.exists()?d.data():null},save:d=>F.setDoc(ref(d.phone),d)},c||{});
+}
+
+/* ---------- เริ่มระบบ ---------- */
+const gate=h=>{$('app').hidden=true;$('gate').hidden=false;$('gate').innerHTML=`<div class="stackv" style="max-width:420px;margin:24px auto">${h}</div>`};
+const blocked=e=>gate(`<h2>เปิดข้อมูลสมาชิกไม่ได้</h2><p>${esc(errText(e)).replace('บันทึกไม่สำเร็จ: ','')}</p><p class="mute">${esc(e.code||'')}</p><button class="go" onclick="location.reload()">ลองใหม่</button>`);
+const parse=s=>{const c={};for(const k of['apiKey','authDomain','projectId','storageBucket','messagingSenderId','appId','databaseURL']){const m=s.match(new RegExp('["\']?'+k+'["\']?\\s*:\\s*["\'`]([^"\'`]+)'));if(m)c[k]=m[1]}return c.apiKey&&c.projectId?c:null};
+const live=/\.(github\.io|web\.app|firebaseapp\.com)$/.test(location.hostname);
+async function boot(){
+  const qs=new URLSearchParams(location.search),jq=qs.get('join');
+  let want=qs.get('shop');try{if(want)localStorage.setItem('loyaltyShop',want);else want=localStorage.getItem('loyaltyShop')}catch{}
+  if(!live){drawShare();if(jq){showJoin(null);return}$('demo').hidden=false;$('csv').hidden=true;$('app').hidden=false;store=demoStore();store.start();
+    const h=self.claude?.hot;h?.snapshot?.(()=>({b:$('bill').value,u:$('use').value,s:S.sel}));const r=d=>{if(d?.s&&S.members.some(m=>m.mid===d.s)){S.sel=d.s;$('bill').value=d.b;$('use').value=d.u;draw()}};h?.ready?h.ready(r):r(h?.data);return}
+  jq||gate('<p>กำลังเชื่อมต่อ</p>');let cfg=null;
+  try{cfg=parse(localStorage.getItem('loyaltyFirebase')||'')}catch{}
+  for(const f of['index.html','order.html'])if(!cfg)try{const r=await fetch(f,{cache:'no-store'});if(r.ok)cfg=parse(await r.text())}catch{}
+  if(jq){if(!cfg)return gate('<h2>ระบบสมัครยังไม่พร้อม</h2><p>สอบถามพนักงานที่เคาน์เตอร์ได้เลย</p>');document.querySelector('nav').hidden=true;$('gate').hidden=true;return bootJoin(jq,cfg)}
+  if(!cfg){gate('<h2>เชื่อมกับ Firebase ของร้าน</h2><p>หาค่าเชื่อมต่อจากหน้า POS ไม่พบ วางโค้ด firebaseConfig ตรงนี้</p><input id="fc" aria-label="firebaseConfig"><button class="go" id="fcb">เชื่อมต่อ</button>');
+    $('fcb').onclick=()=>{if(!parse($('fc').value))return toast('โค้ดไม่ครบ ต้องมี apiKey และ projectId');try{localStorage.setItem('loyaltyFirebase',$('fc').value)}catch{}location.reload()};return}
+  const A=await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js'),U=await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js');
+  const app=A.initializeApp(cfg),auth=U.getAuth(app);let on=false,denied='';
+  /* ล็อกอินร่วมกับ POS (บัญชี Google เดียวกัน เปิดในเบราว์เซอร์เดียวกันจะเข้าให้เอง) ไม่มีปุ่มออกจากระบบ เพราะจะพา POS หลุดไปด้วย */
+  U.onAuthStateChanged(auth,async u=>{
+    if(u&&!u.isAnonymous){if(on)return;on=true;$('who').textContent=u.email||'';
+      try{const F=await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js'),db=F.getFirestore(app);let shop=u.uid;
+        /* เข้าได้เฉพาะอีเมลร้าน (เจ้าของ POS) และอีเมลแอดมินที่เพิ่มไว้ในหน้าตั้งค่า POS ไม่ว่าจะเข้าทางไหน */
+        let invited=false;try{const inv=await F.getDoc(F.doc(db,'invites',(u.email||'').toLowerCase()));if(inv.exists()&&inv.data().owner){shop=inv.data().owner;invited=true}}catch{}
+        let owner=false;if(!invited)try{
+          const[pr,sh]=await Promise.all([F.getDocs(F.query(F.collection(db,'users',u.uid,'products'),F.limit(1))),F.getDoc(F.doc(db,'users',u.uid,'settings','shop'))]);
+          owner=!pr.empty||sh.exists()}catch(x){console.warn('owner check',x)}
+        if((!invited&&!owner)||(want&&shop!==want)){on=false;denied=u.email||'?';await U.signOut(auth).catch(()=>{});return}
+        SHOP=shop;drawShare();store=await fireStore(F,db,shop);store.start()}catch(e){blocked(e)}return}
+    if(on)return location.reload();
+    if(denied){const d=denied;denied='';gate(`<h2>อีเมลนี้ไม่มีสิทธิ์</h2><p>${esc(d)} ยังไม่ได้เป็นแอดมินของร้าน</p><p class="mute">ให้เจ้าของร้านเพิ่มอีเมลนี้ในหน้าตั้งค่า POS ก่อน แล้วลองใหม่</p><button class="go" id="gl">เข้าสู่ระบบด้วยบัญชีอื่น</button>`)}
+    else gate('<h2>เข้าสู่ระบบร้าน</h2><p class="mute">ใช้บัญชี Google เดียวกับ POS</p><button class="go" id="gl">เข้าสู่ระบบด้วย Google</button>');
+    $('gl').onclick=async()=>{try{const p=new U.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});await U.signInWithPopup(auth,p)}catch(x){toast(/popup-closed|cancelled/.test(x.code)?'ยังไม่ได้เข้าสู่ระบบ กดอีกครั้ง':'เข้าสู่ระบบไม่สำเร็จ: '+(x.code||x.message))}};
+  });
+}
+boot().catch(blocked);
+</script>
+</body>
+</html>
