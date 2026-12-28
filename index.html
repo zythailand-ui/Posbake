@@ -167,7 +167,7 @@ dialog::backdrop{background:#0008}
 .pmx span{width:24px;height:24px;border-radius:50%;background:#d62f1f;color:#fff;display:grid;place-items:center}.pmx:active span{background:#a8200f}.pmx[hidden]{display:none}
 /* ปุ่มล่าง (จ่ายด้วย QR / ตกลง) ติดขอบล่างหน้าต่างเสมอ แม้เนื้อหายาวจนต้องเลื่อน */
 #dpay{max-height:92vh;max-height:92dvh}
-#dpay .pfoot,#dpay #qrok{position:sticky;bottom:0;z-index:2;background:var(--paper)}
+#dpay .pfoot{position:sticky;bottom:0;z-index:2;background:var(--paper)}#dpay #qrok{position:sticky;bottom:0;z-index:2}
 @media(max-height:900px){#dpay .keys button{min-height:52px;font-size:25px}#dpay .quick button{min-height:48px}#dpay .phead{padding:10px 20px 8px}#dpay .pdisp{padding:6px 20px 8px}#dpay .pok,#dpay .pfoot>button{min-height:62px}}
 .pbody{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);gap:8px;padding:12px}
 .keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -896,6 +896,7 @@ const maxUse=()=>{if(!mem)return 0;const m=Math.max(0,Math.min(Math.floor(+mem.p
 function resetMem(){mPhone='';mem=null;mState='';kt='cash';mUse=0;mUseE=''}
 function renderMem(){
   if(!$('#pmbtn'))return;
+  $('#dpay .pmem').style.display=qrMode&&!mPhone?'none':''; /* หน้า QR: ไม่ได้ใส่เบอร์ ก็ไม่ต้องโชว์ช่องสมาชิก */
   $('#pmph').innerHTML=mPhone?esc(fmtPh(mPhone)):'<span class="ph">แตะเพื่อใส่ (ไม่ใส่ก็ได้)</span>';
   $('#pmbtn').classList.toggle('on',kt==='phone');$('#pmbtn').disabled=qrMode;$('#pmclr').hidden=!mPhone||qrMode;
   const mx=maxUse(),canUse=mState==='found'&&mx>0;
