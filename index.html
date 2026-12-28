@@ -172,6 +172,7 @@ dialog::backdrop{background:#0008}
 #pmbtn.empty .pmadd{font-size:20px}#pmbtn.empty.has{padding-left:46px;padding-right:8px}#pmbtn.empty.has .pmadd{gap:6px}@media(max-width:560px){.pmrow.lk:has(#pubox:not([hidden])) #pmbtn.has .pmadd{font-size:17px}.pmrow.lk:has(#pubox:not([hidden])) #pmbtn.has svg{display:none}}
 /* เคอร์เซอร์กะพริบในช่องเบอร์ */
 .caret{display:inline-block;width:4px;height:1.4em;margin:0 3px;border-radius:1px;background:#111;vertical-align:-.32em;animation:cblink 1s steps(1) infinite}@keyframes cblink{50%{opacity:0}}
+.pmyr{float:right;margin-left:10px;color:#6b6f66;white-space:nowrap}
 #pmbtn.no,#pmbtn.no:active{border-color:#d62f1f;background:#d62f1f;box-shadow:0 2px 0 #a8200f;transform:none}#pmbtn.no .pmadd{color:#fff}
 #pmbtn.empty{align-items:center;justify-content:center;min-height:56px}
 #pmbtn.lock:active{background:var(--acc2);box-shadow:none;transform:translateY(2px)}
@@ -905,7 +906,8 @@ const fmtPh=p=>p.length===10?p.slice(0,3)+'-'+p.slice(3,6)+'-'+p.slice(6):p;
 const st100=x=>Math.round((+x||0)*100);
 const earnOf=(sub,net)=>Math.max(0,Math.floor(st100(lcfg.basis==='bill'?sub:net)/Math.max(1,st100(lcfg.every||50))));
 const maxUse=()=>{if(!mem)return 0;const m=Math.max(0,Math.min(Math.floor(+mem.points||0),Math.floor(st100(subTotal())*(+lcfg.pct||100)/100/Math.max(1,st100(lcfg.value||1)))));return m<(+lcfg.min||1)?0:m};
-function resetMem(){mPhone='';mem=null;mState='';kt='cash';mUse=0;mUseE=''}
+let memYr=null; /* ยอดซื้อสะสมปีนี้ของสมาชิก: โชว์เฉพาะหน้าเคาน์เตอร์ ไม่ส่งไปจอลูกค้า */
+function resetMem(){memYr=null;mPhone='';mem=null;mState='';kt='cash';mUse=0;mUseE=''}
 function renderMem(){
   if(!$('#pmbtn'))return;
   $('#dpay .pmem').style.display=qrMode&&!mPhone?'none':''; /* หน้า QR: ไม่ได้ใส่เบอร์ ก็ไม่ต้องโชว์ช่องสมาชิก */
@@ -920,7 +922,7 @@ function renderMem(){
   $('#pubox').classList.toggle('on',kt==='use');$('#pmuse').textContent=String(kt==='use'?mUseE||'0':mUse);
   const ear=earnOf(subTotal(),total()),i=$('#pminfo');
   if(mState==='found'){const left=(+mem.points||0)-mUse+ear;
-    i.innerHTML=`<b>${esc(mem.name)}</b> <span class="pmhave">มี ${(+mem.points||0).toLocaleString('th-TH')} แต้ม</span>${mUse?` · ใช้ ${mUse} แต้ม ลด ${baht(discount())}`:''} · บิลนี้ได้ +${ear} · เหลือ ${left.toLocaleString('th-TH')} แต้ม
+    i.innerHTML=`<b>${esc(mem.name)}</b> <span class="pmhave">มี ${(+mem.points||0).toLocaleString('th-TH')} แต้ม</span>${mUse?` · ใช้ ${mUse} แต้ม ลด ${baht(discount())}`:''} · บิลนี้ได้ +${ear} · เหลือ ${left.toLocaleString('th-TH')} แต้ม<span class="pmyr">(ซื้อปี ${new Date().getFullYear()+543} ${memYr==null?'…':baht(memYr)})</span>
 `}
   else if(mState==='look')i.textContent='กำลังค้นหาสมาชิก…';
   else if(mState==='err')i.innerHTML='<span class="bad">ค้นหาไม่ได้ (เน็ตหลุด?)</span><div class="pmact"><button data-m="retry">ลองใหม่</button></div>';
@@ -928,11 +930,14 @@ function renderMem(){
   else if(mState==='none')i.innerHTML='<span class="bad">ยังไม่เป็นสมาชิก</span> · ให้ลูกค้าสมัครเองทาง LINE ร้าน แล้วค่อยสะสมแต้มบิลถัดไป'; /* สมัครสมาชิกทำที่หน้าลูกค้าใน LINE เท่านั้น */
   else i.innerHTML=kt==='phone'?(mPhone.length&&mPhone[0]!=='0'?'<span class="bad">เบอร์ต้องขึ้นต้นด้วย 0</span>':'พิมพ์เบอร์ 10 หลักด้วยแป้นด้านล่าง'):'';
 }
+function memYear(m){memYr=null;const y0=new Date(new Date().getFullYear(),0,1).getTime();
+  getDocs(query(LT(),where('mid','==',m.mid))).then(q=>{if(mem!==m)return;
+    memYr=Math.round(q.docs.map(d=>d.data()).filter(t=>t.type==='sale'&&!t.voided&&(+t.at||0)>=y0).reduce((a,t)=>a+(+t.net||0),0)*100)/100;renderMem()}).catch(e=>console.warn('ยอดซื้อปีนี้',e))}
 function lookMem(){
   if(!/^0\d{9}$/.test(mPhone)){mState='';return renderMem()}
   const ph=mPhone;mState='look';renderMem();
   getDoc(doc(LM(),ph)).then(sn=>{if(ph!==mPhone)return;
-    if(sn.exists()){mem={...sn.data(),phone:ph};mState='found';kt='cash'}else{mState='none';if(kt==='phone')return pmNoFlash()}renderMem();if(payOpen&&!qrMode)cdCash(0)})
+    if(sn.exists()){mem={...sn.data(),phone:ph};mState='found';kt='cash';memYear(mem)}else{mState='none';if(kt==='phone')return pmNoFlash()}renderMem();if(payOpen&&!qrMode)cdCash(0)})
   .catch(e=>{console.warn('member',e);if(ph===mPhone){mState='err';renderMem()}});
 }
 /* เปลี่ยนจำนวนแต้มที่ใช้ = ยอดชำระเปลี่ยน ต้องล้างเงินที่กรอกและคำนวณปุ่มยอดใหม่ */
@@ -1564,7 +1569,7 @@ function listen(){
   stops.push(onSnapshot(PQ(),sn=>{const d=sn.data()||{};payqr={slots:[0,1,2].map(i=>(d.slots||[])[i]||null),active:+d.active||0,off:!!d.off};renderQSlots();renderQrOff()},e=>console.warn('payqr',e)));
   stops.push(onSnapshot(PQR(),sn=>{const d=sn.data()||{};qresets=[0,1,2].map(j=>+((d.r||[])[j])||0);renderQSlots()},()=>{}));
   stops.push(onSnapshot(LC(),sn=>{lcfg={every:50,value:1,min:1,pct:100,basis:'net',...(sn.data()||{})}},e=>console.warn('loyalty cfg',e)));
-  if(PREVIEW&&window.__pvD&&!window.__pvM){window.__pvM=1;window.__pvD.set('users/'+shop_id+'/loyaltyMembers/0805550142',{mid:'m1',phone:'0805550142',name:'คุณน้ำฝน (ตัวอย่าง)',points:38,spent:2140,visits:17,createdAt:Date.now()})}
+  if(PREVIEW&&window.__pvD&&!window.__pvM){window.__pvM=1;window.__pvD.set('users/'+shop_id+'/loyaltyMembers/0805550142',{mid:'m1',phone:'0805550142',name:'คุณน้ำฝน (ตัวอย่าง)',points:38,spent:2140,visits:17,createdAt:Date.now()});[[1240,5],[365,20],[180,400]].forEach(([v,dd],i)=>window.__pvD.set('users/'+shop_id+'/loyaltyTx/pv'+i,{id:'pv'+i,mid:'m1',type:'sale',src:'pos',net:v,at:Date.now()-dd*864e5}))}
   subToday();
 }
 setInterval(()=>{if(me&&dayKey(Date.now())!==curDay){subToday();if($('#day').value<curDay&&!$('#v-history').classList.contains('on'))$('#day').value=curDay}renderCart()},60000);

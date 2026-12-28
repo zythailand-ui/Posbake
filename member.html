@@ -295,11 +295,14 @@ function eg(){const c=readCfg();$('saveCfg').disabled=!c;$('eg').textContent=c?`
 function regDlg(p=''){dlg(`<form id="regF" class="stackv"><h2>สมัครสมาชิก</h2><label>เบอร์โทร<input id="r_p" inputmode="none" data-pad="tel" value="${esc(p)}" required></label><label>ชื่อเล่น<input id="r_n" maxlength="60" required></label><label class="row" style="flex-wrap:nowrap;font-weight:400"><input id="r_c" type="checkbox" required style="margin:0"><span>ลูกค้ายินยอมให้ร้านเก็บชื่อและเบอร์โทรเพื่อสะสมแต้ม</span></label><div class="row"><button class="go">สมัคร</button><button type="button" data-do="close">ปิด</button></div></form>`);$(p?'r_n':'r_p').focus()}
 async function memberDlg(p){
   const m=S.members.find(m=>m.phone===p);if(!m)return;
-  dlg(`<div class="stackv" data-mid="${esc(m.mid)}"><div class="row sp"><h2>${esc(m.name)}</h2>${X}</div><p>มี <b>${n(m.points)} แต้ม</b> ซื้อรวม ${n(m.spent)} บาท ใน ${n(m.visits)} ครั้ง</p>
+  dlg(`<div class="stackv" data-mid="${esc(m.mid)}"><div class="row sp"><h2>${esc(m.name)}</h2>${X}</div><p>มี <b>${n(m.points)} แต้ม</b> ซื้อรวม ${n(m.spent)} บาท ใน ${n(m.visits)} ครั้ง</p><p id="yr" class="mute">ยอดซื้อปี ${new Date().getFullYear()+543}: กำลังโหลด</p>
   <form id="edF" data-p="${esc(p)}" class="stackv"><label>ชื่อ<input id="e_n" maxlength="60" value="${esc(m.name)}" required></label><label>เบอร์โทร<input id="e_p" inputmode="none" data-pad="tel" value="${esc(p)}" required></label><button class="go">บันทึกชื่อและเบอร์</button></form>
   <form id="adF" data-p="${esc(p)}" data-id="${uid()}" class="stackv"><h3>ปรับแต้มเอง</h3><div class="row" style="flex-wrap:nowrap"><select id="a_s" aria-label="เพิ่มหรือหัก" style="width:110px"><option value="1">เพิ่ม</option><option value="-1">หัก</option></select><input id="a_n" inputmode="none" data-pad="int" aria-label="จำนวนแต้ม" placeholder="จำนวนแต้ม" required></div><input id="a_r" aria-label="เหตุผล" maxlength="80" placeholder="เหตุผล เช่น ลืมให้แต้มเมื่อวาน" required><button class="go">ปรับแต้ม</button></form>
   <h3>ประวัติ</h3><div id="hist" class="mute">กำลังโหลด</div><button class="red" data-do="del" data-p="${esc(p)}">ลบสมาชิก</button></div>`);
-  try{const h=(await store.history(m.mid)).sort((a,b)=>b.at-a.at).slice(0,50),o=$('hist');if(o&&o.closest('[data-mid]').dataset.mid===m.mid){o.className='';o.innerHTML=h.map(t=>txRow(t)).join('')||'ยังไม่มีรายการ'}}catch(e){if($('hist'))$('hist').textContent='โหลดประวัติไม่ได้'}
+  try{const all=await store.history(m.mid),y0=new Date(new Date().getFullYear(),0,1).getTime(),yr=$('yr');
+    /* ยอดซื้อสะสมปีนี้ (1 ม.ค. ถึงวันนี้) จากบิลขายที่ไม่ถูกยกเลิก */
+    if(yr&&yr.closest('[data-mid]').dataset.mid===m.mid){yr.className='';yr.innerHTML=`ยอดซื้อปี ${new Date().getFullYear()+543}: <b>${n(Math.round(all.filter(t=>t.type==='sale'&&!t.voided&&t.at>=y0).reduce((a,t)=>a+(+t.net||0),0)*100)/100)} บาท</b>`}
+    const h=all.sort((a,b)=>b.at-a.at).slice(0,50),o=$('hist');if(o&&o.closest('[data-mid]').dataset.mid===m.mid){o.className='';o.innerHTML=h.map(t=>txRow(t)).join('')||'ยังไม่มีรายการ'}}catch(e){if($('hist'))$('hist').textContent='โหลดประวัติไม่ได้';if($('yr'))$('yr').textContent='โหลดยอดซื้อปีนี้ไม่ได้'}
 }
 const pick=m=>{S.sel=m.mid;$('q').value='';S.saleId=uid();draw();$('bill').focus()};
 const reset=()=>{S.sel=null;S.saleId=uid();['q','bill','use'].forEach(i=>$(i).value='');draw()};
