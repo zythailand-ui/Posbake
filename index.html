@@ -922,7 +922,7 @@ function renderMem(){
   $('#pubox').classList.toggle('on',kt==='use');$('#pmuse').textContent=String(kt==='use'?mUseE||'0':mUse);
   const ear=earnOf(subTotal(),total()),i=$('#pminfo');
   if(mState==='found'){const left=(+mem.points||0)-mUse+ear;
-    i.innerHTML=`<b>${esc(mem.name)}</b> <span class="pmhave">มี ${(+mem.points||0).toLocaleString('th-TH')} แต้ม</span>${mUse?` · ใช้ ${mUse} แต้ม ลด ${baht(discount())}`:''} · บิลนี้ได้ +${ear} · เหลือ ${left.toLocaleString('th-TH')} แต้ม<span class="pmyr">(ซื้อปี ${new Date().getFullYear()+543} ${memYr==null?'…':baht(memYr)})</span>
+    i.innerHTML=`<b>${esc(mem.name)}</b> <span class="pmhave">มี ${(+mem.points||0).toLocaleString('th-TH')} แต้ม</span>${mUse?` · ใช้ ${mUse} แต้ม ลด ${baht(discount())}`:''} · บิลนี้ได้ +${ear} · เหลือ ${left.toLocaleString('th-TH')} แต้ม<span class="pmyr">(${memYr==null?'…':baht(memYr)})</span>
 `}
   else if(mState==='look')i.textContent='กำลังค้นหาสมาชิก…';
   else if(mState==='err')i.innerHTML='<span class="bad">ค้นหาไม่ได้ (เน็ตหลุด?)</span><div class="pmact"><button data-m="retry">ลองใหม่</button></div>';
