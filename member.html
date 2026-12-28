@@ -172,7 +172,7 @@ function demoStore(){
   let cfg={...DEF};const push=()=>{S.members=[...M.values()];S.tx=[...T.values()].sort((a,b)=>b.at-a.at);S.cfg=cfg;draw()};
   return{start:push,async run(fn){
     const w=[];await fn({member:async p=>M.has(p)?{...M.get(p)}:null,tx:async i=>T.has(i)?{...T.get(i)}:null,
-      setMember:m=>w.push(()=>M.set(m.phone,m)),delMember:p=>w.push(()=>M.delete(p)),setTx:t=>w.push(()=>T.set(t.id,t))});
+      setMember:m=>w.push(()=>M.set(m.phone,m)),delMember:p=>w.push(()=>M.delete(p)),setTx:t=>w.push(()=>T.set(t.id,t)),delTx:i=>w.push(()=>T.delete(i))});
     w.forEach(f=>f());push()},
     async saveCfg(c){cfg=c;push()},async history(mid){return[...T.values()].filter(t=>t.mid===mid)}};
 }
@@ -194,7 +194,7 @@ async function fireStore(F,db,shop){
       sub(c,s=>S.cfg={...DEF,...s.data()});
     },
     run:fn=>F.runTransaction(db,x=>fn({member:async p=>(await x.get(m(p))).data()||null,tx:async i=>(await x.get(t(i))).data()||null,
-      setMember:o=>x.set(m(o.phone),o),delMember:p=>x.delete(m(p)),setTx:o=>x.set(t(o.id),o)})),
+      setMember:o=>x.set(m(o.phone),o),delMember:p=>x.delete(m(p)),setTx:o=>x.set(t(o.id),o),delTx:i=>x.delete(t(i))})),
     saveCfg:o=>F.setDoc(c,o),
     history:async mid=>(await F.getDocs(F.query(T,F.where('mid','==',mid)))).docs.map(d=>d.data())};
 }
@@ -267,14 +267,15 @@ function drawSum(){
   $('save').disabled=!ok||S.busy;$('save').textContent=m?'บันทึกแต้ม':'เลือกลูกค้าก่อน';$('useAll').disabled=!mx;
   return{ok,m,bill,use,r};
 }
-const txRow=(t,btn)=>`<div class="tx"><div class="${t.voided?'off':''}"><b>${esc(t.name)}</b><br><span class="mute">${when(t.at)} ${t.type==='sale'?`${t.src==='pos'?'POS ':''}จ่าย ${n(t.net)} บาท${t.use?` ใช้ ${n(t.use)} แต้ม`:''}`:'ปรับแต้ม: '+esc(t.reason)}</span></div><div class="row" style="justify-content:flex-end"><span class="num">${t.delta>0?'+':''}${n(t.delta)}</span>${t.voided?'<span class="mute">ยกเลิกแล้ว</span>':btn&&t.src==='pos'?'<span class="mute">ยกเลิกที่บิลใน POS</span>':btn?`<button data-void="${esc(t.id)}">ยกเลิก</button>`:''}</div></div>`;
+const gone=t=>!S.members.some(m=>m.mid===t.mid);
+const txRow=(t,btn)=>`<div class="tx"><div class="${t.voided?'off':''}"><b>${esc(t.name)}</b><br><span class="mute">${when(t.at)} ${t.type==='sale'?`${t.src==='pos'?'POS ':''}จ่าย ${n(t.net)} บาท${t.use?` ใช้ ${n(t.use)} แต้ม`:''}`:'ปรับแต้ม: '+esc(t.reason)}</span></div><div class="row" style="justify-content:flex-end"><span class="num">${t.delta>0?'+':''}${n(t.delta)}</span>${btn&&gone(t)?`<span class="mute">สมาชิกถูกลบแล้ว</span><button data-rmtx="${esc(t.id)}">ลบรายการ</button>`:t.voided?'<span class="mute">ยกเลิกแล้ว</span>':btn&&t.src==='pos'?'<span class="mute">ยกเลิกที่บิลใน POS</span>':btn?`<button data-void="${esc(t.id)}">ยกเลิก</button>`:''}</div></div>`;
 let shown=100;
 function draw(){
   drawFind();drawSum();
   $('pcount').textContent=`สมาชิก ${n(S.members.length)} คน`;
   const L=search($('pq').value).sort((a,b)=>(b.lastAt||b.createdAt)-(a.lastAt||a.createdAt));
   $('plist').innerHTML=L.slice(0,shown).map(hit).join('')+(L.length>shown?'<button data-do="more" style="margin-top:12px">แสดงเพิ่ม</button>':'')||'<p class="mute">ไม่พบสมาชิก</p>';
-  const d0=new Date().setHours(0,0,0,0),T=S.tx.filter(t=>t.at>=d0&&!t.voided&&t.type==='sale'),sum=k=>T.reduce((a,t)=>a+t[k],0);
+  const d0=new Date().setHours(0,0,0,0),T=S.tx.filter(t=>t.at>=d0&&!t.voided&&t.type==='sale'&&!gone(t)),sum=k=>T.reduce((a,t)=>a+t[k],0);
   $('stats').innerHTML=[['บิลสมาชิก',n(T.length)],['ยอดรับจริง',n(sum('net'))+' ฿'],['แจกแต้ม',n(sum('earn'))],['ลดจากแต้ม',n(sum('discount'))+' ฿'],['แต้มค้างทั้งร้าน',n(S.members.reduce((a,m)=>a+Math.max(0,m.points),0))]].map(([a,b])=>`<div><span class="mute">${a}</span><div class="num" style="padding:0">${b}</div></div>`).join('');
   $('txs').innerHTML=S.tx.slice(0,100).map(t=>txRow(t,1)).join('')||'<p class="mute">ยังไม่มีรายการ</p>';
   if($('setup').hidden)fillCfg();
@@ -313,7 +314,9 @@ $('csv').onclick=()=>{const q=s=>{s=String(s??'');if(/^[=+\-@]/.test(s))s="'"+s;
   const t='\ufeff'+[['เบอร์โทร','ชื่อ','แต้ม','ซื้อรวม','จำนวนครั้ง'],...S.members.map(m=>[fmt(m.phone),m.name,m.points,m.spent,m.visits])].map(r=>r.map(q).join(',')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='members.csv';a.click()};
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-phone],[data-do],[data-void]');if(!b)return;const d=b.dataset;
+  const b=e.target.closest('[data-phone],[data-do],[data-void],[data-rmtx]');if(!b)return;const d=b.dataset;
+  if(d.rmtx)return dlg(`<div class="stackv"><h2>ลบรายการนี้?</h2><p>สมาชิกของรายการนี้ถูกลบไปแล้ว ลบรายการทิ้งได้เลย</p><div class="row"><button class="red" data-lock data-do="rmtxok" data-id="${esc(d.rmtx)}">ลบรายการ</button>${X}</div></div>`);
+  if(d.do==='rmtxok')return act(()=>store.run(async x=>x.delTx(d.id)),()=>{close();toast('ลบรายการแล้ว')});
   if(d.phone){const m=S.members.find(m=>m.phone===d.phone);if(!m)return;b.closest('#people')?memberDlg(d.phone):pick(m)}
   else if(d.void){const t=S.tx.find(t=>t.id===d.void);dlg(`<div class="stackv"><h2>ยกเลิกรายการนี้?</h2><p>${esc(t?.name)} แต้มจะกลับไปเท่าก่อนทำรายการ</p><div class="row"><button class="red" data-lock data-do="voidok" data-id="${esc(d.void)}">ยกเลิกรายการ</button>${X}</div></div>`)}
   else if(d.do==='voidok')act(()=>voidTx(d.id),()=>{close();toast('ยกเลิกแล้ว คืนแต้มเรียบร้อย')});
@@ -321,8 +324,11 @@ document.addEventListener('click',e=>{
   else if(d.do==='change')reset();
   else if(d.do==='more'){shown+=100;draw()}
   else if(d.do==='reg')regDlg(d.p);
-  else if(d.do==='del')dlg(`<div class="stackv"><h2>ลบสมาชิก?</h2><p>แต้มของลูกค้าคนนี้จะหายและกู้คืนไม่ได้</p><div class="row"><button class="red" data-lock data-do="delok" data-p="${esc(d.p)}">ลบถาวร</button>${X}</div></div>`);
-  else if(d.do==='delok')act(()=>store.run(async x=>x.delMember(d.p)),()=>{close();toast('ลบสมาชิกแล้ว')});
+  else if(d.do==='del')dlg(`<div class="stackv"><h2>ลบสมาชิก?</h2><p>แต้มและประวัติทั้งหมดของลูกค้าคนนี้จะหาย กู้คืนไม่ได้</p><div class="row"><button class="red" data-lock data-do="delok" data-p="${esc(d.p)}">ลบถาวร</button>${X}</div></div>`);
+  else if(d.do==='delok')act(async()=>{const m=S.members.find(m=>m.phone===d.p),h=m?await store.history(m.mid):[];
+    /* ลบสมาชิกพร้อมประวัติแต้มทั้งหมดของคนนั้น (ครั้งละไม่เกิน 400 รายการ) */
+    for(let i=0;i<h.length;i+=400){const part=h.slice(i,i+400);await store.run(async x=>part.forEach(t=>x.delTx(t.id)))}
+    await store.run(async x=>x.delMember(d.p))},()=>{close();toast('ลบสมาชิกและประวัติแล้ว')});
 });
 $('dlg').addEventListener('submit',e=>{e.preventDefault();const f=e.target;
   if(f.id==='regF'){const p=digits($('r_p').value),nm=$('r_n').value.trim();if(!okPhone(p))return toast('เบอร์โทรไม่ถูกต้อง');if(!nm)return toast('ใส่ชื่อด้วย');
