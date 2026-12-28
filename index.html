@@ -166,6 +166,16 @@ dialog::backdrop{background:#0008}
 .pmx{position:absolute;left:4px;bottom:-4px;z-index:1;width:44px;height:44px;min-height:44px;padding:0;border:0;background:none;display:grid;place-items:center}
 .pmx span{width:24px;height:24px;border-radius:50%;background:#d62f1f;color:#fff;display:grid;place-items:center}.pmx:active span{background:#a8200f}.pmx[hidden]{display:none}
 /* ปุ่มล่าง (จ่ายด้วย QR / ตกลง) ติดขอบล่างหน้าต่างเสมอ แม้เนื้อหายาวจนต้องเลื่อน */
+/* ปุ่ม "ใส่เบอร์สมาชิก" ตอนยังไม่ได้กรอก */
+#pmbtn.lock{border:2px solid var(--acc);background:var(--card);box-shadow:0 2px 0 #cfd5c8}
+#dpay .pmrow.lk .pmx{top:50%;bottom:auto;transform:translateY(-50%)}
+#pmbtn.empty .pmadd{font-size:20px}#pmbtn.empty.has{padding-left:46px;padding-right:8px}#pmbtn.empty.has .pmadd{gap:6px}@media(max-width:560px){.pmrow.lk:has(#pubox:not([hidden])) #pmbtn.has .pmadd{font-size:17px}.pmrow.lk:has(#pubox:not([hidden])) #pmbtn.has svg{display:none}}
+/* เคอร์เซอร์กะพริบในช่องเบอร์ */
+.caret{display:inline-block;width:4px;height:1.4em;margin:0 3px;border-radius:1px;background:#111;vertical-align:-.32em;animation:cblink 1s steps(1) infinite}@keyframes cblink{50%{opacity:0}}
+#pmbtn.no,#pmbtn.no:active{border-color:#d62f1f;background:#d62f1f;box-shadow:0 2px 0 #a8200f;transform:none}#pmbtn.no .pmadd{color:#fff}
+#pmbtn.empty{align-items:center;justify-content:center;min-height:56px}
+#pmbtn.lock:active{background:var(--acc2);box-shadow:none;transform:translateY(2px)}
+.pmadd{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--acc);font:600 18px Prompt,sans-serif;white-space:nowrap}
 #dpay{max-height:92vh;max-height:92dvh}
 #dpay .pfoot{position:sticky;bottom:0;z-index:2;background:var(--paper)}#dpay #qrok{position:sticky;bottom:0;z-index:2}
 @media(max-height:900px){#dpay .keys button{min-height:52px;font-size:25px}#dpay .quick button{min-height:48px}#dpay .phead{padding:10px 20px 8px}#dpay .pdisp{padding:6px 20px 8px}#dpay .pok,#dpay .pfoot>button{min-height:62px}}
@@ -899,8 +909,12 @@ function resetMem(){mPhone='';mem=null;mState='';kt='cash';mUse=0;mUseE=''}
 function renderMem(){
   if(!$('#pmbtn'))return;
   $('#dpay .pmem').style.display=qrMode&&!mPhone?'none':''; /* หน้า QR: ไม่ได้ใส่เบอร์ ก็ไม่ต้องโชว์ช่องสมาชิก */
-  $('#pmph').innerHTML=mPhone?esc(fmtPh(mPhone)):'<span class="ph">แตะเพื่อใส่ (ไม่ใส่ก็ได้)</span>';
-  $('#pmbtn').classList.toggle('on',kt==='phone');$('#pmbtn').disabled=qrMode;$('#pmclr').hidden=!mPhone||qrMode;
+  const pmE=kt!=='phone'; /* ไม่ได้กำลังกรอก: แสดงเป็นปุ่มกด (ข้างในเป็นเบอร์ ถ้ามี) */
+  $('#pmbtn').classList.toggle('empty',pmE);$('#pmbtn').parentNode.classList.toggle('lk',pmE);$('#pmbtn').classList.toggle('has',pmE&&!!mPhone);$('#pmbtn').classList.toggle('lock',kt!=='phone'); /* ไม่ได้กำลังกรอก = ล็อค แสดงเป็นปุ่ม */
+  $('#pmbtn').classList.toggle('no',!!pmNo);if(pmNo)$('#pmbtn').classList.remove('has');
+  $('#pmbtn').innerHTML=pmNo?'<span class="pmadd">ยังไม่เป็นสมาชิก</span>':pmE?'<span class="pmadd"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="currentColor"/></svg>'+(mPhone?esc(fmtPh(mPhone)):'ใส่เบอร์สมาชิก')+'</span>':'<small>เบอร์สมาชิก</small><span class="num" id="pmph"></span>';
+  if(!pmE)$('#pmph').innerHTML=mPhone?esc(fmtPh(mPhone))+'<i class="caret"></i>':'<span class="ph">กรอกเบอร์ 10 หลัก</span><i class="caret"></i>'; /* เคอร์เซอร์กะพริบรอพิมพ์ */
+  $('#pmbtn').classList.toggle('on',kt==='phone');$('#pmbtn').disabled=qrMode;$('#pmclr').hidden=!mPhone||qrMode||!!pmNo;
   const mx=maxUse(),canUse=mState==='found'&&mx>0;
   $('#pubox').hidden=!(mState==='found'&&(+mem.points||0)>0);$('#pubtn').disabled=qrMode||!canUse;$('#puminus').disabled=qrMode||!mUse;$('#puplus').disabled=qrMode||!canUse||mUse>=mx;
   $('#pubox').classList.toggle('on',kt==='use');$('#pmuse').textContent=String(kt==='use'?mUseE||'0':mUse);
@@ -910,6 +924,7 @@ function renderMem(){
 `}
   else if(mState==='look')i.textContent='กำลังค้นหาสมาชิก…';
   else if(mState==='err')i.innerHTML='<span class="bad">ค้นหาไม่ได้ (เน็ตหลุด?)</span><div class="pmact"><button data-m="retry">ลองใหม่</button></div>';
+  else if(mState==='none'&&pmNo)i.innerHTML='';
   else if(mState==='none')i.innerHTML='<span class="bad">ยังไม่เป็นสมาชิก</span> · ให้ลูกค้าสมัครเองทาง LINE ร้าน แล้วค่อยสะสมแต้มบิลถัดไป'; /* สมัครสมาชิกทำที่หน้าลูกค้าใน LINE เท่านั้น */
   else i.innerHTML=kt==='phone'?(mPhone.length&&mPhone[0]!=='0'?'<span class="bad">เบอร์ต้องขึ้นต้นด้วย 0</span>':'พิมพ์เบอร์ 10 หลักด้วยแป้นด้านล่าง'):'';
 }
@@ -917,7 +932,7 @@ function lookMem(){
   if(!/^0\d{9}$/.test(mPhone)){mState='';return renderMem()}
   const ph=mPhone;mState='look';renderMem();
   getDoc(doc(LM(),ph)).then(sn=>{if(ph!==mPhone)return;
-    if(sn.exists()){mem={...sn.data(),phone:ph};mState='found';kt='cash'}else mState='none';renderMem();if(payOpen&&!qrMode)cdCash(0)})
+    if(sn.exists()){mem={...sn.data(),phone:ph};mState='found';kt='cash'}else{mState='none';if(kt==='phone')return pmNoFlash()}renderMem();if(payOpen&&!qrMode)cdCash(0)})
   .catch(e=>{console.warn('member',e);if(ph===mPhone){mState='err';renderMem()}});
 }
 /* เปลี่ยนจำนวนแต้มที่ใช้ = ยอดชำระเปลี่ยน ต้องล้างเงินที่กรอกและคำนวณปุ่มยอดใหม่ */
@@ -929,7 +944,11 @@ function payKey(k){
     if((+mUseE||0)>maxUse()){mUseE=String(maxUse());toast('บิลนี้ใช้ได้สูงสุด '+maxUse()+' แต้ม')}setUse(+mUseE||0);return}
   keyPress(k);cdCash(900);
 }
-$('#pmbtn').onclick=()=>{if(qrMode)return;kt=kt==='phone'?'cash':'phone';renderMem()};
+function pmNoFlash(){kt='cash';clearTimeout(pmNo);pmNo=setTimeout(()=>{pmNo=0;mPhone='';mem=null;mState='';renderMem()},2000);renderMem()}
+let pmNo=0; /* ล็อคเบอร์ที่ไม่ใช่สมาชิก: ปุ่มแดง "ยังไม่เป็นสมาชิก" 2 วิ แล้วล้างเบอร์ กลับเป็นปุ่มเขียว */
+$('#pmbtn').onclick=()=>{if(qrMode||pmNo)return;
+  if(kt==='phone'&&mState==='none')return pmNoFlash();
+  kt=kt==='phone'?'cash':'phone';renderMem()};
 /* ปุ่ม − / + ปรับแต้มทีละ 1 (ครั้งแรกกระโดดไปขั้นต่ำ) แตะตรงกลางเพื่อพิมพ์เลข */
 const stepUse=d=>{if(qrMode)return;const mn=+lcfg.min||1;let n=mUse+d;if(d>0&&n<mn)n=mn;if(d<0&&n<mn)n=0;mUseE=n?String(n):'';setUse(n)};
 $('#puminus').onclick=()=>stepUse(-1);$('#puplus').onclick=()=>stepUse(1);
