@@ -842,7 +842,9 @@ function setCd(on){cdOn=on;try{localStorage.setItem('pos.cd',on?'on':'off')}catc
 renderCdBtn();
 $('#cd_on').onchange=e=>setCd(e.target.checked);
 let cdT=0,cdPaid=false;
-function cdSend(d,delay){clearTimeout(cdT);if(!cdOn||PREVIEW||!fs||!shop_id)return;cdT=setTimeout(()=>{setDoc(doc(fs,'users',shop_id,'settings','display'),{...d,ts:Date.now()}).catch(e=>console.warn('customer display',e))},delay||0)}
+/* ส่งชื่อเล่นกับแต้มสมาชิกไปจอลูกค้า (ไม่ส่งเบอร์โทร) */
+function memMsg(){if(mState!=='found'||!mem)return null;const u=payOpen?mUse:0;return{n:String(mem.name||''),p:+mem.points||0,u,d:u*(+lcfg.value||1),e:earnOf(subTotal(),payOpen?total():subTotal())}}
+function cdSend(d,delay){if(d&&d.t!=='off'&&d.t!=='clear'){const m=memMsg();if(m){if(d.done)m.done=1;d={...d,mem:m}}}clearTimeout(cdT);if(!cdOn||PREVIEW||!fs||!shop_id)return;cdT=setTimeout(()=>{setDoc(doc(fs,'users',shop_id,'settings','display'),{...d,ts:Date.now()}).catch(e=>console.warn('customer display',e))},delay||0)}
 const cdLink=()=>location.href.split('#')[0].split('?')[0].replace(/[^/]*$/,'')+'display.html#'+(shop_id||'');
 function renderCd(){$('#cd_link').value=shop_id?cdLink():'';$('#cd_id').textContent=shop_id||'-'}
 $('#cd_copy').onclick=()=>navigator.clipboard.writeText(cdLink()).then(()=>toast('คัดลอกลิงก์จอลูกค้าแล้ว'),()=>toast('คัดลอกไม่ได้ กดค้างที่ช่องลิงก์แล้วคัดลอกเอง'));
@@ -915,7 +917,7 @@ function lookMem(){
   if(!/^0\d{9}$/.test(mPhone)){mState='';return renderMem()}
   const ph=mPhone;mState='look';renderMem();
   getDoc(doc(LM(),ph)).then(sn=>{if(ph!==mPhone)return;
-    if(sn.exists()){mem={...sn.data(),phone:ph};mState='found';kt='cash'}else mState='none';renderMem()})
+    if(sn.exists()){mem={...sn.data(),phone:ph};mState='found';kt='cash'}else mState='none';renderMem();if(payOpen&&!qrMode)cdCash(0)})
   .catch(e=>{console.warn('member',e);if(ph===mPhone){mState='err';renderMem()}});
 }
 /* เปลี่ยนจำนวนแต้มที่ใช้ = ยอดชำระเปลี่ยน ต้องล้างเงินที่กรอกและคำนวณปุ่มยอดใหม่ */
@@ -936,7 +938,7 @@ $('#pubtn').onclick=()=>{if(qrMode)return;if(kt==='use'){kt='cash'}else{kt='use'
 const regOk=()=>{const b=$('#pmreg');if(b)b.disabled=!($('#pmname').value.trim()&&$('#pmok').checked)};
 $('#pminfo').addEventListener('input',regOk);$('#pminfo').addEventListener('change',regOk);
 $('#dpay .pdisp').addEventListener('click',()=>{if(kt!=='cash'){kt='cash';renderMem()}});
-$('#pmclr').onclick=()=>{if(qrMode)return;const had=mUse;resetMem();if(had){payTotals();entry='';pdExact=false;showEntry();cdCash(0)}renderMem()};
+$('#pmclr').onclick=()=>{if(qrMode)return;const had=mUse;resetMem();if(had){payTotals();entry='';pdExact=false;showEntry()}renderMem();cdCash(0)};
 $('#pminfo').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;
   if(m==='retry')lookMem();
   else if(m==='reg'){const nm=$('#pmname').value.trim();if(!nm){toast('ใส่ชื่อลูกค้าก่อน');return}if(!$('#pmok').checked){toast('ติ๊กยินยอมของลูกค้าก่อน');return}

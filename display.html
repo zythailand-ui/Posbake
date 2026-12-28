@@ -25,6 +25,17 @@ h1,.num{font-family:Prompt,Sarabun,sans-serif}
 #hint{position:fixed;left:50%;bottom:3vmin;transform:translateX(-50%);background:#0008;color:#fff;border-radius:999px;padding:8px 18px;font-size:clamp(13px,2.6vmin,20px);z-index:6;transition:opacity .6s}
 </style>
 <div id="hint">แตะจอ 1 ครั้งเพื่อแสดงเต็มจอ</div>
+<style>
+/* แถบสมาชิกสีทองด้านบน ตำแหน่งเดียวกันทุกหน้า (ไม่แสดงเบอร์โทร) */
+#mbar{position:fixed;left:0;right:0;top:0;height:15vh;z-index:5;background:var(--gold);color:#3b1d08;display:flex;align-items:center;justify-content:space-between;gap:3vmin;padding:0 4vmin;font:700 min(6.2vh,4.4vw) Prompt,sans-serif;white-space:nowrap;overflow:hidden}
+#mbar .mn{display:flex;align-items:center;gap:1.6vmin;overflow:hidden;text-overflow:ellipsis}
+#mbar svg{flex:none;width:1.1em;height:1.1em}
+#mbar .mr{flex:none;font-weight:600}
+body.hasm .scr{top:15vh}
+/* มีแถบสมาชิก: ย่อเนื้อหาหน้า QR และหน้าเงินสดลงเล็กน้อยให้พอดีพื้นที่ที่เหลือ */
+body.hasm #pay .txt,body.hasm #cash>*{zoom:.82}body.hasm #qc{width:min(72vh,40vw)}
+</style>
+<div id="mbar" class="hide"><span class="mn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="#5a2e12"/></svg><span id="mname"></span></span><span class="mr" id="mpts"></span></div>
 
 <style>
 #idle{background:#fff;color:#4a2508;justify-content:flex-start;padding:4vmin 4vmin 3vmin}
@@ -152,7 +163,7 @@ function drawQR(canvas,text,px){const q=qrcode(0,'M');q.addData(text);q.make();c
 const money=a=>'฿ '+Number(a).toLocaleString('th-TH',{minimumFractionDigits:0,maximumFractionDigits:2});
 
 let idleT=0;
-function show(id){$('dot').style.opacity=id==='off'?'.15':'';$('hint').style.display=id==='off'?'none':'';['idle','cart','pay','cash','off'].forEach(s=>$(s).classList.toggle('hide',s!==id))}
+function show(id){if(id==='idle'||id==='off')memBar(null);$('dot').style.opacity=id==='off'?'.15':'';$('hint').style.display=id==='off'?'none':'';['idle','cart','pay','cash','off'].forEach(s=>$(s).classList.toggle('hide',s!==id))}
 function idle(){clearTimeout(idleT);show('idle')}
 /* QR ที่ POS ส่งมาพร้อมยอดแล้ว (เลือกได้ 3 QR ในตั้งค่า POS) */
 function payP(p,name,amt){p=String(p||'');const v=parseFloat(amt);if(!/^000201/.test(p)||crc16(p.slice(0,-4))!==p.slice(-4).toUpperCase()||!(v>0))return;
@@ -191,7 +202,11 @@ function cartScr(d,keepHl){lastCart=d;const items=Array.isArray(d.items)?d.items
   clearTimeout(hlT);hlT=setTimeout(()=>box.querySelectorAll('.it.new').forEach(e=>e.classList.remove('new')),2500);
   clearTimeout(idleT)}
 addEventListener('resize',()=>{if(lastCart&&!$('cart').classList.contains('hide'))cartScr(lastCart,true)});
-window.__cdHandle=d=>{if(d.t==='cart'){cartScr(d);return}if(d.t==='off'||d.t==='clear')prevItems={};if(d.t==='show'&&d.p)payP(d.p,d.name,d.amt);else if(d.t==='show')pay(d.acc,d.amt);else if(d.t==='cash')cash(d.amt,d.got,d.done,d.then);else if(d.t==='clear')idle();else if(d.t==='off'){clearTimeout(idleT);show('off')}};
+function memBar(m){const on=!!(m&&m.n);$('mbar').classList.toggle('hide',!on);document.body.classList.toggle('hasm',on);if(!on)return;
+  const f=x=>(+x||0).toLocaleString('th-TH',{maximumFractionDigits:2}),p=+m.p||0,u=+m.u||0,e=+m.e||0;
+  $('mname').textContent='คุณ '+String(m.n);
+  $('mpts').textContent=m.done?(e?`ได้ +${f(e)} แต้ม · `:'')+`รวม ${f(p-u+e)} แต้ม`:u?`ใช้ ${f(u)} แต้ม ลด ฿${f(m.d)}`:`มี ${f(p)} แต้ม`+(e?` · บิลนี้ +${f(e)}`:'')}
+window.__cdHandle=d=>{memBar(d.t==='off'||d.t==='clear'?null:d.mem);if(d.t==='cart'){cartScr(d);return}if(d.t==='off'||d.t==='clear')prevItems={};if(d.t==='show'&&d.p)payP(d.p,d.name,d.amt);else if(d.t==='show')pay(d.acc,d.amt);else if(d.t==='cash')cash(d.amt,d.got,d.done,d.then);else if(d.t==='clear')idle();else if(d.t==='off'){clearTimeout(idleT);show('off')}};
 window.__cdDot=ok=>$('dot').classList.toggle('ok',ok);
 window.__cdNoShop=()=>{$('idle').querySelector('.sub').textContent='ยังไม่ได้ตั้งค่า: เปิดลิงก์จอลูกค้าจาก POS (ตั้งค่าใบเสร็จ → จอลูกค้า)'};
 let lock=null;
