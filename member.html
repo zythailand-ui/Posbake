@@ -45,18 +45,18 @@ nav button[aria-selected=true]{background:var(--bg);color:var(--ink);font-weight
 /* หน้าลูกค้า: แถบบนมีโลโก้ (แตะ 3 ครั้ง = เข้าระบบพนักงาน) และปุ่มเช็คแต้ม / สมัครสมาชิก */
 body.cust>header,body.cust>#demo{display:none!important}body.cust{background:#fff}
 .jbar{background:#fff;border-bottom:3px solid #f5b400;padding:12px max(16px,env(safe-area-inset-left,0px));padding-top:max(12px,env(safe-area-inset-top,0px));display:flex;align-items:center;gap:10px}
-.jlogo{height:56px;min-height:56px;padding:0;border:0;background:none;flex:none;-webkit-tap-highlight-color:transparent}
-.jlogo img{display:block;height:56px;width:auto;border-radius:6px;-webkit-user-drag:none;pointer-events:none}
+.jlogo{height:45px;min-height:45px;padding:0;border:0;background:none;flex:none;-webkit-tap-highlight-color:transparent}
+.jlogo img{display:block;height:45px;width:auto;border-radius:6px;-webkit-user-drag:none;pointer-events:none}
 .jtabs{margin-left:auto;display:flex;gap:4px}
-.jtabs button{min-height:48px;padding:6px 10px;border:0;border-radius:12px;background:none;color:#85200f;font:500 16px Mitr,sans-serif;white-space:nowrap}
-.jtabs button[aria-selected=true]{background:#85200f;color:#ffd24a}
-#jbody{max-width:520px;margin:auto;padding:28px 20px 360px}
-#jbody h2{font:600 30px/1.2 Mitr,sans-serif;color:#85200f;margin-bottom:6px}
-#jbody .go{background:#85200f;border-color:#85200f;color:#ffd24a;min-height:58px;font-size:19px;border-radius:14px}
-#jbody input:not([type=checkbox]){min-height:58px;font-size:20px;border-radius:14px;border-color:#ead6ca}
+.jtabs button{min-height:40px;padding:4px 10px;border:1.5px solid #85200f;border-radius:10px;background:#fff;color:#85200f;font:500 13px Mitr,sans-serif;white-space:nowrap}
+.jtabs button:active{background:#85200f;color:#ffd24a}
+#jbody{max-width:520px;margin:auto;padding:22px 20px 300px;font-size:13px}#jbody .stackv{gap:11px}#jchk{margin-top:34px;padding-top:24px;border-top:1px dashed #ead6ca;scroll-margin-top:8px}#jreg{scroll-margin-top:8px}#jnote{margin-top:18px}
+#jbody h2{font:600 24px/1.2 Mitr,sans-serif;color:#85200f;margin-bottom:6px}
+#jbody .go{background:#85200f;border-color:#85200f;color:#ffd24a;min-height:46px;font-size:15px;border-radius:12px}
+#jbody input:not([type=checkbox]){min-height:46px;font-size:16px;border-radius:12px;border-color:#ead6ca}
 #join{padding:0}
 #join .rule{background:var(--soft);border-radius:14px;padding:14px 18px}
-#join .rule b{font:500 22px Mitr,sans-serif}
+#join .rule{padding:11px 14px}#join .rule b{font:500 18px Mitr,sans-serif}#jbody .ok .num{font-size:24px}#jbody .ok h2{font-size:22px}.ok .tick{width:67px;height:67px}
 .lab{display:flex;gap:4px;align-items:baseline}.req{color:#d62f1f;font-weight:700}
 .ok{text-align:center;display:grid;gap:12px;justify-items:center;padding-top:20px}
 .ok .tick{width:84px;height:84px;border-radius:50%;background:#2e8540;color:#fff;display:grid;place-items:center}
@@ -124,6 +124,8 @@ dialog{width:min(480px,calc(100% - 24px));max-height:90dvh;overflow:auto;border:
 #keys{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:54px;gap:8px}
 #keys button{font:500 25px Mitr,sans-serif;padding:0;border:0;background:#fff;color:#2c1810;border-radius:12px;touch-action:none}
 #keys button:active{background:#ffe3a3}#keys .fn{background:#7a5545;color:#fff}#keys .ok{grid-area:3/4/5/5;background:var(--butter);font-size:20px}
+body.cust #keys{grid-auto-rows:44px;gap:6px}body.cust #keys button{font-size:20px}body.cust #padV{font-size:26px}body.cust #padTop{min-height:38px}
+#keys.tel [data-k="00"],#keys.tel [data-k="."]{display:none}#keys.tel [data-k="0"]{grid-column:1/4}
 body.padded{padding-bottom:340px}body.padded dialog{margin-top:8px;max-height:calc(100dvh - 350px)}body.padded #toast{bottom:auto;top:16px}
 </style>
 <div id="pad" role="group" aria-label="แป้นตัวเลข" hidden><div id="padTop"><span id="padL"></span><b class="num" id="padV"></b></div><div id="keys"></div></div>
@@ -329,7 +331,7 @@ function padOpen(f){
   fld=f;fresh=f.dataset.pad!=='tel'; // เบอร์โทรพิมพ์ต่อท้าย ช่องจำนวนพิมพ์ใหม่ทับค่าเดิม
   (f.closest('dialog')||document.body).append(pad);pad.hidden=false;document.body.classList.add('padded');
   $('padL').textContent=f.getAttribute('aria-label')||f.labels?.[0]?.firstChild?.textContent.trim()||'';
-  pad.querySelector('[data-k="."]').disabled=f.dataset.pad!=='dec';padShow();f.scrollIntoView({block:'center'});
+  pad.querySelector('[data-k="."]').disabled=f.dataset.pad!=='dec';$('keys').classList.toggle('tel',f.dataset.pad==='tel'); /* ช่องเบอร์โทร ไม่มีปุ่ม 00 และจุด */padShow();f.scrollIntoView({block:'center'});
 }
 function padClose(){const f=fld;fld=null;pad.hidden=true;document.body.classList.remove('padded');if(f&&document.activeElement===f)f.blur()}
 function press(k){
@@ -380,44 +382,47 @@ function showJoin(api,cfg){
   /* โหมดทดลอง: มีสมาชิกตัวอย่าง 080-555-0142 */
   api=api||{get:async p=>p==='0805550142'?{name:'น้ำฝน',points:38}:null,save:async()=>{}};
   $('join').hidden=false;$('join').innerHTML=`<div class="jbar"><button class="jlogo" id="jlogo" aria-label="ครัวคำอุ่น">${LOGO}</button>
-    <div class="jtabs" role="tablist"><button role="tab" data-jt="reg" aria-selected="false">สมัครสมาชิก</button><button role="tab" data-jt="chk" aria-selected="true">เช็คแต้ม</button></div></div>
+    <div class="jtabs"><button data-jt="reg">สมัครสมาชิก</button><button data-jt="chk">เช็คแต้ม</button></div></div>
     <div id="jbody"></div>`;
   $('jlogo').onclick=logoTap;
   const ph=v=>digits(v),valid=p=>okPhone(p)&&p.length===10;
   const err=x=>x.code==='permission-denied'?'ร้านยังไม่เปิดระบบนี้ สอบถามพนักงานได้เลย':/unavailable|network/i.test(x.code+x.message)?'เน็ตมีปัญหา ลองใหม่อีกครั้ง':'ทำรายการไม่สำเร็จ ลองใหม่อีกครั้ง';
-  const tab=(t,pre='')=>{document.querySelectorAll('[data-jt]').forEach(b=>b.setAttribute('aria-selected',b.dataset.jt===t));padClose();t==='chk'?chk(pre):reg(pre)};
-  document.querySelector('.jtabs').onclick=e=>{const b=e.target.closest('[data-jt]');if(b)tab(b.dataset.jt)};
+  /* หน้าเดียว: สมัครสมาชิกด้านบน เช็คแต้มด้านล่าง ปุ่มบนแถบเลื่อนไปยังส่วนนั้น */
+  $('jbody').innerHTML='<section id="jreg"></section><section id="jchk"></section><div id="jnote"></div>';
+  const go2=t=>{padClose();$(t==='chk'?'jchk':'jreg').scrollIntoView({behavior:'smooth',block:'start'})};
+  const tab=(t,pre='')=>{if(t==='reg')reg(pre);else chk(pre);go2(t)};
+  document.querySelector('.jtabs').onclick=e=>{const b=e.target.closest('[data-jt]');if(b)go2(b.dataset.jt)};
   const demoNote=demo?'<p class="mute">โหมดทดลอง ไม่บันทึกจริง ลองเบอร์ 080-555-0142</p>':'';
   function chk(pre){
-    $('jbody').innerHTML=`<form id="cf" class="stackv"><h2>เช็คแต้มสะสม</h2>
+    $('jchk').innerHTML=`<form id="cf" class="stackv"><h2>เช็คแต้มสะสม</h2>
       <label for="c_p"><span class="lab">เบอร์โทรที่สมัครสมาชิก <span class="req" aria-hidden="true">*</span></span><input id="c_p" inputmode="none" data-pad="tel" aria-label="เบอร์โทรที่สมัครสมาชิก" autocomplete="off" value="${esc(pre)}"></label>
-      <button class="go" id="c_go" disabled>ค้นหา</button><div id="c_res" aria-live="polite"></div>${demoNote}</form>`;
+      <button class="go" id="c_go" disabled>ค้นหา</button><div id="c_res" aria-live="polite"></div></form>`;
     let last='';
     const go=async()=>{const p=ph($('c_p').value);if(!valid(p)||p===last)return;last=p;padClose();$('c_go').disabled=true;$('c_res').innerHTML='<p class="mute">กำลังค้นหา…</p>';
       let m;try{m=await api.get(p)}catch(x){console.warn(x);last='';$('c_go').disabled=false;$('c_res').innerHTML='';return toast(err(x))}
       if(p!==ph($('c_p').value))return;
-      if(m){const pts=Math.max(0,+m.points||0);$('c_res').innerHTML=`<div class="ok" style="padding-top:8px"><p>สวัสดีคุณ ${esc(m.name)}</p><p class="num" style="font-size:72px;line-height:1;color:#85200f">${n(pts)}</p><p>แต้ม · ใช้ลดได้ ${n(pts*c.value)} บาท</p><p class="mute">บอกเบอร์นี้ที่เคาน์เตอร์ทุกครั้งที่ซื้อ เพื่อสะสมและใช้แต้ม</p></div>`}
+      if(m){const pts=Math.max(0,+m.points||0);$('c_res').innerHTML=`<div class="ok" style="padding-top:8px"><p>สวัสดีคุณ ${esc(m.name)}</p><p class="num" style="font-size:58px;line-height:1;color:#85200f">${n(pts)}</p><p>แต้ม · ใช้ลดได้ ${n(pts*c.value)} บาท</p><p class="mute">บอกเบอร์นี้ที่เคาน์เตอร์ทุกครั้งที่ซื้อ เพื่อสะสมและใช้แต้ม</p></div>`}
       else $('c_res').innerHTML=`<div class="stackv" style="padding-top:6px"><p class="red" style="font-weight:600">เบอร์นี้ยังไม่เป็นสมาชิก</p><button class="go" id="c_reg" type="button">สมัครสมาชิกด้วยเบอร์นี้</button></div>`,$('c_reg').onclick=()=>tab('reg',p)};
     $('cf').onsubmit=e=>{e.preventDefault();go()};
     $('c_p').addEventListener('input',()=>{const p=ph($('c_p').value);if(p!==last){last='';$('c_res').innerHTML=''}$('c_go').disabled=!valid(p);if(valid(p))go()});
     if(valid(ph(pre))){$('c_go').disabled=false;go()}
   }
   function reg(pre){
-    $('jbody').innerHTML=`<form id="jf" class="stackv"><h2>สมัครสมาชิก</h2>
+    $('jreg').innerHTML=`<form id="jf" class="stackv"><h2>สมัครสมาชิก</h2>
       <div class="rule">ซื้อทุก <b>${n(c.every)}</b> บาท ได้ <b>1</b> แต้ม<br>1 แต้ม ใช้ลดได้ <b>${n(c.value)}</b> บาท</div>
       <label for="j_p"><span class="lab">เบอร์โทรศัพท์ <span class="req" aria-hidden="true">*</span></span><input id="j_p" inputmode="none" data-pad="tel" aria-label="เบอร์โทรศัพท์" autocomplete="off" value="${esc(pre)}"></label>
       <label for="j_n"><span class="lab">ชื่อเล่น <span class="req" aria-hidden="true">*</span></span><input id="j_n" maxlength="60" autocomplete="nickname"></label>
       <label class="row" style="flex-wrap:nowrap;font-weight:400"><input id="j_c" type="checkbox" style="margin:0"><span>ยินยอมให้ร้านเก็บชื่อและเบอร์โทรเพื่อสะสมแต้ม</span></label>
-      <button class="go" id="j_go" disabled>สมัครสมาชิก</button>${demoNote}</form>`;
+      <button class="go" id="j_go" disabled>สมัครสมาชิก</button></form>`;
     const ok=()=>$('j_go').disabled=!(valid(ph($('j_p').value))&&$('j_n').value.trim()&&$('j_c').checked);$('jf').oninput=ok;$('jf').onchange=ok;
     $('jf').onsubmit=async e=>{e.preventDefault();if($('j_go').disabled)return;padClose();
       const p=ph($('j_p').value),nm=$('j_n').value.trim(),t=Date.now();$('j_go').disabled=true;$('j_go').textContent='กำลังสมัคร…';
       try{if(await api.get(p).catch(()=>null)){$('j_go').textContent='สมัครสมาชิก';ok();return toast('เบอร์นี้เป็นสมาชิกอยู่แล้ว กดเช็คแต้มได้เลย')}
         await api.save({mid:uid(),phone:p,name:nm,points:0,spent:0,visits:0,createdAt:t,consentAt:t,src:'self'});
-        $('jbody').innerHTML=`<div class="ok"><div class="tick"><svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h2>สมัครเรียบร้อย</h2><p>ยินดีต้อนรับคุณ ${esc(nm)}</p><p>บอกเบอร์นี้ที่เคาน์เตอร์ทุกครั้งที่ซื้อ เพื่อสะสมแต้ม</p><p class="num">${esc(fmt(p))}</p></div>`}
+        $('jreg').innerHTML=`<div class="ok"><div class="tick"><svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h2>สมัครเรียบร้อย</h2><p>ยินดีต้อนรับคุณ ${esc(nm)}</p><p>บอกเบอร์นี้ที่เคาน์เตอร์ทุกครั้งที่ซื้อ เพื่อสะสมแต้ม</p><p class="num">${esc(fmt(p))}</p></div>`}
       catch(x){console.warn(x);$('j_go').textContent='สมัครสมาชิก';ok();toast(x.code==='permission-denied'?'เบอร์นี้เป็นสมาชิกอยู่แล้ว หรือร้านยังไม่เปิดรับสมัคร':err(x))}};
   }
-  tab('chk');
+  reg('');chk('');$('jnote').innerHTML=demoNote;
 }
 async function bootJoin(shop,cfg){
   SHOP=shop;
