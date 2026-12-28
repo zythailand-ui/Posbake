@@ -355,7 +355,7 @@ function padOpen(f){
 }
 function padClose(){const f=fld;fld=null;pad.hidden=true;document.body.classList.remove('padded');if(f&&document.activeElement===f)f.blur()}
 function press(k){
-  if(!fld)return;if(k==='ok')return padClose();
+  if(!fld)return;if(k==='ok'){const f=fld;padClose();f.dispatchEvent(new Event('padok'));return}
   const f=fld,t=f.dataset.pad;let v=f.value;
   if(k==='C')v='';else if(k==='del')v=v.slice(0,-1);
   else{if(fresh)v='';
@@ -425,7 +425,8 @@ function showJoin(api,cfg){
       if(m){const pts=Math.max(0,+m.points||0);$('c_res').innerHTML=`<div class="ok" style="padding-top:8px"><p>สวัสดีคุณ ${esc(m.name)}</p><p class="num" style="font-size:58px;line-height:1;color:#85200f">${n(pts)}</p><p>แต้ม · ใช้ลดได้ ${n(pts*c.value)} บาท</p><p class="mute">บอกเบอร์นี้ที่เคาน์เตอร์ทุกครั้งที่ซื้อ เพื่อสะสมและใช้แต้ม</p></div>`}
       else $('c_res').innerHTML=`<div class="stackv" style="padding-top:6px"><p class="red" style="font-weight:600">เบอร์นี้ยังไม่เป็นสมาชิก</p><button class="go" id="c_reg" type="button">สมัครสมาชิกด้วยเบอร์นี้</button></div>`,$('c_reg').onclick=()=>{chk('');tab('reg',p)} /* ย้ายเบอร์ไปช่องสมัคร แล้วล้างช่องเช็คแต้ม */};
     $('cf').onsubmit=e=>{e.preventDefault();go()};
-    $('c_p').addEventListener('input',()=>{const p=ph($('c_p').value);if(p!==last){last='';$('c_res').innerHTML=''}$('c_go').disabled=!valid(p);if(valid(p))go()});
+    $('c_p').addEventListener('input',()=>{const p=ph($('c_p').value);if(p!==last){last='';$('c_res').innerHTML=''}$('c_go').disabled=!valid(p)});
+    $('c_p').addEventListener('padok',go); /* แป้นไม่หุบเอง: ค้นหาเมื่อกดตกลงหรือปุ่มค้นหา */
     if(valid(ph(pre))){$('c_go').disabled=false;go()}
   }
   function reg(pre){

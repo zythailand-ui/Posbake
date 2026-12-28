@@ -27,15 +27,15 @@ h1,.num{font-family:Prompt,Sarabun,sans-serif}
 <div id="hint">แตะจอ 1 ครั้งเพื่อแสดงเต็มจอ</div>
 <style>
 /* แถบสมาชิกสีทองด้านบน ตำแหน่งเดียวกันทุกหน้า (ไม่แสดงเบอร์โทร) */
-#mbar{position:fixed;left:0;right:0;top:0;height:15vh;z-index:5;background:var(--gold);color:#3b1d08;display:flex;align-items:center;justify-content:space-between;gap:3vmin;padding:0 4vmin;font:700 min(6.2vh,4.4vw) Prompt,sans-serif;white-space:nowrap;overflow:hidden}
-#mbar .mn{display:flex;align-items:center;gap:1.6vmin;overflow:hidden;text-overflow:ellipsis}
+#mbar{position:fixed;left:0;right:0;top:0;height:15vh;z-index:5;background:var(--gold);color:#3b1d08;display:flex;align-items:center;justify-content:flex-start;gap:3vmin;padding:0 4vmin;font:700 min(6.2vh,4.4vw) Prompt,sans-serif;white-space:nowrap;overflow:hidden}
+#mbar .mn{display:flex;align-items:center;gap:1.6vmin;min-width:0;overflow:hidden}#mbar #mname{min-width:0;overflow:hidden;text-overflow:ellipsis}
 #mbar svg{flex:none;width:1.1em;height:1.1em}
-#mbar .mr{flex:none;font-weight:600}
+#mbar .mr{flex:none;font-weight:600}#mbar .mr:not(:empty)::before{content:"·";margin:0 1.4vmin 0 .4vmin;opacity:.55}
 body.hasm .scr{top:15vh}
 /* มีแถบสมาชิก: ย่อเนื้อหาหน้า QR และหน้าเงินสดลงเล็กน้อยให้พอดีพื้นที่ที่เหลือ */
 body.hasm #pay .txt,body.hasm #cash>*{zoom:.82}body.hasm #qc{width:min(72vh,40vw)}
 </style>
-<div id="mbar" class="hide"><span class="mn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="#5a2e12"/></svg><span id="mname"></span></span><span class="mr" id="mpts"></span></div>
+<div id="mbar" class="hide"><span class="mn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="#5a2e12"/></svg><span id="mname"></span><span class="mr" id="mpts"></span></span></div>
 
 <style>
 #idle{background:#fff;color:#4a2508;justify-content:flex-start;padding:4vmin 4vmin 3vmin}
