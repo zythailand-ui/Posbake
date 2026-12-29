@@ -265,6 +265,7 @@ td button{min-height:36px;font-size:14px;padding:0 10px}
 .trow b.rk{font-family:Prompt,sans-serif;color:var(--acc);text-align:center}
 .bar{height:8px;background:var(--acc);border-radius:4px;margin-top:3px}
 .sbox{position:relative;margin:0 0 12px;color:var(--mute)}
+.ptop{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px}.ptop h2{margin:0}.ptop .sbox{margin:0;flex:0 1 380px;min-width:220px;margin-left:auto}
 .sbox svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);pointer-events:none}
 .sbox input{width:100%;min-height:50px;padding:0 48px 0 44px;font-size:17px;border:1.5px solid var(--line);border-radius:12px;background:#eef5e4;-webkit-appearance:none;appearance:none}
 .sbox input::-webkit-search-cancel-button{display:none}
@@ -384,13 +385,13 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.sca
 
 <section class="view" id="v-products">
   <div class="panel">
-    <h2>สินค้าทั้งหมด</h2>
-    <div class="cats" id="pcats"></div>
-    <div class="bills pgrid" id="plist"></div>
-    <h2 style="margin-top:22px">ค้นหาสินค้า</h2>
+    <div class="ptop"><h2>สินค้าทั้งหมด</h2>
     <div class="sbox"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><input id="psearch" type="search" placeholder="ค้นหาชื่อ เลขลำดับ หรือบาร์โค้ด" autocomplete="off" aria-label="ค้นหาสินค้า"><button type="button" id="psclr" aria-label="ล้างคำค้น" hidden>✕</button></div>
+    </div>
+    <div class="cats" id="pcats"></div>
     <p class="sres" id="psres" hidden></p>
-    <h2 id="ftitle" style="margin-top:14px">เพิ่มสินค้า</h2>
+    <div class="bills pgrid" id="plist"></div>
+    <h2 id="ftitle" style="margin-top:22px">เพิ่มสินค้า</h2>
     <form class="form" id="pform">
       <div class="wide"><label for="pn">ชื่อสินค้า</label><input id="pn" required maxlength="60" autocomplete="off"><div class="dupw" id="pdup" hidden></div></div>
       <div><label for="pp">ราคา (฿)</label><input id="pp" type="number" min="0" step="0.25" required inputmode="decimal"></div>
