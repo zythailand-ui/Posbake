@@ -150,6 +150,8 @@ body.me header,body.me #display,body.me .seg button[aria-pressed=true],body.me .
 .onpick{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:6px 0 2px}
 .onpick button{min-height:44px;border-radius:999px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:15px;font-weight:600}
 .onpick button[aria-pressed="true"]{background:#1f6f8b;border-color:#1f6f8b;color:#fff}
+.qsb{display:grid;gap:8px;justify-items:center}.qsum button.ed{color:var(--ink)}
+.qsum .qsb button.rst{min-height:28px;padding:0 8px;font-size:12px;font-weight:500;border-radius:8px;border-color:transparent;text-decoration:underline;opacity:.8}
 .qsum button{background:transparent;border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 12px;font-size:14px;font-weight:600;color:#c0392b;white-space:nowrap}
 #shopBox summary{font-weight:600;cursor:pointer;min-height:44px;display:flex;align-items:center}
 .login{background:var(--brand);color:#fff;font-weight:600;width:100%}
@@ -318,25 +320,26 @@ $('file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;$
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const qrOK=p=>{p=String(p||'');if(!/^000201/.test(p))return false;let i=0;while(i+4<=p.length){const n=parseInt(p.substr(i+2,2),10);if(isNaN(n))return false;i+=4+n}return i===p.length&&crc16(p.slice(0,-4))===p.slice(-4).toUpperCase()};
 function qrRef(p){const t=parse(p);for(const id of ['30','29']){const v=t.find(x=>x[0]===id);if(!v)continue;const sub=parse(v[1]);const x=sub.find(y=>y[0]==='03')||sub.find(y=>y[0]==='02')||sub.find(y=>y[0]==='01');if(x)return x[1]}return ''}
-let user, payqr=null, delArmQ=-1, delT=0, rstArm=-1, rstT=0, resets=[0,0,0], sales=null;
+let adjs=[0,0,0];let user, payqr=null, delArmQ=-1, delT=0, rstArm=-1, rstT=0, resets=[0,0,0], sales=null;
 /* ยอดสะสมต่อช่อง: บิลโอนจาก POS ที่ติดชื่อช่องนั้น นับตั้งแต่กดรีเซ็ตครั้งล่าสุด (ยังไม่เคยรีเซ็ต = นับตั้งแต่ 21 ธ.ค. 2569 วันที่เริ่มแยก QR) */
 const START=new Date(2026,11,21).getTime();
 const sinceOf=i=>Math.max(+resets[i]||0,START),LIMIT=1800000;
 const fmtB=n=>n.toLocaleString('th-TH',{maximumFractionDigits:2});
 const limBar=sum=>{const pc=Math.min(100,sum/LIMIT*100);return `<div class="lim${pc>=100?' full':pc>=90?' warn':''}"><i style="width:${pc}%"></i></div>`};
-function sumOf(i){const t=sinceOf(i),ok=(sales||[]).filter(x=>x&&x.method==='transfer'&&!x.void&&x.qr&&+x.qr.i===i&&+x.ts>=t);return{n:ok.length,sum:ok.reduce((a,x)=>a+(+x.total||0),0)}}
+/* ยอดที่แสดง = บิลโอนตั้งแต่รีเซ็ต + ยอดปรับแก้ (adj) ที่ตั้งผ่านปุ่มแก้ไขยอด */
+function sumOf(i){const t=sinceOf(i),ok=(sales||[]).filter(x=>x&&x.method==='transfer'&&!x.void&&x.qr&&+x.qr.i===i&&+x.ts>=t),bills=ok.reduce((a,x)=>a+(+x.total||0),0),adj=+adjs[i]||0;return{n:ok.length,bills,adj,sum:Math.round((bills+adj)*100)/100}}
 function renderSums(){
   document.querySelectorAll('[data-sum]').forEach(el=>{const i=+el.dataset.sum,t=sinceOf(i);
     const d=new Date(t),when=d.toLocaleDateString('th-TH',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})+' น.';
     if(!sales){el.innerHTML='ยอดโอนผ่าน POS<b>…</b>ตั้งแต่ '+when;return}
     const {n,sum}=sumOf(i);
-    el.innerHTML='ยอดโอนผ่าน POS · '+n+' บิล<b>฿'+fmtB(sum)+' <small>/ '+fmtB(LIMIT)+'</small></b>'+limBar(sum)+'ตั้งแต่ '+when});
+    const a=sumOf(i).adj;el.innerHTML='ยอดโอนผ่าน POS · '+n+' บิล'+(a?' · ปรับแก้ '+(a>0?'+':'')+fmtB(a):'')+'<b>฿'+fmtB(sum)+' <small>/ '+fmtB(LIMIT)+'</small></b>'+limBar(sum)+'ตั้งแต่ '+when});
   const a=$('actSum'),A=ACC.shop;if(!a)return;
   if(!user||!A||!sales){a.classList.add('hide');return}
   const {sum}=sumOf(A.i);a.classList.remove('hide');
   a.innerHTML='ยอดสะสม '+esc(A.holder)+'<br><b>฿'+fmtB(sum)+'</b> / '+fmtB(LIMIT)+(sum>=LIMIT?' · <span class="bad">ครบลิมิตแล้ว</span>':'')+limBar(sum)}
-function doReset(i,why){resets=[0,1,2].map(j=>+resets[j]||0);resets[i]=Date.now();renderSums();
-  const K=window.KK;return (K.saveReset?K.saveReset(resets):Promise.reject(new Error('ยังเชื่อมต่อระบบร้านไม่ได้')))}
+function doReset(i,why){resets=[0,1,2].map(j=>+resets[j]||0);resets[i]=Date.now();adjs=[0,1,2].map(j=>+adjs[j]||0);adjs[i]=0;renderSums();
+  const K=window.KK;return (K.saveReset?K.saveReset(resets,adjs):Promise.reject(new Error('ยังเชื่อมต่อระบบร้านไม่ได้')))}
 try{payqr=JSON.parse(localStorage.getItem('kk_payqr')||'null')}catch(e){}
 const slotsOf=()=>{const sl=((payqr&&payqr.slots)||[]).slice(0,3);while(sl.length<3)sl.push(null);return sl};
 function applyPQ(){try{loadOn();if(typeof cur!=='undefined'&&cur==='online'&&$('onPick')&&!$('onPick').classList.contains('hide'))setTimeout(()=>setAcc('online'),0)}catch(e){}const sl=slotsOf(),i=+(payqr&&payqr.active)||0,q=sl[i];
@@ -355,7 +358,7 @@ function renderShop(){
     return `<div class="qslot${on?' on':''}"><div class="qh"><b>ช่อง ${i+1}</b>${on?'<span class="qtag">กำลังใช้</span>':''}</div>
       <div class="setup" style="padding:0;border:0;margin:0;background:none"><input class="qn" data-i="${i}" placeholder="ชื่อ QR เช่น K SHOP หน้าร้าน" maxlength="40" value="${esc(has?q.name:'')}" aria-label="ชื่อ QR ช่อง ${i+1}"${has?'':' disabled'}></div>
       <div class="qref">${has?'เลขอ้างอิง/บัญชี: '+esc(qrRef(q.p)||'-'):'ยังไม่มี QR ในช่องนี้'}</div>
-      ${has?`<div class="qsum"><div class="v" data-sum="${i}"></div><button data-rst="${i}">${rstArm===i?'กดอีกครั้ง':'รีเซ็ตยอด'}</button></div>`:''}
+      ${has?`<div class="qsum"><div class="v" data-sum="${i}"></div><div class="qsb"><button class="ed" data-adj="${i}">แก้ไขยอด</button><button class="rst" data-rst="${i}">รีเซ็ตยอด</button></div></div>`:''}
       <div class="qbtns"><label>${has?'เปลี่ยนรูป':'เลือกรูป QR'}<input type="file" accept="image/*" data-i="${i}"></label>
       ${has?`<button class="use" data-use="${i}"${on?' disabled':''}>${on?'ใช้อยู่':'ใช้ QR นี้'}</button><button class="del" data-del="${i}">${delArmQ===i?'กดอีกครั้งเพื่อลบ':'ลบ'}</button>`:''}</div></div>`}).join('');renderSums()}
 function saveQ(okMsg){payqr.ts=Date.now();try{localStorage.setItem('kk_payqr',JSON.stringify(payqr))}catch(e){}
@@ -382,6 +385,12 @@ $('slots').addEventListener('click',async e=>{const u=e.target.closest('[data-us
     const q=slotsOf()[i];if(!await askC('ลบ QR ช่อง '+(i+1)+'?',[['QR',(q&&q.name)||'-'],['เลขอ้างอิง',q&&q.p?qrRef(q.p)||'-':'-']],ACC.shop&&ACC.shop.i===i?'ช่องนี้ POS กำลังใช้อยู่ POS จะเปลี่ยนไปใช้ช่องอื่นแทน':'','ลบ',1))return;
     delArmQ=-1;const sl=slotsOf();sl[i]=null;let a=+payqr.active||0;if(a===i){const j=sl.findIndex(q=>q&&q.p);a=j<0?0:j}
     doReset(i).catch(()=>{});payqr={...payqr,slots:sl,active:a};saveQ('ลบ QR ช่อง '+(i+1)+' แล้ว');return}
+  const ad=e.target.closest('[data-adj]');if(ad){const i=+ad.dataset.adj,q=slotsOf()[i],x=sumOf(i);
+    const v=await askNum('แก้ไขยอดสะสม QR ช่อง '+(i+1),(q&&q.name)||'',x.sum);if(v===null)return;
+    if(Math.round(v*100)===Math.round(x.sum*100))return;
+    if(!await askC('ยืนยันแก้ไขยอด?',[['QR',(q&&q.name)||'-'],['ยอดเดิม','฿'+fmtB(x.sum)],['ยอดใหม่','฿'+fmtB(v),1]],'บิลในประวัติการขายไม่เปลี่ยน ปรับแค่ยอดสะสมของช่องนี้ บิลใหม่จะนับต่อจากยอดนี้'))return;
+    adjs=[0,1,2].map(j=>+adjs[j]||0);adjs[i]=Math.round((v-x.bills)*100)/100;resets=[0,1,2].map(j=>+resets[j]||0);renderSums();shopMsg('กำลังบันทึก...');
+    const K=window.KK;(K.saveReset?K.saveReset(resets,adjs):Promise.reject(new Error('ยังเชื่อมต่อระบบร้านไม่ได้'))).then(()=>shopMsg('แก้ไขยอดช่อง '+(i+1)+' เป็น ฿'+fmtB(v)+' แล้ว','ok')).catch(e=>shopMsg('บันทึกไม่สำเร็จ: '+(e.code||e.message||e),'bad'));return}
   const rs=e.target.closest('[data-rst]');if(rs){const i=+rs.dataset.rst;
     const q=slotsOf()[i],cs=sumOf(i).sum;if(!await askC('รีเซ็ตยอด QR ช่อง '+(i+1)+'?',[['QR',(q&&q.name)||'-'],['ยอดสะสมตอนนี้','฿'+fmtB(cs)],['หลังรีเซ็ต','฿0',1]],'บิลในประวัติการขายยังอยู่ครบ','รีเซ็ต',1))return;
     rstArm=-1;rs.textContent='รีเซ็ตยอด';shopMsg('กำลังรีเซ็ต...');
@@ -390,7 +399,7 @@ $('qoffB').onclick=async()=>{const off=!(payqr&&payqr.off);if(!await askC(off?'�
 $('login').onclick=()=>{shopMsg('');window.KK.login?window.KK.login():shopMsg('ยังโหลดระบบล็อกอินไม่เสร็จ ลองอีกครั้ง','bad')};
 $('logout').onclick=()=>window.KK.logout&&window.KK.logout();
 window.KK={
-  onResets(d){resets=[0,1,2].map(j=>+((d.r||[])[j])||0);renderSums()},
+  onResets(d){resets=[0,1,2].map(j=>+((d.r||[])[j])||0);adjs=[0,1,2].map(j=>+((d.adj||[])[j])||0);renderSums()},
   onSales(list){sales=list;renderSums()},
   onAuth(email){user=email;window.__kkEmail=email||'';if(email&&window.__kkBind)window.__kkBind(email);if(!email)sales=null;if(cur==='shop')setAcc('shop');else renderShop()},
   onPayqr(d){payqr={slots:[0,1,2].map(i=>(d.slots||[])[i]||null),active:+d.active||0,off:!!d.off,ts:d.ts||0};try{localStorage.setItem('kk_payqr',JSON.stringify(payqr))}catch(e){}
@@ -491,7 +500,7 @@ if(!/(^|\.)github\.io$|\.web\.app$|\.firebaseapp\.com$/.test(location.hostname))
     K.nextNo=async dk=>{const [y,m,d]=dk.split('-').map(Number),t0=new Date(y,m-1,d).getTime();let n=1;
       try{const sn=await getDocs(query(collection(fs,'users',sid,'sales'),where('ts','>=',t0)));n=sn.size+1}catch(e){n=Math.floor(Math.random()*9000)+1000}
       return dk.slice(2).replace(/-/g,'')+'-'+String(n).padStart(4,'0')};
-    K.saveReset=r=>rref?setDoc(rref,{r,ts:Date.now()}):Promise.reject(new Error('ยังไม่ได้เข้าสู่ระบบ'));
+    K.saveReset=(r,adj)=>rref?setDoc(rref,{r,adj:adj||[0,0,0],ts:Date.now()}):Promise.reject(new Error('ยังไม่ได้เข้าสู่ระบบ'));
     onAuthStateChanged(auth,async u=>{sid=null;if(stop){stop();stop=null}if(stopR){stopR();stopR=null}if(stopS){stopS();stopS=null}qFrom=-1;ref=null;rref=null;
       if(!u){K.onAuth(null);return}
       // หาร้าน แบบเดียวกับ POS: ถ้าอีเมลนี้ถูกเชิญเข้าร้าน ใช้ร้านเจ้าของ ไม่งั้นใช้บัญชีตัวเอง
@@ -523,16 +532,24 @@ if(!/(^|\.)github\.io$|\.web\.app$|\.firebaseapp\.com$/.test(location.hostname))
 #ask .abt .ok.danger{background:#c0392b;border-color:#c0392b}
 </style>
 <div id="ask" class="hide" role="dialog" aria-modal="true" aria-labelledby="askT"><div class="ab">
-  <h3 id="askT"></h3><div class="rows" id="askR"></div><p class="note" id="askN"></p>
+  <h3 id="askT"></h3><div class="rows" id="askR"></div><input id="askI" class="hide" inputmode="decimal" autocomplete="off" aria-label="ยอดใหม่" style="width:100%;box-sizing:border-box;min-height:52px;font:700 26px Prompt,sans-serif;text-align:right;border:2px solid var(--brand);border-radius:14px;padding:0 14px;margin-bottom:10px;background:#fff;color:var(--ink)"><p class="note" id="askN"></p>
   <div class="abt"><button id="askNo">ยกเลิก</button><button class="ok" id="askOk">ยืนยัน</button></div>
 </div></div>
 <script>
 /* ป๊อปอัปทบทวนก่อนบันทึกทุกการเปลี่ยนแปลง: rows=[[ป้าย,ค่า,ใหม่?]] คืนค่า Promise<true/false> */
 window.askC=(title,rows,note,okText,danger)=>new Promise(res=>{const $=id=>document.getElementById(id),e=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
   $('askT').textContent=title;$('askR').innerHTML=(rows||[]).map(r=>`<div class="rw${r[2]?' nw':''}"><span>${e(r[0])}</span><b>${e(r[1])}</b></div>`).join('');
-  $('askN').textContent=note||'';$('askN').style.display=note?'':'none';const ok=$('askOk');ok.textContent=okText||'ยืนยัน';ok.classList.toggle('danger',!!danger);
+  $('askI').classList.add('hide');$('askN').textContent=note||'';$('askN').style.display=note?'':'none';const ok=$('askOk');ok.textContent=okText||'ยืนยัน';ok.classList.toggle('danger',!!danger);
   $('ask').classList.remove('hide');const done=v=>{$('ask').classList.add('hide');$('askNo').onclick=$('askOk').onclick=null;res(v)};
   $('askNo').onclick=()=>done(false);ok.onclick=()=>done(true);setTimeout(()=>ok.focus(),50)});
+window.askNum=(title,sub,cur)=>new Promise(res=>{const $=id=>document.getElementById(id);
+  $('askT').textContent=title;$('askR').innerHTML=sub?`<div class="rw"><span>QR</span><b></b></div>`:'';if(sub)$('askR').querySelector('b').textContent=sub;
+  const inp=$('askI');inp.classList.remove('hide');inp.value=String(cur);$('askN').textContent='ใส่ยอดสะสมที่ถูกต้อง (บาท)';$('askN').style.display='';
+  const ok=$('askOk');ok.textContent='ถัดไป';ok.classList.remove('danger');$('ask').classList.remove('hide');setTimeout(()=>{inp.focus();inp.select()},50);
+  const done=v=>{$('ask').classList.add('hide');inp.classList.add('hide');$('askNo').onclick=ok.onclick=inp.onkeydown=null;res(v)};
+  $('askNo').onclick=()=>done(null);
+  ok.onclick=()=>{const v=parseFloat(String(inp.value).replace(/[,฿\s]/g,''));if(!isFinite(v)||v<0||v>99999999){$('askN').textContent='ใส่ตัวเลขยอดให้ถูกต้อง';inp.focus();return}done(Math.round(v*100)/100)};
+  inp.onkeydown=e=>{if(e.key==='Enter')ok.onclick()}});
 </script>
 </body>
 </html>
