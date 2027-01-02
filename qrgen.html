@@ -232,7 +232,7 @@ body.online .acts .p{background:var(--on)}
   <div id="paidMsg" class="mut" aria-live="polite"></div>
 </section>
 <p class="mut" style="font-size:13px;margin-top:18px">ใช้ครั้งแรก: ลองสแกนจ่าย 1 บาท บัญชีหน้าร้าน ออนไลน์ และส่วนตัว เพื่อเช็คว่าเงินเข้าถูกบัญชี</p>
-  <p class="mut" style="text-align:center;font-size:14px"><button class="lnk" onclick="KKlock.lock()">ล็อกแอพ</button> · <button class="lnk" onclick="KKlock.change()">เปลี่ยน PIN</button></p>
+  <p class="mut" style="text-align:center;font-size:14px"><button class="lnk" onclick="KKlock.lock()">ล็อกแอพ</button> · <button class="lnk" onclick="askC('เปลี่ยน PIN?',[],'จะให้ตั้ง PIN ใหม่ 6 หลักทันที').then(ok=>ok&&KKlock.change())">เปลี่ยน PIN</button></p>
 </div>
 
 <style>
@@ -294,16 +294,19 @@ $('bShop').onclick=()=>setAcc('shop');
 $('bOn').onclick=()=>setAcc('online');$('bMe').onclick=()=>setAcc('me');
 $('meChange').onclick=()=>{setFor='me';showSetup(true);$('meTools').classList.add('hide')};
 $('onChange').onclick=()=>{setFor='online';showSetup(true);$('onTools').classList.add('hide');$('onPick').classList.add('hide')};
-$('onPick').addEventListener('click',e=>{const b=e.target.closest('[data-on]');if(!b)return;try{localStorage.setItem(ON_SLOT,b.dataset.on==='-1'?'':b.dataset.on)}catch(x){}loadOn();setAcc('online')});
+$('onPick').addEventListener('click',async e=>{const b=e.target.closest('[data-on]');if(!b||b.getAttribute('aria-pressed')==='true')return;
+  if(!await askC('เปลี่ยนบัญชีออนไลน์?',[['ใช้อยู่',ACC.online.holder||'QR ออนไลน์'],['เปลี่ยนเป็น',b.textContent,1]],'QR ออนไลน์ที่สร้างหลังจากนี้จะเงินเข้าบัญชีใหม่'))return;try{localStorage.setItem(ON_SLOT,b.dataset.on==='-1'?'':b.dataset.on)}catch(x){}loadOn();setAcc('online')});
 $('cancelSet').onclick=()=>setAcc(setFor==='online'?'online':'me');
-let onArm=0;$('onReset').onclick=()=>{if(Date.now()-onArm>3000){onArm=Date.now();$('onReset').textContent='กดอีกครั้งเพื่อยืนยัน';setTimeout(()=>$('onReset').textContent='กลับไปใช้ QR เดิม',3000);return}
+$('onReset').onclick=async()=>{if(!await askC('กลับไปใช้ QR ออนไลน์เดิม?',[['ใช้อยู่',ACC.online.holder||'QR ที่อัปโหลด'],['เปลี่ยนเป็น',ON_DEF.holder||'QR ออนไลน์เดิม',1]],'QR ที่อัปโหลดไว้ในเครื่องนี้จะถูกลบ'))return;
   try{localStorage.removeItem(ON_KEY)}catch(e){}loadOn();$('onReset').textContent='กลับไปใช้ QR เดิม';setAcc('online')};
-let delArm=0;$('meDel').onclick=()=>{if(Date.now()-delArm>3000){delArm=Date.now();$('meDel').textContent='กดอีกครั้งเพื่อยืนยันลบ';setTimeout(()=>$('meDel').textContent='ลบออกจากเครื่องนี้',3000);return}
+$('meDel').onclick=async()=>{if(!await askC('ลบ QR ส่วนตัว?',[['QR',ACC.me?ACC.me.holder||'QR ส่วนตัว':'-']],'ลบออกจากเครื่องนี้ ต้องอัปโหลดใหม่ถ้าจะใช้อีก','ลบ',1))return;
   try{localStorage.removeItem(ME_KEY)}catch(e){}loadMe();$('meDel').textContent='ลบออกจากเครื่องนี้';setAcc('me')};
-function saveMe(p){p=(p||'').trim();const t=(()=>{try{return parse(p)}catch(e){return null}})();
+async function saveMe(p){p=(p||'').trim();const t=(()=>{try{return parse(p)}catch(e){return null}})();
   if(!p.startsWith('000201')||!t||!t.length){$('setMsg').innerHTML='<span class="bad">ไม่ใช่ QR รับเงิน (Thai QR / พร้อมเพย์)</span>';return}
   if(crc16(p.slice(0,-4))!==p.slice(-4).toUpperCase()){$('setMsg').innerHTML='<span class="bad">อ่านรหัสได้ไม่ครบ ลองรูปที่ชัดกว่านี้</span>';return}
-  const v={p,name:$('meName').value.trim()},K=setFor==='online'?ON_KEY:ME_KEY;try{localStorage.setItem(K,JSON.stringify(v))}catch(e){$('setMsg').innerHTML='<span class="bad">เครื่องนี้บันทึกไม่ได้ (โหมดส่วนตัวของเบราว์เซอร์?)</span>';return}
+  const nm=$('meName').value.trim(),A0=setFor==='online'?ACC.online:ACC.me;
+  if(!await askC(setFor==='online'?'บันทึก QR ออนไลน์ใหม่?':'บันทึก QR ส่วนตัว?',[['เดิม',A0?(A0.holder||'(ไม่มีชื่อ)'):'(ยังไม่มี)'],['ชื่อใหม่',nm||'(ไม่ใส่ชื่อ)',1],['เลขอ้างอิง',qrRef(p)||'-',1]],'เก็บในเครื่องนี้เท่านั้น ไม่กระทบ QR หน้าร้านและ POS')){$('setMsg').textContent='ยกเลิกแล้ว';return}
+  const v={p,name:nm},K=setFor==='online'?ON_KEY:ME_KEY;try{localStorage.setItem(K,JSON.stringify(v))}catch(e){$('setMsg').innerHTML='<span class="bad">เครื่องนี้บันทึกไม่ได้ (โหมดส่วนตัวของเบราว์เซอร์?)</span>';return}
   if(setFor==='online'){try{localStorage.setItem(ON_SLOT,'')}catch(x){}loadOn();setAcc('online')}else{loadMe();setAcc('me')}}
 $('useRaw').onclick=()=>saveMe($('raw').value);
 $('file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;$('setMsg').textContent='กำลังอ่านรูป...';
@@ -366,22 +369,24 @@ $('slots').addEventListener('change',async e=>{
   const fi=e.target.closest('input[type=file]');
   if(fi){const i=+fi.dataset.i,file=fi.files[0];fi.value='';if(!file)return;shopMsg('กำลังอ่านรูป...');
     try{const p=await decodeImg(file);if(!qrOK(p))throw new Error('ไม่ใช่ QR รับเงิน (Thai QR / พร้อมเพย์) หรืออ่านรหัสได้ไม่ครบ');
+      const o=slotsOf()[i],first0=!ACC.shop;if(!await askC('เปลี่ยนรูป QR ช่อง '+(i+1)+'?',[['QR เดิม',o&&o.p?qrRef(o.p)||'-':'(ว่าง)'],['QR ใหม่',qrRef(p)||'-',1],...(first0?[['POS จะใช้ตัวนี้','ใช่',1]]:[])],'ยอดสะสมของช่องนี้จะเริ่มนับใหม่จาก 0')){shopMsg('ยกเลิกแล้ว');return}
       const sl=slotsOf();sl[i]={name:(sl[i]&&sl[i].name)||'QR ช่อง '+(i+1),p};payqr={...(payqr||{}),slots:sl,active:+(payqr&&payqr.active)||0};
       doReset(i).catch(()=>{});const first=!ACC.shop;if(first)payqr.active=i;saveQ('บันทึก QR ช่อง '+(i+1)+' แล้ว'+(first?' และตั้งเป็นตัวที่ใช้':''))}
     catch(err){shopMsg(err.message||String(err),'bad')}return}
-  const n=e.target.closest('input.qn');if(n){const i=+n.dataset.i,sl=slotsOf();if(sl[i]){sl[i]={...sl[i],name:n.value.trim()||'QR ช่อง '+(i+1)};payqr={...payqr,slots:sl};saveQ('บันทึกชื่อแล้ว')}}
+  const n=e.target.closest('input.qn');if(n){const i=+n.dataset.i,sl=slotsOf();if(sl[i]){const nn=n.value.trim()||'QR ช่อง '+(i+1);if(nn===sl[i].name)return;
+    if(!await askC('เปลี่ยนชื่อ QR ช่อง '+(i+1)+'?',[['ชื่อเดิม',sl[i].name||'-'],['ชื่อใหม่',nn,1]])){renderShop();shopMsg('ยกเลิกแล้ว');return}sl[i]={...sl[i],name:n.value.trim()||'QR ช่อง '+(i+1)};payqr={...payqr,slots:sl};saveQ('บันทึกชื่อแล้ว')}}
 });
-$('slots').addEventListener('click',e=>{const u=e.target.closest('[data-use]'),d=e.target.closest('[data-del]');
-  if(u){const i=+u.dataset.use;payqr={...payqr,slots:slotsOf(),active:i};saveQ('เปลี่ยน QR หน้าร้านแล้ว POS จะใช้ตัวนี้ตั้งแต่บิลถัดไป');return}
+$('slots').addEventListener('click',async e=>{const u=e.target.closest('[data-use]'),d=e.target.closest('[data-del]');
+  if(u){const i=+u.dataset.use,q=slotsOf()[i];if(!await askC('เปลี่ยน QR ที่ POS ใช้?',[['ใช้อยู่',ACC.shop?ACC.shop.holder:'QR เดิมในแอป'],['เปลี่ยนเป็น',(q&&q.name)||'QR ช่อง '+(i+1),1]],'มีผลกับหน้าขาย POS และจอลูกค้า ตั้งแต่บิลถัดไป'))return;payqr={...payqr,slots:slotsOf(),active:i};saveQ('เปลี่ยน QR หน้าร้านแล้ว POS จะใช้ตัวนี้ตั้งแต่บิลถัดไป');return}
   if(d){const i=+d.dataset.del;
-    if(delArmQ!==i||Date.now()-delT>4000){delArmQ=i;delT=Date.now();renderShop();setTimeout(()=>{if(delArmQ===i&&Date.now()-delT>=4000){delArmQ=-1;renderShop()}},4100);return}
+    const q=slotsOf()[i];if(!await askC('ลบ QR ช่อง '+(i+1)+'?',[['QR',(q&&q.name)||'-'],['เลขอ้างอิง',q&&q.p?qrRef(q.p)||'-':'-']],ACC.shop&&ACC.shop.i===i?'ช่องนี้ POS กำลังใช้อยู่ POS จะเปลี่ยนไปใช้ช่องอื่นแทน':'','ลบ',1))return;
     delArmQ=-1;const sl=slotsOf();sl[i]=null;let a=+payqr.active||0;if(a===i){const j=sl.findIndex(q=>q&&q.p);a=j<0?0:j}
     doReset(i).catch(()=>{});payqr={...payqr,slots:sl,active:a};saveQ('ลบ QR ช่อง '+(i+1)+' แล้ว');return}
   const rs=e.target.closest('[data-rst]');if(rs){const i=+rs.dataset.rst;
-    if(rstArm!==i||Date.now()-rstT>4000){rstArm=i;rstT=Date.now();rs.textContent='กดอีกครั้ง';setTimeout(()=>{if(rstArm===i&&Date.now()-rstT>=4000){rstArm=-1;rs.textContent='รีเซ็ตยอด'}},4100);return}
+    const q=slotsOf()[i],cs=sumOf(i).sum;if(!await askC('รีเซ็ตยอด QR ช่อง '+(i+1)+'?',[['QR',(q&&q.name)||'-'],['ยอดสะสมตอนนี้','฿'+fmtB(cs)],['หลังรีเซ็ต','฿0',1]],'บิลในประวัติการขายยังอยู่ครบ','รีเซ็ต',1))return;
     rstArm=-1;rs.textContent='รีเซ็ตยอด';shopMsg('กำลังรีเซ็ต...');
     doReset(i).then(()=>shopMsg('รีเซ็ตยอดช่อง '+(i+1)+' แล้ว เริ่มนับใหม่จาก 0 (บิลในประวัติยังอยู่ครบ)','ok')).catch(e=>shopMsg('รีเซ็ตไม่สำเร็จ: '+(e.code||e.message||e),'bad'))}});
-$('qoffB').onclick=()=>{const off=!(payqr&&payqr.off);payqr={...(payqr||{}),slots:slotsOf(),active:+(payqr&&payqr.active)||0,off};saveQ(off?'ปิดรับ QR แล้ว ปุ่มจ่ายด้วย QR ใน POS จะกดไม่ได้':'เปิดรับ QR แล้ว POS ใช้จ่ายด้วย QR ได้ตามปกติ')};
+$('qoffB').onclick=async()=>{const off=!(payqr&&payqr.off);if(!await askC(off?'ปิดรับเงินด้วย QR?':'เปิดรับเงินด้วย QR?',[['ตอนนี้',off?'เปิดรับ QR':'ปิดรับ QR'],['เปลี่ยนเป็น',off?'ปิดรับ QR · POS รับได้แค่เงินสด':'เปิดรับ QR',1]],'','ยืนยัน',off))return;payqr={...(payqr||{}),slots:slotsOf(),active:+(payqr&&payqr.active)||0,off};saveQ(off?'ปิดรับ QR แล้ว ปุ่มจ่ายด้วย QR ใน POS จะกดไม่ได้':'เปิดรับ QR แล้ว POS ใช้จ่ายด้วย QR ได้ตามปกติ')};
 $('login').onclick=()=>{shopMsg('');window.KK.login?window.KK.login():shopMsg('ยังโหลดระบบล็อกอินไม่เสร็จ ลองอีกครั้ง','bad')};
 $('logout').onclick=()=>window.KK.logout&&window.KK.logout();
 window.KK={
@@ -438,6 +443,7 @@ $('paid').onclick=async()=>{if(lastSaved||!lastAcc)return;const K=window.KK,v=+l
   const label=({shop:'ยอดหน้าร้าน',online:'ยอดออนไลน์',me:'ยอดส่วนตัว'}[k])+'('+nm+')';
   const slot=k==='shop'?(A.i??-1):k==='online'?(A.slot??-2):-3;
   const pad=x=>String(x).padStart(2,'0'),now=Date.now(),d=new Date(now),dk=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  if(!await askC('บันทึกยอดเข้าประวัติการขาย?',[['ชื่อบิล',label],['ยอด','฿'+v.toLocaleString('th-TH',{minimumFractionDigits:2}),1],['ประเภท','โอน']],'เช็คแล้วว่าเงินเข้าบัญชีจริงก่อนกดยืนยัน'))return;
   const sale={id:now.toString(36)+Math.random().toString(36).slice(2,7),ts:now,items:[{id:'qrgen',name:label,price:v,qty:1}],sub:v,discount:0,total:v,method:'transfer',received:v,change:0,void:false,qr:{i:slot,name:label},src:'qrgen'};
   $('paid').disabled=true;msg('กำลังบันทึก...');
   try{sale.no=await K.nextNo(dk);await K.addSale(sale);lastSaved=true;$('paid').textContent='บันทึกยอดแล้ว ✓';msg('บันทึกเข้าประวัติการขายแล้ว: '+label+' ฿'+v.toLocaleString('th-TH',{minimumFractionDigits:2}),'ok')}
@@ -500,6 +506,33 @@ if(!/(^|\.)github\.io$|\.web\.app$|\.firebaseapp\.com$/.test(location.hostname))
     });
   }catch(e){K.err('โหลดระบบร้านไม่ได้ (ต้องต่อเน็ต) ใช้ QR หน้าร้านที่จำไว้ในเครื่องได้')}
 }
+</script>
+<style>
+#ask{position:fixed;inset:0;z-index:90;background:rgba(40,25,12,.45);display:flex;align-items:center;justify-content:center;padding:18px}
+#ask.hide{display:none}
+#ask .ab{width:100%;max-width:420px;background:var(--card);border-radius:20px;padding:20px 18px 16px}
+#ask h3{margin:0 0 10px;font:700 19px/1.35 Prompt,sans-serif;color:var(--ink)}
+#ask .rows{display:grid;gap:6px;margin-bottom:10px}
+#ask .rw{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:baseline;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:15px}
+#ask .rw span{color:var(--mut);white-space:nowrap}#ask .rw b{word-break:break-word;text-align:right}
+#ask .rw.nw{border-color:#2f8a3e;background:#eef7ef}
+#ask .note{font-size:14px;color:var(--mut);margin:0 0 12px}
+#ask .abt{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#ask .abt button{min-height:50px;border-radius:14px;font-size:17px;font-weight:700;border:1px solid var(--line);background:var(--card)}
+#ask .abt .ok{background:var(--brand);color:#fff;border-color:var(--brand)}
+#ask .abt .ok.danger{background:#c0392b;border-color:#c0392b}
+</style>
+<div id="ask" class="hide" role="dialog" aria-modal="true" aria-labelledby="askT"><div class="ab">
+  <h3 id="askT"></h3><div class="rows" id="askR"></div><p class="note" id="askN"></p>
+  <div class="abt"><button id="askNo">ยกเลิก</button><button class="ok" id="askOk">ยืนยัน</button></div>
+</div></div>
+<script>
+/* ป๊อปอัปทบทวนก่อนบันทึกทุกการเปลี่ยนแปลง: rows=[[ป้าย,ค่า,ใหม่?]] คืนค่า Promise<true/false> */
+window.askC=(title,rows,note,okText,danger)=>new Promise(res=>{const $=id=>document.getElementById(id),e=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+  $('askT').textContent=title;$('askR').innerHTML=(rows||[]).map(r=>`<div class="rw${r[2]?' nw':''}"><span>${e(r[0])}</span><b>${e(r[1])}</b></div>`).join('');
+  $('askN').textContent=note||'';$('askN').style.display=note?'':'none';const ok=$('askOk');ok.textContent=okText||'ยืนยัน';ok.classList.toggle('danger',!!danger);
+  $('ask').classList.remove('hide');const done=v=>{$('ask').classList.add('hide');$('askNo').onclick=$('askOk').onclick=null;res(v)};
+  $('askNo').onclick=()=>done(false);ok.onclick=()=>done(true);setTimeout(()=>ok.focus(),50)});
 </script>
 </body>
 </html>
