@@ -215,6 +215,9 @@ body.online .acts .p{background:var(--on)}
 .cdlog{text-align:center;color:var(--mut);font-size:15px;display:grid;gap:8px;margin-top:4px}
 .cd input{width:22px;height:22px;accent-color:var(--brand)}
 .cdst{margin-top:10px;font-size:15px;color:var(--mut)}.cdst.ok{color:#2f8a3e}.cdst.bad{color:#c0392b}
+.paid{background:#2f8a3e;color:#fff;border:0;border-radius:16px;min-height:56px;font-size:18px;font-weight:700;width:100%}
+.paid:disabled{background:#cfe6d3;color:#2f6b3a}
+#paidMsg{font-size:14px;text-align:center;margin-top:6px;min-height:1.2em}
 .tip{background:#fff1d6;border-radius:14px;padding:10px 12px;margin-top:10px;font-size:15px;text-align:left}
 </style>
 <section class="hide" id="result">
@@ -223,8 +226,10 @@ body.online .acts .p{background:var(--on)}
   <div class="acts">
     <button class="p" id="full">แสดงเต็มจอให้ลูกค้าสแกน</button>
     <button class="s" id="share">บันทึก / ส่งรูป QR</button>
+    <button class="paid" id="paid">ลูกค้าจ่ายแล้ว · บันทึกยอด</button>
     <button class="ghost" id="again">ยอดใหม่</button>
   </div>
+  <div id="paidMsg" class="mut" aria-live="polite"></div>
 </section>
 <p class="mut" style="font-size:13px;margin-top:18px">ใช้ครั้งแรก: ลองสแกนจ่าย 1 บาท บัญชีหน้าร้าน ออนไลน์ และส่วนตัว เพื่อเช็คว่าเงินเข้าถูกบัญชี</p>
   <p class="mut" style="text-align:center;font-size:14px"><button class="lnk" onclick="KKlock.lock()">ล็อกแอพ</button> · <button class="lnk" onclick="KKlock.change()">เปลี่ยน PIN</button></p>
@@ -266,7 +271,7 @@ function loadOn(){const si=onSlotSel();if(si>=0){const q=((pqCache()||{}).slots|
   try{const v=JSON.parse(localStorage.getItem(ON_KEY)||'null');if(v&&v.p){ACC.online={label:'ออนไลน์',holder:v.name||'',ref:'',color:'#1f6f8b',p:v.p,own:1};return true}}catch(e){}ACC.online={...ON_DEF};return false}
 loadOn();
 let setFor='me';
-let cur='online', amount='0', lastPayload='', lastAmt='';
+let cur='online', amount='0', lastPayload='', lastAmt='', lastSaved=false, lastAcc=null;
 try{const s=localStorage.getItem('kk_qr_acc');if(ACC[s]||s==='me'||s==='shop')cur=s}catch(e){}
 
 function crc16(s){let c=0xFFFF;for(let i=0;i<s.length;i++){c^=s.charCodeAt(i)<<8;for(let j=0;j<8;j++)c=c&0x8000?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF}return c.toString(16).toUpperCase().padStart(4,'0')}
@@ -281,7 +286,8 @@ function setAcc(k){cur=k;try{localStorage.setItem('kk_qr_acc',k)}catch(e){}
   $('meTools').classList.toggle('hide',!(k==='me'&&ACC.me));$('onTools').classList.toggle('hide',k!=='online');$('onPick').classList.toggle('hide',k!=='online');if(k==='online')renderOnPick();$('onResetW').classList.toggle('hide',!ACC.online.own||ACC.online.slot>=0);setFor=k==='online'?'online':'me';$('shopBox').classList.toggle('hide',k!=='shop');
   if(k==='me'&&!ACC.me){$('acct').textContent='ยังไม่ได้ตั้งค่า QR ส่วนตัวในเครื่องนี้';$('lab').textContent='';showSetup(true);return}
   showSetup(false);
-  if(k==='shop'){renderShop();if(!ACC.shop){['display','quick','pad','btns'].forEach(id=>$(id).classList.add('hide'));$('acct').textContent='ยังไม่ได้เลือก QR หน้าร้าน';$('lab').textContent='';return}}
+  /* แท็บหน้าร้าน: ใช้จัดการ QR 3 ช่องอย่างเดียว ไม่มีส่วนสร้าง QR พร้อมยอด (สร้างได้ที่แท็บออนไลน์/ส่วนตัว) */
+  if(k==='shop'){renderShop();['display','quick','pad','btns'].forEach(id=>$(id).classList.add('hide'));$('acct').textContent='';$('lab').textContent='';return}
   const A=ACC[k];
   $('acct').textContent='เงินเข้าบัญชี'+A.label+(A.holder?': '+A.holder:'');$('lab').textContent='ยอดที่ต้องจ่าย (บาท) · บัญชี'+A.label}
 $('bShop').onclick=()=>setAcc('shop');
@@ -422,7 +428,20 @@ $('make').onclick=async()=>{const v=parseFloat(amount);if(!(v>0)){$('amt').anima
   try{await document.fonts.ready}catch(e){}
   const c=card(lastPayload,lastAmt,A);$('img').src=c.toDataURL('image/png');blob=null;c.toBlob(b=>{blob=b},'image/png');
   $('main').classList.add('hide');$('result').classList.remove('hide');window.scrollTo(0,0);
+  lastSaved=false;lastAcc={k:cur,A:{...A}};$('paid').disabled=false;$('paid').textContent='ลูกค้าจ่ายแล้ว · บันทึกยอด';$('paidMsg').textContent='';
 };
+/* ลูกค้าจ่ายแล้ว: บันทึกเป็นบิลโอนเข้าประวัติการขาย POS (ชื่อ ยอดออนไลน์(ชื่อบัญชี) ฯลฯ) และนับในยอดสะสมของ QR ช่องนั้นถ้าใช้ QR หน้าร้าน */
+$('paid').onclick=async()=>{if(lastSaved||!lastAcc)return;const K=window.KK,v=+lastAmt,{k,A}=lastAcc;
+  const msg=(t,c)=>{$('paidMsg').innerHTML=`<span class="${c||''}">${esc(t)}</span>`};
+  if(!K||!K.addSale||!user){msg('ต้องเข้าสู่ระบบบัญชีร้านก่อน: กดแท็บ "หน้าร้าน" แล้วเข้าสู่ระบบ จากนั้นกลับมากดบันทึกอีกครั้ง','bad');return}
+  const nm=(A.holder||'').trim()||({shop:'QR หน้าร้าน',online:'QR ออนไลน์',me:'QR ส่วนตัว'}[k]);
+  const label=({shop:'ยอดหน้าร้าน',online:'ยอดออนไลน์',me:'ยอดส่วนตัว'}[k])+'('+nm+')';
+  const slot=k==='shop'?(A.i??-1):k==='online'?(A.slot??-2):-3;
+  const pad=x=>String(x).padStart(2,'0'),now=Date.now(),d=new Date(now),dk=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  const sale={id:now.toString(36)+Math.random().toString(36).slice(2,7),ts:now,items:[{id:'qrgen',name:label,price:v,qty:1}],sub:v,discount:0,total:v,method:'transfer',received:v,change:0,void:false,qr:{i:slot,name:label},src:'qrgen'};
+  $('paid').disabled=true;msg('กำลังบันทึก...');
+  try{sale.no=await K.nextNo(dk);await K.addSale(sale);lastSaved=true;$('paid').textContent='บันทึกยอดแล้ว ✓';msg('บันทึกเข้าประวัติการขายแล้ว: '+label+' ฿'+v.toLocaleString('th-TH',{minimumFractionDigits:2}),'ok')}
+  catch(e){$('paid').disabled=false;msg('บันทึกไม่สำเร็จ: '+(e.code||e.message||e),'bad')}};
 $('again').onclick=()=>{amount='0';render();$('result').classList.add('hide');$('main').classList.remove('hide')};
 $('full').onclick=()=>{drawQR($('oc'),lastPayload,900);$('ob').textContent=money(lastAmt);$('osub').textContent=ACC[cur].holder?'บัญชี: '+ACC[cur].holder:'';$('ob').style.color=ACC[cur].color;$('over').classList.remove('hide');try{document.documentElement.requestFullscreen?.().catch(()=>{})}catch(e){}};
 $('ox').onclick=()=>{$('over').classList.add('hide');try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}};
@@ -447,14 +466,14 @@ const CFG={apiKey:"AIzaSyCzFtR7i3fMCom60MfMLyod52qEv8F5fGQ",authDomain:"posbake-
 const K=window.KK;
 if(!/(^|\.)github\.io$|\.web\.app$|\.firebaseapp\.com$/.test(location.hostname)){
   // หน้าตัวอย่าง: ไม่ต่อ Firebase จริง
-  K.reauth=()=>Promise.resolve(window.__demoReauth||'demo@shop.com');K.login=()=>{K.onAuth('demo@shop.com');K.onSales(window.__demoSales||[])};K.logout=()=>K.onAuth(null);K.save=()=>Promise.resolve();K.saveReset=()=>Promise.resolve();K.onAuth(null);
+  K.reauth=()=>Promise.resolve(window.__demoReauth||'demo@shop.com');K.login=()=>{K.onAuth('demo@shop.com');K.onSales(window.__demoSales||[])};K.logout=()=>K.onAuth(null);K.save=()=>Promise.resolve();K.saveReset=()=>Promise.resolve();K.addSale=s=>{(window.__sales=window.__sales||[]).push(s);return Promise.resolve()};K.nextNo=async dk=>dk.slice(2).replace(/-/g,'')+'-0001';K.onAuth(null);
 }else{
   const V='https://www.gstatic.com/firebasejs/10.14.1/';
   try{
-    const [{initializeApp},{getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged},{getFirestore,doc,getDoc,onSnapshot,setDoc,collection,query,where}]=await Promise.all([import(V+'firebase-app.js'),import(V+'firebase-auth.js'),import(V+'firebase-firestore.js')]);
+    const [{initializeApp},{getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged},{getFirestore,doc,getDoc,getDocs,onSnapshot,setDoc,collection,query,where}]=await Promise.all([import(V+'firebase-app.js'),import(V+'firebase-auth.js'),import(V+'firebase-firestore.js')]);
     const app=initializeApp(CFG),auth=getAuth(app),fs=getFirestore(app);
     const prov=new GoogleAuthProvider();prov.setCustomParameters({prompt:'select_account'});
-    let stop=null,ref=null,rref=null,stopR=null,stopS=null,qFrom=-1;
+    let stop=null,ref=null,rref=null,stopR=null,stopS=null,qFrom=-1,sid=null;
     const START=new Date(2026,11,21).getTime();
     const subSales=(sid,from)=>{if(from===qFrom&&stopS)return;qFrom=from;if(stopS)stopS();K.onSales(null);
       stopS=onSnapshot(query(collection(fs,'users',sid,'sales'),where('ts','>=',from)),sn=>K.onSales(sn.docs.map(x=>x.data())),e=>K.err('อ่านยอดขายไม่ได้: '+(e.code||e.message)))};
@@ -462,14 +481,18 @@ if(!/(^|\.)github\.io$|\.web\.app$|\.firebaseapp\.com$/.test(location.hostname))
     K.logout=()=>signOut(auth);
     K.reauth=async()=>{const c=await signInWithPopup(auth,prov);return c.user.email||''};
     K.save=d=>ref?setDoc(ref,d):Promise.reject(new Error('ยังไม่ได้เข้าสู่ระบบ'));
+    K.addSale=s=>sid?setDoc(doc(fs,'users',sid,'sales',s.id),s):Promise.reject(new Error('ยังไม่ได้เข้าสู่ระบบ'));
+    K.nextNo=async dk=>{const [y,m,d]=dk.split('-').map(Number),t0=new Date(y,m-1,d).getTime();let n=1;
+      try{const sn=await getDocs(query(collection(fs,'users',sid,'sales'),where('ts','>=',t0)));n=sn.size+1}catch(e){n=Math.floor(Math.random()*9000)+1000}
+      return dk.slice(2).replace(/-/g,'')+'-'+String(n).padStart(4,'0')};
     K.saveReset=r=>rref?setDoc(rref,{r,ts:Date.now()}):Promise.reject(new Error('ยังไม่ได้เข้าสู่ระบบ'));
-    onAuthStateChanged(auth,async u=>{if(stop){stop();stop=null}if(stopR){stopR();stopR=null}if(stopS){stopS();stopS=null}qFrom=-1;ref=null;rref=null;
+    onAuthStateChanged(auth,async u=>{sid=null;if(stop){stop();stop=null}if(stopR){stopR();stopR=null}if(stopS){stopS();stopS=null}qFrom=-1;ref=null;rref=null;
       if(!u){K.onAuth(null);return}
       // หาร้าน แบบเดียวกับ POS: ถ้าอีเมลนี้ถูกเชิญเข้าร้าน ใช้ร้านเจ้าของ ไม่งั้นใช้บัญชีตัวเอง
       const key='pos.shop.'+u.uid,email=(u.email||'').toLowerCase();let id=u.uid;
       try{const inv=email?await getDoc(doc(fs,'invites',email)):null;if(inv&&inv.exists()&&inv.data().owner)id=inv.data().owner;try{localStorage.setItem(key,id)}catch(e){}}
       catch(e){try{id=localStorage.getItem(key)||u.uid}catch(x){}}
-      ref=doc(fs,'users',id,'settings','payqr');K.onAuth(u.email||u.displayName||'เข้าสู่ระบบแล้ว');
+      sid=id;ref=doc(fs,'users',id,'settings','payqr');K.onAuth(u.email||u.displayName||'เข้าสู่ระบบแล้ว');
       stop=onSnapshot(ref,sn=>K.onPayqr(sn.data()||{}),e=>K.err('อ่าน QR หน้าร้านไม่ได้: '+(e.code||e.message)));
       // เวลารีเซ็ตยอดแยกไว้อีกเอกสาร (POS เขียนทับ payqr ได้โดยไม่ลบค่านี้)
       rref=doc(fs,'users',id,'settings','payqrreset');
