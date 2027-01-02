@@ -147,6 +147,9 @@ body.me header,body.me #display,body.me .seg button[aria-pressed=true],body.me .
 .qoff .t{flex:1;font-size:15px}.qoff.off{border:2px solid #c0392b;background:#fdecea}.qoff.off .t{color:#c0392b;font-weight:600}
 .qoff button{min-height:44px;border-radius:12px;padding:0 14px;font-size:15px;font-weight:600;border:1px solid var(--line);background:var(--card);white-space:nowrap}
 .qoff.off button{background:#2f8a3e;color:#fff;border-color:#2f8a3e}
+.onpick{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:6px 0 2px}
+.onpick button{min-height:44px;border-radius:999px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:15px;font-weight:600}
+.onpick button[aria-pressed="true"]{background:#1f6f8b;border-color:#1f6f8b;color:#fff}
 .qsum button{background:transparent;border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 12px;font-size:14px;font-weight:600;color:#c0392b;white-space:nowrap}
 #shopBox summary{font-weight:600;cursor:pointer;min-height:44px;display:flex;align-items:center}
 .login{background:var(--brand);color:#fff;font-weight:600;width:100%}
@@ -169,6 +172,7 @@ body.online #display{background:var(--on)}
 <main id="main">
   <div class="seg" role="group" aria-label="เลือกบัญชี"><button id="bShop" aria-pressed="false">หน้าร้าน</button><button id="bOn" aria-pressed="true">ออนไลน์</button><button id="bMe" aria-pressed="false">ส่วนตัว</button></div>
   <div class="mut" id="acct"></div>
+  <div class="onpick hide" id="onPick" role="group" aria-label="เลือก QR ที่ใช้เป็นบัญชีออนไลน์"></div>
   <div class="mut hide" id="onTools" style="text-align:center"><button class="lnk" id="onChange">เปลี่ยน QR ออนไลน์</button><span id="onResetW"> · <button class="lnk" id="onReset">กลับไปใช้ QR เดิม</button></span></div>
   <div class="mut hide" id="meTools" style="text-align:center"><button class="lnk" id="meChange">เปลี่ยน QR ส่วนตัว</button> · <button class="lnk" id="meDel">ลบออกจากเครื่องนี้</button></div>
   <section class="setup hide" id="shopBox">
@@ -251,7 +255,15 @@ function loadMe(){try{const v=JSON.parse(localStorage.getItem(ME_KEY)||'null');i
 loadMe();
 // QR ออนไลน์: อัปโหลดแทนตัวที่ฝังได้ (เก็บในเครื่องนี้) ไม่นับยอด
 const ON_KEY='kk_qr_on',ON_DEF={...ACC.online};
-function loadOn(){try{const v=JSON.parse(localStorage.getItem(ON_KEY)||'null');if(v&&v.p){ACC.online={label:'ออนไลน์',holder:v.name||'',ref:'',color:'#1f6f8b',p:v.p,own:1};return true}}catch(e){}ACC.online={...ON_DEF};return false}
+/* เลือก QR หน้าร้าน (ช่อง 1-3) มาใช้เป็นบัญชีออนไลน์ได้ (จำในเครื่องนี้) ถ้าเลือกไว้ ใช้ตัวนั้นแทนตัวที่อัปโหลด */
+const ON_SLOT='kk_qr_on_slot';
+const onSlotSel=()=>{try{const v=localStorage.getItem(ON_SLOT);return v===null||v===''?-1:+v}catch(e){return -1}};
+const pqCache=()=>{try{return JSON.parse(localStorage.getItem('kk_payqr')||'null')}catch(e){return null}};
+function renderOnPick(){const el=$('onPick');if(!el)return;const sl=((pqCache()||{}).slots||[]),si=ACC.online.slot??-1;
+  const own=(()=>{try{return JSON.parse(localStorage.getItem(ON_KEY)||'null')}catch(e){return null}})();
+  el.innerHTML=`<button data-on="-1" aria-pressed="${si<0}">${own&&own.p?'QR ที่อัปโหลด':'QR ออนไลน์เดิม'}</button>`+[0,1,2].map(i=>{const q=sl[i];return q&&q.p?`<button data-on="${i}" aria-pressed="${si===i}">${String(q.name||'QR ช่อง '+(i+1)).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')}</button>`:''}).join('')}
+function loadOn(){const si=onSlotSel();if(si>=0){const q=((pqCache()||{}).slots||[])[si];if(q&&q.p&&/^000201/.test(q.p)){ACC.online={label:'ออนไลน์',holder:q.name||'QR ช่อง '+(si+1),ref:'',color:'#1f6f8b',p:q.p,slot:si};return true}}
+  try{const v=JSON.parse(localStorage.getItem(ON_KEY)||'null');if(v&&v.p){ACC.online={label:'ออนไลน์',holder:v.name||'',ref:'',color:'#1f6f8b',p:v.p,own:1};return true}}catch(e){}ACC.online={...ON_DEF};return false}
 loadOn();
 let setFor='me';
 let cur='online', amount='0', lastPayload='', lastAmt='';
@@ -266,7 +278,7 @@ function showSetup(on){$('setup').classList.toggle('hide',!on);['display','quick
 function setAcc(k){cur=k;try{localStorage.setItem('kk_qr_acc',k)}catch(e){}
   const b=document.body.classList;b.toggle('online',k==='online');b.toggle('me',k==='me');
   $('bShop').setAttribute('aria-pressed',k==='shop');$('bOn').setAttribute('aria-pressed',k==='online');$('bMe').setAttribute('aria-pressed',k==='me');
-  $('meTools').classList.toggle('hide',!(k==='me'&&ACC.me));$('onTools').classList.toggle('hide',k!=='online');$('onResetW').classList.toggle('hide',!ACC.online.own);setFor=k==='online'?'online':'me';$('shopBox').classList.toggle('hide',k!=='shop');
+  $('meTools').classList.toggle('hide',!(k==='me'&&ACC.me));$('onTools').classList.toggle('hide',k!=='online');$('onPick').classList.toggle('hide',k!=='online');if(k==='online')renderOnPick();$('onResetW').classList.toggle('hide',!ACC.online.own||ACC.online.slot>=0);setFor=k==='online'?'online':'me';$('shopBox').classList.toggle('hide',k!=='shop');
   if(k==='me'&&!ACC.me){$('acct').textContent='ยังไม่ได้ตั้งค่า QR ส่วนตัวในเครื่องนี้';$('lab').textContent='';showSetup(true);return}
   showSetup(false);
   if(k==='shop'){renderShop();if(!ACC.shop){['display','quick','pad','btns'].forEach(id=>$(id).classList.add('hide'));$('acct').textContent='ยังไม่ได้เลือก QR หน้าร้าน';$('lab').textContent='';return}}
@@ -275,7 +287,8 @@ function setAcc(k){cur=k;try{localStorage.setItem('kk_qr_acc',k)}catch(e){}
 $('bShop').onclick=()=>setAcc('shop');
 $('bOn').onclick=()=>setAcc('online');$('bMe').onclick=()=>setAcc('me');
 $('meChange').onclick=()=>{setFor='me';showSetup(true);$('meTools').classList.add('hide')};
-$('onChange').onclick=()=>{setFor='online';showSetup(true);$('onTools').classList.add('hide')};
+$('onChange').onclick=()=>{setFor='online';showSetup(true);$('onTools').classList.add('hide');$('onPick').classList.add('hide')};
+$('onPick').addEventListener('click',e=>{const b=e.target.closest('[data-on]');if(!b)return;try{localStorage.setItem(ON_SLOT,b.dataset.on==='-1'?'':b.dataset.on)}catch(x){}loadOn();setAcc('online')});
 $('cancelSet').onclick=()=>setAcc(setFor==='online'?'online':'me');
 let onArm=0;$('onReset').onclick=()=>{if(Date.now()-onArm>3000){onArm=Date.now();$('onReset').textContent='กดอีกครั้งเพื่อยืนยัน';setTimeout(()=>$('onReset').textContent='กลับไปใช้ QR เดิม',3000);return}
   try{localStorage.removeItem(ON_KEY)}catch(e){}loadOn();$('onReset').textContent='กลับไปใช้ QR เดิม';setAcc('online')};
@@ -285,7 +298,7 @@ function saveMe(p){p=(p||'').trim();const t=(()=>{try{return parse(p)}catch(e){r
   if(!p.startsWith('000201')||!t||!t.length){$('setMsg').innerHTML='<span class="bad">ไม่ใช่ QR รับเงิน (Thai QR / พร้อมเพย์)</span>';return}
   if(crc16(p.slice(0,-4))!==p.slice(-4).toUpperCase()){$('setMsg').innerHTML='<span class="bad">อ่านรหัสได้ไม่ครบ ลองรูปที่ชัดกว่านี้</span>';return}
   const v={p,name:$('meName').value.trim()},K=setFor==='online'?ON_KEY:ME_KEY;try{localStorage.setItem(K,JSON.stringify(v))}catch(e){$('setMsg').innerHTML='<span class="bad">เครื่องนี้บันทึกไม่ได้ (โหมดส่วนตัวของเบราว์เซอร์?)</span>';return}
-  if(setFor==='online'){loadOn();setAcc('online')}else{loadMe();setAcc('me')}}
+  if(setFor==='online'){try{localStorage.setItem(ON_SLOT,'')}catch(x){}loadOn();setAcc('online')}else{loadMe();setAcc('me')}}
 $('useRaw').onclick=()=>saveMe($('raw').value);
 $('file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;$('setMsg').textContent='กำลังอ่านรูป...';
   const img=new Image();img.onload=()=>{let code=null;for(const s of [1,0.6,0.35,1.5]){const w=Math.round(img.width*s),h=Math.round(img.height*s);if(w<100||w>4000)continue;const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(img,0,0,w,h);code=window.jsQR&&jsQR(x.getImageData(0,0,w,h).data,w,h);if(code)break}
@@ -317,7 +330,7 @@ function doReset(i,why){resets=[0,1,2].map(j=>+resets[j]||0);resets[i]=Date.now(
   const K=window.KK;return (K.saveReset?K.saveReset(resets):Promise.reject(new Error('ยังเชื่อมต่อระบบร้านไม่ได้')))}
 try{payqr=JSON.parse(localStorage.getItem('kk_payqr')||'null')}catch(e){}
 const slotsOf=()=>{const sl=((payqr&&payqr.slots)||[]).slice(0,3);while(sl.length<3)sl.push(null);return sl};
-function applyPQ(){const sl=slotsOf(),i=+(payqr&&payqr.active)||0,q=sl[i];
+function applyPQ(){try{loadOn();if(typeof cur!=='undefined'&&cur==='online'&&$('onPick')&&!$('onPick').classList.contains('hide'))setTimeout(()=>setAcc('online'),0)}catch(e){}const sl=slotsOf(),i=+(payqr&&payqr.active)||0,q=sl[i];
   if(q&&qrOK(q.p))ACC.shop={label:'หน้าร้าน',holder:q.name||'QR ช่อง '+(i+1),ref:qrRef(q.p),color:'#7a3b12',p:q.p,i};else delete ACC.shop}
 applyPQ();
 const shopMsg=(t,cls)=>{$('shopMsg').innerHTML=t?`<span class="${cls||''}">${esc(t)}</span>`:''};
